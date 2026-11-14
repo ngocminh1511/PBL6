@@ -1,0 +1,44 @@
+{
+  "questions": 201,
+  "ok": 201,
+  "failed": 0,
+  "latency_ms": {
+    "mean": 8015,
+    "p50": 6757,
+    "p90": 10301,
+    "p95": 14131,
+    "max": 102080
+  },
+  "stage_mean_ms": {
+    "retrieval": 494,
+    "rerank": 3520,
+    "appendices": 3,
+    "generation": 3997,
+    "verification": 0
+  },
+  "llm": {
+    "calls": 402,
+    "prompt_tokens": 1130252,
+    "completion_tokens": 69468,
+    "tokens_per_question": 5969,
+    "llm_seconds_mean": 7.52
+  },
+  "generation_metrics": {
+    "faithfulness": 0.9219,
+    "answer_relevancy": 0.8103,
+    "citation_precision": 0.8104,
+    "citation_recall": 0.5486,
+    "core_citation_recall": 0.7952
+  },
+  "errors": {},
+  "citations_all_verified": 168,
+  "gold_in_context": {
+    "hit": 196,
+    "of": 201
+  },
+  "cost_usd": {
+    "total": 0.1408,
+    "per_question": 0.0007,
+    "projected_for_all": 0.14
+  }
+}
