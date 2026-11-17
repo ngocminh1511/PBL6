@@ -1,251 +1,332 @@
-# Bộ Slide Thuyết Trình: Đánh Giá Toàn Diện Pipeline Hệ Thống LexGraph VN (Hybrid Graph-RAG)
+# Bộ Slide Thuyết Trình: Đánh Giá End-to-End Pipeline Hệ Thống LexGraph VN (201 Câu Hỏi)
 
-- **Dự án**: LexGraph VN — Hệ thống Hỏi đáp Pháp luật Lao động Việt Nam kết hợp Vector Database & Knowledge Graph
-- **Tập dữ liệu Benchmark**: [`benchmark_questions_v3.jsonl`](../benchmark_questions_v3.jsonl) (201 câu hỏi chuẩn hóa, 133 câu dẫn chiếu đa điều luật)
-- **Tập Đánh giá E2E Generation (Strict RAGAS)**: Toàn bộ 201 câu (`data/interim/chat_runs/eval_full_201`) và tập mẫu 25 câu (`data/interim/chat_runs/eval_metrics_25`, `seed = 0`)
-- **Cấu trúc thuyết trình**: 10 trang Slide (theo chuẩn: *Giới thiệu Metrics ➔ Công thức Toán học ➔ Bảng số liệu & Biểu đồ trực quan ➔ Phân tích chuyên sâu*)
+- **Dự án**: LexGraph VN — Hệ thống Hỏi đáp Pháp luật Lao động Việt Nam (Hybrid Graph-RAG)
+- **Tập dữ liệu kiểm thử**: [`benchmark_questions_v3.jsonl`](../benchmark_questions_v3.jsonl) (201 câu hỏi chuẩn hóa trên 25 chủ đề pháp luật lao động)
+- **Nguồn số liệu đánh giá**: [`e2e_ragas_201_summary.json`](e2e_ragas_201_summary.json) & `data/interim/chat_runs/eval_full_201/results.jsonl` (`201/201` câu hoàn thành, `0` lỗi)
+- **Cấu trúc thuyết trình**: **14 trang Slide** *(tập trung toàn diện vào Đánh giá End-to-End Pipeline: Định nghĩa & Ý nghĩa từng Metric ➔ Công thức Toán học kèm Ví dụ minh họa ➔ Kết quả 201 câu ➔ Phân tích chuyên sâu & Cải tiến)*
 
 ---
 
-## Slide 1: Tổng Quan Kiến Trúc Pipeline & Mục Tiêu Đánh Giá
+## Slide 1: Tổng Quan Pipeline End-to-End & Phạm Vi Đánh Giá (201 Câu)
 
-### 1. Giới thiệu chung
-Hệ thống **LexGraph VN** giải quyết bài toán tư vấn pháp luật lao động Việt Nam thông qua kiến trúc **Hybrid Graph-RAG 6 giai đoạn**, kết hợp tìm kiếm ngữ nghĩa dày (Dense Vector Search trên Qdrant), mở rộng dẫn chiếu trên Đồ thị Tri thức (Neo4j Knowledge Graph), tái xếp hạng bằng LLM (LLM Reranking), sinh câu trả lời có căn cứ và hậu kiểm trích dẫn tự động.
-
-### 2. Sơ đồ luồng xử lý End-to-End (6 Stages)
+### 1. Luồng xử lý End-to-End (E2E Chat Pipeline)
+Hệ thống **LexGraph VN** thực hiện quy trình tư vấn pháp luật lao động khép kín từ câu hỏi tự nhiên đến câu trả lời có kiểm chứng trích dẫn:
 
 ```mermaid
 flowchart LR
-    Q["Câu hỏi người dùng"] --> S1["1. Query Rewrite<br/>(Chuẩn hóa câu hỏi)"]
-    S1 --> S2["2. Hybrid Retrieval<br/>(Qdrant BGE-M3 + Neo4j KG)"]
-    S2 --> S3["3. LLM Rerank<br/>(Top-8 ➔ Top-5 Evidence)"]
-    S3 --> S4["4. Appendices Augment<br/>(Khớp Phụ lục/Biểu mẫu)"]
-    S4 --> S5["5. LLM Generation<br/>(Tổng hợp câu trả lời)"]
-    S5 --> S6["6. Citation Verification<br/>(Đối chiếu Regex + Metadata)"]
+    Q["Câu hỏi người dùng"] --> S1["1. Hybrid Retrieval<br/>(Qdrant + Neo4j KG)"]
+    S1 --> S2["2. LLM Rerank<br/>(Top-8 ➔ Top-5 Evidence)"]
+    S2 --> S3["3. Appendices Augment<br/>(Đối chiếu Phụ lục)"]
+    S3 --> S4["4. LLM Generation<br/>(Sinh câu trả lời + Trích dẫn)"]
+    S4 --> S5["5. Citation Verification<br/>(Hậu kiểm Regex & Metadata)"]
 ```
 
-### 3. Ba trụ cột đánh giá thực nghiệm
-1. **Đánh giá Truy xuất (Retrieval Evaluation - 201 câu):** Đo khả năng tìm đúng điều luật hạt giống và mở rộng điều luật dẫn chiếu (`Hit@K`, `Recall@K`, `MRR@10`, `NDCG@10`).
-2. **Đánh giá Sinh & Trích dẫn (Generation & Citation Evaluation - 25 câu E2E theo chuẩn RAGAS):** Đo độ trung thực (`Faithfulness`), độ liên quan câu trả lời (`Answer Relevancy`), độ chính xác và độ phủ trích dẫn (`Citation Precision`, `Citation Recall`).
-3. **Đánh giá Vận hành & Chi phí (System Latency & Cost):** Đo thời gian phản hồi từng chặng (`Mean`, `p50`, `p90`, `p95`) và chi phí Token API thực tế.
+### 2. Bốn nhóm Metric đánh giá End-to-End trên toàn bộ 201 câu
+1. **Kiểm soát ngữ cảnh đầu vào (`gold_in_context`)**: Điều luật đáp án chuẩn có thực sự lọt vào Top-5 ngữ cảnh đưa cho LLM hay không?
+2. **Hậu kiểm trích dẫn tự động (`citations_all_verified`)**: Mọi điều luật và phụ lục LLM nhắc tới có khớp với ngữ cảnh truy xuất hay không?
+3. **Chất lượng sinh & trích dẫn (`generation_metrics`)**: Đo độ trung thực (`Faithfulness`), độ bám sát câu hỏi (`Answer Relevancy`), và độ chuẩn xác/độ phủ trích dẫn (`Citation Precision`, `Citation Recall`, `Core Citation Recall`).
+4. **Hiệu năng & Chi phí vận hành (`latency_ms`, `stage_mean_ms`, `llm`, `cost_usd`)**: Thời gian phản hồi theo chặng, phân vị độ trễ, lượng token tiêu thụ và chi phí API thực tế.
 
-> **Speaker Notes:**  
-> *"Thưa Hội đồng, để chứng minh tính hiệu quả của hệ thống LexGraph VN, nhóm không chỉ đánh giá riêng lẻ mô hình ngôn ngữ mà thực hiện đánh giá xuyên suốt toàn bộ 6 bước của Pipeline trên 3 khía cạnh: Độ chính xác truy xuất pháp điển, Chất lượng sinh câu trả lời theo khung chuẩn RAGAS quốc tế, và Chi phí - Tốc độ vận hành thực tế."*
+> **Kết quả vận hành tổng quát:** **201 / 201 câu hoàn thành (`ok = 201, failed = 0`)**, độ tin cậy thực thi **100%**.
 
 ---
 
-## Slide 2: Thiết Kế Tập Dữ Liệu Kiểm Thử & Ground Truth (`benchmark_questions_v3`)
+## Slide 2: Tập Dữ Liệu Kiểm Thử `benchmark_questions_v3` & Ground Truth 3 Mức
 
-### 1. Đặc trưng tập dữ liệu pháp lý
-- **Tổng quy mô**: **201 câu hỏi** trải rộng trên **25 nhóm chủ đề** pháp luật lao động (An toàn vệ sinh lao động, Thời giờ làm việc - nghỉ ngơi, Tiền lương, Chấm dứt HĐLĐ, Bảo hiểm thất nghiệp, Đưa người lao động đi làm việc ở nước ngoài...).
-- **Phân loại độ khó truy xuất**:
-  - **133 / 201 câu (66.2%)** thuộc nhóm `graph_expanded` (Dẫn chiếu đa điều luật / Cross-reference): Yêu cầu hệ thống phải kết hợp điều luật gốc với các điều khoản hướng dẫn hoặc dẫn chiếu chéo.
-  - **68 / 201 câu (33.8%)** thuộc nhóm `chunk_only` (Truy vấn trực tiếp trên 1 điều luật độc lập).
+### 1. Phân bố 201 câu hỏi kiểm thử
+- **Quy mô**: **201 câu hỏi** phủ rộng **25 nhóm chủ đề** pháp luật lao động (Đi làm việc ở nước ngoài, Việc làm, Lao động đặc thù, Thời giờ làm việc - nghỉ ngơi, Tiền lương, An toàn vệ sinh lao động, Hợp đồng lao động, Chấm dứt HĐLĐ...).
+- **Phân loại theo mức độ liên kết điều luật (`retrieval_type`)**:
+  - **`graph_expanded` (133 câu — 66.2%)**: Câu hỏi yêu cầu kết hợp nhiều điều luật có dẫn chiếu chéo (Bộ luật ➔ Nghị định ➔ Thông tư).
+  - **`chunk_only` (52 câu — 25.9%)**: Truy vấn trực tiếp trên một điều luật đơn lẻ.
+  - **`deep_khoan` (15 câu — 7.5%)** & **`multi_chunk` (1 câu — 0.5%)**: Truy vấn sâu vào một khoản cụ thể hoặc nhiều đoạn trong một điều dài.
+- **Phân loại theo văn phong hỏi (`style`)**: Trực tiếp (`81`), Tình huống thực tế (`64`), Đời thường (`33`), Từ khóa (`12`), Đa điều luật (`11`).
 
-### 2. Kiến trúc Ground Truth Phân tầng 3 Mức (Graded Legal Ground Truth)
-Trong lĩnh vực pháp luật, câu trả lời có thể diễn đạt bằng nhiều cách hành văn nhưng **căn cứ pháp lý (Văn bản, Điều, Khoản)** là bất biến. Mỗi câu hỏi được gán nhãn chuẩn ở 3 cấp độ:
-
-| Cấp độ Ground Truth | Trường dữ liệu trong JSONL | Thang điểm / Cấu trúc | Ý nghĩa Pháp lý |
+### 2. Cấu trúc Ground Truth phục vụ chấm điểm E2E
+| Trường dữ liệu | Định dạng | Thang bậc | Vai trò trong đánh giá E2E |
 | :--- | :--- | :--- | :--- |
-| **1. Cấp Điều luật Pháp điển** | `relevance` | **Bậc 3 (Core)**<br>**Bậc 2 (Supporting)**<br>**Bậc 1 (Expanded)** | - **Bậc 3**: Điều luật cốt lõi giải quyết trực tiếp câu hỏi.<br>- **Bậc 2**: Điều luật bổ trợ trực tiếp.<br>- **Bậc 1**: Điều luật mở rộng qua cạnh đồ thị `REFERS_TO`. |
-| **2. Cấp Mảnh văn bản (Chunk)** | `chunk_relevance` | `<doc_id>:d<số_điều>:p<phần>` | Định danh chính xác số hiệu văn bản (VD: `84-2015-qh13:d6:p1`) dùng để chấm **Citation Precision & Recall**. |
-| **3. Cấp Đồ thị Tri thức (KG)** | `kg_relevance` | `seed_mapcs` ➔ `graph_edges` ➔ `expanded_mapcs` | Kiểm chứng đường đi chính xác của thuật toán lan truyền trên Neo4j. |
+| **`relevance`** | `MAPC -> grade` | `3` (Cốt lõi), `2` (Bổ trợ), `1` (Mở rộng) | Tính **`gold_in_context`** bằng cách đối chiếu tập MAPC chuẩn với Top-5 evidence đưa cho LLM. |
+| **`chunk_relevance`** | `<doc_id>:d<điều>:p<phần>` | `1`, `2`, `3` | Rút trích tập điều luật chuẩn $G$ và điều luật cốt lõi $G_{\text{core}}$ để tính **Citation Precision / Recall**. |
 
 ---
 
-## Slide 3: Hệ Thống Metrics Đánh Giá Tầng Truy Xuất (Retrieval Metrics)
+## Slide 3: Metric Kiểm Soát Ngữ Cảnh — `gold_in_context`
 
-### 1. Giới thiệu các chỉ số IR (Information Retrieval)
-Để đánh giá giai đoạn **Hybrid Retrieval (Qdrant Vector + Neo4j Graph)** trên toàn bộ $Q = 201$ câu hỏi, hệ thống áp dụng 4 chỉ số chuẩn IR:
+### 1. Ý nghĩa của Metric
+- **Định nghĩa**: Đo tỷ lệ câu hỏi mà **ít nhất một điều luật chuẩn trong Ground Truth (`relevance`)** còn nằm trong tập ngữ cảnh cuối cùng (Top-5 `evidence`) được truyền vào LLM ở bước sinh câu trả lời.
+- **Tại sao quan trọng?**: Là chốt kiểm tra *"nút thắt cổ chai"* ngay trước bước Generation. Nếu bước `LLM Rerank` lọc nhầm làm rơi mất điều luật chuẩn, LLM sẽ bị thiếu căn cứ pháp lý (dễ dẫn tới trả lời sai hoặc phải từ chối).
 
 ### 2. Công thức Toán học
-- **① Hit Rate @ K ($\text{Hit@K}$):** Tỷ lệ câu hỏi có ít nhất 1 điều luật chuẩn xuất hiện trong Top-$K$:
-  $$\text{Hit@K} = \frac{1}{|Q|} \sum_{q=1}^{|Q|} \mathbb{I}\bigl(|R_q^{(K)} \cap G_q| > 0\bigr)$$
-- **② Recall @ K ($\text{Recall@K}$):** Tỷ lệ tổng số điều luật chuẩn $G_q$ được thu hồi thành công trong Top-$K$:
-  $$\text{Recall@K} = \frac{1}{|Q|} \sum_{q=1}^{|Q|} \frac{|R_q^{(K)} \cap G_q|}{|G_q|}$$
-- **③ Mean Reciprocal Rank ($\text{MRR@10}$):** Đánh giá vị trí xuất hiện đầu tiên $\text{rank}_q^*$ của điều luật chuẩn:
-  $$\text{MRR@10} = \frac{1}{|Q|} \sum_{q=1}^{|Q|} \frac{1}{\text{rank}_q^*}$$
-- **④ Normalized Discounted Cumulative Gain ($\text{NDCG@K}$):** Đánh giá chất lượng xếp hạng có trọng số theo thang điểm liên quan $rel_i \in \{1, 2, 3\}$:
-  $$\text{DCG@K} = \sum_{i=1}^{K} \frac{2^{rel_i} - 1}{\log_2(i + 1)}, \qquad \text{NDCG@K} = \frac{\text{DCG@K}}{\text{IDCG@K}}$$
+Với mỗi câu hỏi $q$, gọi $G_{\text{mapc}}(q)$ là tập mã pháp điển chuẩn (`relevance`) và $E_{\text{mapc}}(q)$ là tập mã pháp điển của các đoạn `evidence` đưa vào LLM:
+$$\text{gold\_in\_context}(q) = \mathbb{I}\Bigl(\, G_{\text{mapc}}(q) \cap E_{\text{mapc}}(q) \neq \emptyset \,\Bigr) \in \{\text{True}, \text{False}\}$$
+$$\text{Gold-in-Context Rate} = \frac{\text{hit}}{\text{of}} = \frac{1}{N_{\text{ok}}} \sum_{q=1}^{N_{\text{ok}}} \text{gold\_in\_context}(q)$$
+
+### 3. Ví dụ minh họa thực tế (từ `eval_full_201`)
+- **Trường hợp Đạt (`Hit = True`) — Câu `ld078`**:
+  - *Câu hỏi*: *"Đang lãnh trợ cấp thất nghiệp thì tháng nào cũng phải báo tình hình tìm việc. Ghi giấy báo thế nào..."*
+  - *Ground Truth*: $G_{\text{mapc}} = \{\text{20.4.TT.3.10}\}$ (Điều 10 Thông tư 28/2015/TT-BLĐTBXH).
+  - *Top-5 Evidence vào LLM* chứa `20.4.TT.3.10` $\implies G_{\text{mapc}} \cap E_{\text{mapc}} \neq \emptyset \implies \text{gold\_in\_context} = \mathbf{True}$.
+- **Trường hợp Trượt (`Miss = False`) — Câu `ld022`**:
+  - *Câu hỏi*: *"Khi tuyển người chưa thành niên vào làm, doanh nghiệp phải có sự đồng ý của ai và phải lập sổ sách gì?"*
+  - *Ground Truth*: $G_{\text{mapc}} = \{\text{20.2.LQ.144}\}$ (Điều 144 BLLĐ 2019).
+  - *Top-5 Evidence* chỉ giữ Điều 5 và Điều 12 Thông tư 09/2020/TT-BLĐTBXH mà loại mất `20.2.LQ.144` $\implies G_{\text{mapc}} \cap E_{\text{mapc}} = \emptyset \implies \text{gold\_in\_context} = \mathbf{False}$.
+- **Kết quả toàn bộ 201 câu**: **`hit = 196 / 201` (`97.51%`)**.
 
 ---
 
-## Slide 4: Kết Quả Thực Nghiệm Truy Xuất (201 Câu Hỏi & 133 Câu Dẫn Chiếu)
+## Slide 4: Metric Hậu Kiểm Trích Dẫn — `citations_all_verified`
 
-### 1. Bảng số liệu đối sánh 4 cấu hình Retrieval (Toàn bộ 201 câu & Nhóm Cross-Reference 133 câu)
+### 1. Ý nghĩa của Metric
+- **Định nghĩa**: Đo số lượng (và tỷ lệ) câu trả lời mà **toàn bộ 100% các Điều luật và Phụ lục** do LLM trích dẫn trong văn bản đều được xác minh là **có thật trong ngữ cảnh `evidence` đầu vào** (kể cả văn bản sửa đổi/bổ sung `amendments`).
+- **Tại sao quan trọng?**: Là **lá chắn chống bịa đặt số hiệu điều luật (Citation Hallucination)** ngay trước khi hiển thị câu trả lời cho người dùng. Lưu ý: metric này kiểm tra tính trung thực với *ngữ cảnh đầu vào* (không cần Ground Truth), khác với *Citation Precision* vốn đối chiếu với *đáp án chuẩn*.
 
-| Chỉ số Đánh giá | TH1: Base Vector (`bge-m3`) | TH2-B: Base Vector + KG | TH1-FT: Fine-tuned Vector | **TH2-B-FT: Fine-tuned + KG (Đề xuất)** | Mức tăng trưởng (FT+KG vs Base Vector) |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| **Hit@1 (201 câu)** | 79.10% | 79.10% | 79.10% | **79.10%** | `0.00%` |
-| **Hit@1 (133 câu dẫn chiếu)** | 81.20% | 81.20% | 84.21% | **84.21%** | **`+3.01%`** |
-| **Recall@5 (201 câu)** | 60.45% | 71.38% | 59.37% | **74.00%** | **`+13.55%`** |
-| **Recall@8 (201 câu)** | 66.49% | 81.06% | 65.57% | **81.15%** | **`+14.66%`** |
-| **Recall@10 (201 câu)** | 68.45% | 84.28% | 67.14% | **85.06%** | **`+16.61%`** |
-| **Recall@10 (133 câu dẫn chiếu)** | 55.96% | 79.87% | 57.10% | **85.44%** | **`+29.48%`** |
-| **MRR@10 (133 câu dẫn chiếu)** | 0.8753 | 0.8753 | 0.9042 | **0.9034** | **`+0.0281`** |
-| **NDCG@10 (133 câu dẫn chiếu)** | 0.7231 | 0.8508 | 0.7490 | **0.9062** | **`+0.1831`** |
+### 2. Cơ chế kiểm tra & Công thức Toán học
+Hệ thống dùng Regex tách mọi cụm `Điều <số> [<số hiệu>]` và `Phụ lục <ký hiệu> [<số hiệu>]` trong câu trả lời thành tập $\text{Cited}(q)$, đối chiếu với tập cặp `(document_id, điều/phụ lục)` của `evidence` để xác định tập không khớp $\text{Unverified}(q)$:
+$$\text{citations\_verified}(q) = \mathbb{I}\bigl(|\text{Unverified}(q)| = 0\bigr), \qquad \text{citations\_all\_verified} = \sum_{q=1}^{N_{\text{ok}}} \text{citations\_verified}(q)$$
 
-### 2. Biểu đồ trực quan hóa kết quả Retrieval
-
-![Dashboard Tổng hợp Kết quả Retrieval v4](plots/retrieval_v4_dashboard.png)
-
-> **Nhận xét cốt lõi:**  
-> Vector Search thuần túy bị "mù dẫn chiếu" (Recall@10 trên nhóm đa điều luật chỉ đạt **55.96%**). Khi kết hợp **Fine-tuned BGE-M3 + Knowledge Graph (Coupled Reranking)**, **Recall@10 tăng vọt thêm +29.48% lên mức 85.44%**, và **NDCG@10 đạt 0.9062**, đảm bảo gom đủ cả điều luật khung lẫn nghị định/thông tư hướng dẫn vào ngữ cảnh cho LLM.
+### 3. Ví dụ minh họa thực tế (từ `eval_full_201`)
+- **Trường hợp Đạt (`True`) — Câu `ld078`**:
+  - Câu trả lời trích `[Khoản 6 Điều 10 Thông tư số 28/2015/TT-BLĐTBXH]`. Cặp `(28-2015-tt-bldtbxh, 10)` có mặt trong `evidence` $\implies |\text{Unverified}| = 0 \implies \text{citations\_verified} = \mathbf{True}$.
+- **Trường hợp Không đạt (`False`) — Câu `ld101`**:
+  - *Câu hỏi về trách nhiệm & nghĩa vụ báo cáo của tổ chức kiểm định kỹ thuật an toàn lao động*.
+  - Câu trả lời trích đúng `[Khoản 3 Điều 32 Luật số 84/2015/QH13]` (có trong context), **nhưng** nhắc thêm cụm *"theo quy định tại khoản 1, khoản 2 Điều 33 của Luật số 84/2015/QH13"* trong khi `Điều 33` không nằm trong Top-5 `evidence` $\implies \text{Unverified} = \{\text{Điều 33 84/2015/QH13}\}$ (`unverified = 1`) $\implies \text{citations\_verified} = \mathbf{False}$.
+- **Kết quả toàn bộ 201 câu**: **`168 / 201` (`83.58%`)** xác minh đủ 100%; `33` câu còn lại có ít nhất 1 trích dẫn chưa xác minh (`13` câu do thiếu nguồn phụ lục, `20` câu do nhắc điều luật dẫn chiếu ngoài Top-5).
 
 ---
 
-## Slide 5: Hệ Thống Metrics Đánh Giá Tầng Sinh Văn Bản Theo Chuẩn RAGAS
+## Slide 5: Generation Metric ① — Strict RAGAS `Faithfulness`
 
-### 1. Giới thiệu Framework RAGAS (Es et al., 2023)
-Để đánh giá khách quan chất lượng câu trả lời của LLM mà không phụ thuộc vào văn bản mẫu cứng nhắc, hệ thống áp dụng 2 chỉ số chuẩn của **RAGAS** kết hợp cùng **Gold-in-Context Hit Rate**:
-
-```mermaid
-flowchart TD
-    subgraph F["1. RAGAS Faithfulness (Độ trung thực)"]
-        A1["Câu trả lời a(q)"] --> S["Tách mệnh đề nguyên tử<br/>S = {s_1, s_2, ..., s_m}"]
-        S --> V["Đối chiếu NLI với Context c(q)<br/>Verdict v_i ∈ {0, 1}"]
-        V --> FF["Faithfulness = |V| / |S|"]
-    end
-    subgraph AR["2. RAGAS Answer Relevancy (Độ liên quan)"]
-        A2["Câu trả lời a(q)"] --> RQ["Sinh ngược N=3 câu hỏi giả định<br/>{q_1, q_2, q_3}"]
-        RQ --> EM["Nhúng Vector bằng BAAI/bge-m3<br/>Tính Cosine với câu hỏi gốc q"]
-        EM --> ARF["Answer Relevancy = (1/N) Σ cos(e_q, e_qi)"]
-    end
-```
-
-### 2. Công thức Toán học Chuẩn RAGAS
-- **① Faithfulness ($\in [0, 1]$ — Chống ảo giác pháp lý / Anti-Hallucination):**
-  $$\text{Faithfulness} = \frac{|V|}{|S|}$$
-  - $|S|$: Tổng số mệnh đề khẳng định nguyên tử (atomic statements) được bóc tách từ câu trả lời.
-  - $|V|$: Số mệnh đề trong $S$ được xác minh là suy ra trực tiếp (`verdict = 1`) từ văn bản điều luật trong ngữ cảnh truy xuất $c(q)$.
-- **② Answer Relevancy ($\in [0, 1]$ — Độ bám sát trọng tâm câu hỏi):**
-  $$\text{Answer Relevancy} = \left(\frac{1}{N} \sum_{i=1}^{N} \frac{\vec{e}_q \cdot \vec{e}_{q_i}}{\|\vec{e}_q\| \cdot \|\vec{e}_{q_i}\|}\right) \times (1 - \mathbb{I}_{\text{noncommittal}})$$
-  - $\vec{e}_q$: Vector nhúng (`BAAI/bge-m3`) của câu hỏi gốc $q$.
-  - $\vec{e}_{q_i}$: Vector nhúng của câu hỏi giả định thứ $i$ ($N = 3$) được LLM sinh ngược từ câu trả lời $a(q)$.
-  - $\mathbb{I}_{\text{noncommittal}} \in \{0, 1\}$: Bằng $1$ nếu câu trả lời từ chối/né tránh, bằng $0$ nếu giải đáp trực tiếp.
-
----
-
-## Slide 6: Hệ Thống Metrics Đánh Giá Trích Dẫn Pháp Lý (Legal Citation Metrics)
-
-### 1. Giới thiệu bài toán Kiểm chứng Trích dẫn Pháp luật
-Trong tư vấn pháp luật, một câu trả lời chỉ có giá trị khi **trích dẫn đúng và đủ Điều, Khoản, Số hiệu văn bản**. Hệ thống đo lường chất lượng trích dẫn qua 3 chỉ số định lượng:
+### 1. Ý nghĩa của Metric
+- **Định nghĩa**: Đo **độ trung thực của nội dung câu trả lời so với ngữ cảnh pháp lý truy xuất**, phản ánh mức độ chống ảo giác (*Anti-Hallucination*). Điểm từ `0.0` đến `1.0` (`1.0` = mọi khẳng định đều bám sát 100% nguồn luật).
+- **Quy tắc chấm nghiêm ngặt (Strict RAGAS)**:
+  1. **Zero Question Leakage**: Bộ chấm không được xem câu hỏi gốc để tránh thiên vị.
+  2. **Tách mệnh đề nguyên tử**: Tách toàn bộ câu trả lời (gồm cả con số, điều kiện, căn cứ `[Điều X]` và câu thông báo thiếu dữ liệu) thành tập mệnh đề $S(q)$.
+  3. **Chế tài phạt nghiêm ngặt**: Bắt buộc gán `verdict = 0` nếu mệnh đề (a) suy diễn ngoài ngữ cảnh, (b) chứa trích dẫn `unverified`, hoặc (c) là câu rào đón *"chưa tìm thấy / thiếu nội dung chi tiết"*.
 
 ### 2. Công thức Toán học
-Gọi:
-- $G = \{(\text{doc\_id}, \text{dieu})\}$: Tập toàn bộ điều luật chuẩn từ `chunk_relevance` và `relevance` của câu hỏi.
-- $G_{\text{core}} = \{g \in G \mid \text{grade}(g) \ge 2\}$: Tập các điều luật **cốt lõi và bổ trợ trực tiếp** (loại bỏ các điều luật mở rộng phụ bậc 1 không bắt buộc phải nêu tên).
-- $C_{\text{cited}}$: Tập các điều luật mà LLM thực sự viện dẫn trong văn bản câu trả lời (bóc tách qua Regex `Điều <số>` + `Số hiệu văn bản`).
+$$\text{Faithfulness}(q) = \frac{|V(q)|}{|S(q)| + \Delta_{\text{unverified}}(q)}, \qquad \overline{\text{Faithfulness}} = \frac{1}{N_{\text{ok}}} \sum_{q=1}^{N_{\text{ok}}} \text{Faithfulness}(q)$$
+*(Trong đó $|S(q)|$ là tổng số mệnh đề nguyên tử, $|V(q)|$ là số mệnh đề có `verdict = 1`, và $\Delta_{\text{unverified}}$ bù thêm nếu bộ kiểm tra trích dẫn phát hiện điều luật chưa xác minh chưa bị gán vào mệnh đề nào).*
 
-1. **Citation Precision (Độ chính xác trích dẫn so với Ground Truth):**
-   $$\text{Citation Precision} = \frac{|C_{\text{cited}} \cap G|}{|C_{\text{cited}}|}$$
-   *(Đo lường: Trong các điều luật mà Chatbot viện dẫn ra cho người dùng, bao nhiêu % là điều luật chuẩn xác theo đáp án).*
-2. **Citation Recall (Độ phủ trích dẫn toàn phần):**
-   $$\text{Citation Recall} = \frac{|C_{\text{cited}} \cap G|}{|G|}$$
-3. **Core Citation Recall (Độ phủ trích dẫn điều luật cốt lõi $\text{grade} \ge 2$):**
-   $$\text{Core Citation Recall} = \frac{|C_{\text{cited}} \cap G_{\text{core}}|}{|G_{\text{core}}|}$$
-   *(Đo lường: Chatbot có trích dẫn đầy đủ các điều luật trụ cột giải quyết bài toán hay không).*
+### 3. Ví dụ minh họa thực tế — Câu `ld041` (`Faithfulness = 0.8000`)
+- *Câu hỏi*: *"Dựa vào đâu để biết nơi tôi làm có được tính là vùng đặc biệt khó khăn để xin nghỉ hưu sớm?"*
+- *Bóc tách 5 mệnh đề nguyên tử ($|S| = 5$) từ câu trả lời của hệ thống*:
+  1. Bộ trưởng Bộ LĐ-TB&XH ban hành danh mục vùng ĐBKK (`Điều 5 NĐ 135/2020/NĐ-CP`) $\rightarrow$ `verdict = 1` *(có trong context)*
+  2. Danh mục vùng ĐBKK làm căn cứ nghỉ hưu tuổi thấp hơn ban hành kèm `Điều 3 TT 19/2021/TT-BLĐTBXH` $\rightarrow$ `verdict = 1` *(có trong context)*
+  3. Căn cứ pháp lý xác định nơi làm việc thuộc vùng ĐBKK dựa trên danh mục nêu trên $\rightarrow$ `verdict = 1`
+  4. Phụ lục của Thông tư 19/2021/TT-BLĐTBXH chứa danh mục chi tiết $\rightarrow$ `verdict = 1`
+  5. *"Lưu ý: nguồn dữ liệu hiện có chưa cung cấp đầy đủ nội dung chi tiết của phụ lục này"* $\rightarrow$ **`verdict = 0`** *(bị phạt theo quy tắc disclaimer)*
+- **Tính toán**: $\text{Faithfulness}(\text{ld041}) = \frac{4}{5} = \mathbf{0.8000}$. *(Đối chiếu với câu `ld078` không có disclaimer hay unverified: $\frac{3}{3} = \mathbf{1.0000}$).*
+- **Kết quả 201 câu**: Mean = **`0.9219` (`92.19%`)**, tổng **`924 / 1,021` mệnh đề** được chứng minh trực tiếp, **`147 / 201` câu (73.1%)** đạt điểm tuyệt đối `1.0`.
 
 ---
 
-## Slide 7: Kết Quả Thực Nghiệm E2E Generation & Citation (Toàn Bộ 201 Câu & Mẫu 25 Câu Chuẩn RAGAS)
+## Slide 6: Generation Metric ② — Strict RAGAS `Answer Relevancy`
 
-### 1. Bảng tổng hợp kết quả thực nghiệm (`eval_full_201` & `eval_metrics_25`)
+### 1. Ý nghĩa của Metric
+- **Định nghĩa**: Đo **mức độ câu trả lời đi thẳng vào trọng tâm và giải đáp trọn vẹn câu hỏi gốc của người dùng** (không trả lời lạc đề, không lan man thừa thông tin không liên quan, không né tránh). Điểm trong `[0, 1]`.
+- **Cơ chế đánh giá**: Chỉ nhìn vào **câu trả lời** (ẩn hoàn toàn câu hỏi gốc và ngữ cảnh), LLM sinh ngược $N = 3$ câu hỏi tự nhiên $\{q_1, q_2, q_3\}$ mà câu trả lời đó giải đáp được; sau đó nhúng cả câu hỏi gốc $q$ và $\{q_i\}$ bằng `BAAI/bge-m3` để đo độ tương đồng ngữ nghĩa Cosine.
 
-| Nhóm Chỉ Số | Tên Metric | Tập Mẫu 25 Câu (`eval_metrics_25`) | Toàn Bộ 201 Câu (`eval_full_201`) | Tỷ lệ Đạt Tuyệt Đối (`Score = 1.0` / 201 câu) | Đánh Giá Chuyên Môn |
-| :--- | :--- | :---: | :---: | :---: | :--- |
-| **1. Ngữ cảnh** | **Gold-in-Context Hit Rate** | **100.0%** (`25/25`) | **97.51%** (`196/201`) | **196 / 201 câu** (97.5%) | Tỷ lệ giữ lại điều luật chuẩn sau `LLM Rerank` rất cao trên toàn bộ tập 201 câu. |
-| **2. Strict RAGAS** | **RAGAS Faithfulness** ($\lvert V\rvert/\lvert S\rvert$) | **89.28%** (`0.8928`) | **92.19%** (`0.9219`) | **147 / 201 câu** (73.1%)<br>*(924 / 1,021 mệnh đề đúng)* | Chấm nghiêm ngặt (Zero Question Leakage + phạt trích dẫn ngoài ngữ cảnh & câu thiếu dữ liệu). |
-| | **RAGAS Answer Relevancy** | **80.81%** (`0.8081`) | **81.03%** (`0.8103`) | Trung vị: `0.8312` | Sinh câu hỏi ngược độc lập hoàn toàn từ câu trả lời (không nhìn câu hỏi gốc). |
-| **3. Legal Citation** | **Citation Precision** | **84.20%** (`0.8420`) | **81.04%** (`0.8104`) | **168 / 201 câu** xác minh đủ | Đa số các điều luật được trích dẫn đều khớp Ground Truth và có trong ngữ cảnh. |
-| | **Core Citation Recall** ($\text{grade} \ge 2$) | **76.00%** (`0.7600`) | **79.52%** (`0.7952`) | Bao phủ trụ cột pháp lý | Bao phủ tốt các điều luật cốt lõi giải quyết trực tiếp bài toán. |
-| | **Overall Citation Recall** (All grades) | **57.46%** (`0.5746`) | **54.86%** (`0.5486`) | Bao phủ cả điều mở rộng | Hợp lý vì LLM tóm lược các điều phụ trợ bậc 1 để câu trả lời súc tích. |
+### 2. Công thức Toán học
+$$\text{Answer Relevancy}(q) = \max\left(0,\; \frac{1}{N} \sum_{i=1}^{N} \frac{\vec{e}_q \cdot \vec{e}_{q_i}}{\|\vec{e}_q\| \cdot \|\vec{e}_{q_i}\|}\right) \times (1 - \mathbb{I}_{\text{noncommittal}})$$
+- $\vec{e}_q, \vec{e}_{q_i}$: Vector nhúng (`BAAI/bge-m3`) của câu hỏi gốc $q$ và câu hỏi sinh ngược thứ $i$ ($N = 3$).
+- $\mathbb{I}_{\text{noncommittal}} \in \{0, 1\}$: Bằng $1$ (kéo điểm về `0.0`) nếu toàn bộ câu trả lời từ chối trả lời / không tìm thấy quy định nào.
 
-### 2. Biểu đồ cột trực quan hóa các chỉ số Chất lượng Sinh & Trích dẫn trên 201 Câu (%)
+### 3. Ví dụ minh họa thực tế — Câu `q01` (`Answer Relevancy = 0.9000`)
+- **Câu hỏi gốc $q$**: *"Người lao động có những quyền cơ bản nào về an toàn, vệ sinh lao động?"*
+- **Câu trả lời**: Liệt kê 7 quyền cụ thể theo `Điều 6` và `Điều 5 Luật 84/2015/QH13` (`noncommittal = false` $\implies 1 - \mathbb{I} = 1$).
+- **Minh họa cơ chế sinh ngược $N = 3$ câu hỏi từ nội dung trả lời**:
+  - $q_1$: *"Người lao động làm việc theo hợp đồng có các quyền gì về an toàn, vệ sinh lao động?"* ($\cos(\vec{e}_q, \vec{e}_{q_1}) \approx 0.94$)
+  - $q_2$: *"Khi có nguy cơ tai nạn đe dọa tính mạng, người lao động được quyền làm gì?"* ($\cos(\vec{e}_q, \vec{e}_{q_2}) \approx 0.87$)
+  - $q_3$: *"Người lao động được hưởng quyền bảo hộ và khám bệnh nghề nghiệp như thế nào?"* ($\cos(\vec{e}_q, \vec{e}_{q_3}) \approx 0.89$)
+- **Tính toán**: $\text{Answer Relevancy}(\text{q01}) = \frac{1}{3}(0.94 + 0.87 + 0.89) \times 1 = \mathbf{0.9000}$ *(giá trị đo thực tế trên `q01`)*.
+- **Kết quả 201 câu**: Mean = **`0.8103` (`81.03%`)**, Trung vị (`Median`) = **`0.8188`**, **`0 / 201` câu** bị `noncommittal = true`.
+
+---
+
+## Slide 7: Generation Metrics ③–⑤ — Hệ Thống Chỉ Số Trích Dẫn Pháp Lý
+
+### 1. Ý nghĩa của 3 chỉ số (đối chiếu với Ground Truth `chunk_relevance`)
+Gọi $G = \{(\text{doc\_id}, \text{dieu})\}$ là toàn bộ điều luật chuẩn của câu hỏi, $G_{\text{core}} = \{g \in G \mid \text{grade}(g) \ge 2\}$ là tập điều luật **cốt lõi & bổ trợ trực tiếp**, và $C_{\text{cited}}$ là tập điều luật Chatbot thực sự trích dẫn trong câu trả lời:
+1. **`Citation Precision` (Độ chính xác trích dẫn)**: Trong tất cả các điều luật Chatbot viện dẫn ra, có bao nhiêu % thực sự nằm trong đáp án chuẩn $G$? *(Đo độ gọn, đúng trọng tâm, tránh trích lan man điều luật phụ không cần thiết).*
+2. **`Citation Recall` (Độ phủ trích dẫn toàn phần)**: Chatbot trích dẫn được bao nhiêu % trên **tổng số** điều luật chuẩn $G$ (bao gồm cả điều mở rộng bậc 1)?
+3. **`Core Citation Recall` (Độ phủ trích dẫn cốt lõi)**: Chatbot trích dẫn được bao nhiêu % các điều luật **trụ cột ($\text{grade} \ge 2$)** giải quyết trực tiếp câu hỏi?
+
+### 2. Công thức Toán học
+$$\text{Citation Precision} = \frac{|C_{\text{cited}} \cap G|}{|C_{\text{cited}}|}, \qquad \text{Citation Recall} = \frac{|C_{\text{cited}} \cap G|}{|G|}, \qquad \text{Core Citation Recall} = \frac{|C_{\text{cited}} \cap G_{\text{core}}|}{|G_{\text{core}}|}$$
+
+### 3. Ví dụ minh họa thực tế — So sánh câu `q01` (nhiều điều chuẩn) & câu `ld078` (1 điều chuẩn)
+- **Ví dụ 1 — Câu `q01`** (*"Người lao động có những quyền cơ bản nào về an toàn, vệ sinh lao động?"* — Luật `84/2015/QH13`):
+  - $G = \{\text{Điều 6 (bậc 3)},\, \text{Điều 21 (bậc 2)},\, \text{Điều 23 (bậc 2)},\, \text{Điều 70 (bậc 1)}\}$ $\implies |G| = 4$
+  - $G_{\text{core}} = \{\text{Điều 6},\, \text{Điều 21},\, \text{Điều 23}\}$ $\implies |G_{\text{core}}| = 3$
+  - Chatbot trả lời trích dẫn: $C_{\text{cited}} = \{\text{Điều 6},\, \text{Điều 5}\}$ *(Điều 5 có trong context nhưng không thuộc $G$)* $\implies |C_{\text{cited}}| = 2$, $C_{\text{cited}} \cap G = \{\text{Điều 6}\}$.
+  - $\text{Citation Precision} = \frac{1}{2} = \mathbf{0.5000}$ | $\text{Citation Recall} = \frac{1}{4} = \mathbf{0.2500}$ | $\text{Core Citation Recall} = \frac{1}{3} = \mathbf{0.3333}$.
+- **Ví dụ 2 — Câu `ld078`** ($G = G_{\text{core}} = \{\text{Điều 10 TT 28/2015}\}$, $C_{\text{cited}} = \{\text{Điều 10 TT 28/2015}\}$):
+  - $\text{Citation Precision} = \frac{1}{1} = \mathbf{1.0000}$ | $\text{Citation Recall} = \frac{1}{1} = \mathbf{1.0000}$ | $\text{Core Citation Recall} = \frac{1}{1} = \mathbf{1.0000}$.
+
+---
+
+## Slide 8: Tổng Hợp Kết Quả Chất Lượng Pipeline E2E Trên Toàn Bộ 201 Câu
+
+### 1. Bảng tổng hợp số liệu từ `e2e_ragas_201_summary.json` (`201/201 ok`)
+
+| Nhóm Đánh Giá | Tên Metric | Kết Quả 201 Câu | Thống Kê Bổ Sung | Đánh Giá Chuyên Môn |
+| :--- | :--- | :---: | :---: | :--- |
+| **1. Ngữ cảnh** | **`gold_in_context`** | **97.51%** (`196/201`) | Chỉ trượt `5/201` câu | `LLM Rerank` bảo toàn rất tốt điều luật gốc trong Top-5. |
+| **2. Hậu kiểm** | **`citations_all_verified`** | **83.58%** (`168/201`) | `33` câu có trích dẫn chưa xác minh | Đa số câu trả lời sạch lỗi bịa số hiệu điều luật. |
+| **3. Strict RAGAS** | **`faithfulness`** | **92.19%** (`0.9219`) | **`147/201` (73.1%)** đạt `1.0`<br>*(`924 / 1,021` mệnh đề đúng)* | Độ trung thực rất cao dù bị trừ điểm mọi câu rào đón thiếu dữ liệu. |
+| | **`answer_relevancy`** | **81.03%** (`0.8103`) | Trung vị: `0.8188`<br>`0` câu `noncommittal` | Câu trả lời bám sát trọng tâm câu hỏi tự nhiên của người dùng. |
+| **4. Trích dẫn chuẩn** | **`citation_precision`** | **81.04%** (`0.8104`) | Đối chiếu `chunk_relevance` | Hơn 81% điều luật Chatbot viện dẫn trùng khớp đáp án chuẩn. |
+| | **`core_citation_recall`** | **79.52%** (`0.7952`) | Điều luật bậc $\ge 2$ | Bao phủ tốt các điều luật trụ cột giải quyết bài toán. |
+| | **`citation_recall`** | **54.86%** (`0.5486`) | Tất cả bậc `1, 2, 3` | Hợp lý vì LLM ưu tiên tóm lược súc tích thay vì liệt kê mọi điều mở rộng bậc 1. |
+
+### 2. Biểu đồ trực quan hóa 7 chỉ số chất lượng trên toàn bộ 201 câu (%)
 
 ```mermaid
 xychart-beta
-    title "Kết Quả Đánh Giá Chất Lượng Pipeline E2E Trên Toàn Bộ 201 Câu (%)"
-    x-axis ["Gold in Context", "RAGAS Faithfulness", "Citation Precision", "RAGAS Answer Relevancy", "Core Citation Recall", "Overall Citation Recall"]
-    y-axis "Điểm số (%)" 0 --> 100
-    bar [97.51, 92.19, 81.04, 81.03, 79.52, 54.86]
+    title "Chất Lượng Pipeline E2E Trên Toàn Bộ 201 Câu (%)"
+    x-axis ["Gold in Context", "Faithfulness", "All Verified", "Citation Prec.", "Answer Rel.", "Core Recall", "Citation Recall"]
+    y-axis "Tỷ lệ (%)" 0 --> 100
+    bar [97.51, 92.19, 83.58, 81.04, 81.03, 79.52, 54.86]
 ```
 
 ---
 
-## Slide 8: Phân Tích Chi Tiết Chất Lượng Theo Chủ Đề Pháp Luật (Category Breakdown)
+## Slide 9: Phân Tích Hiệu Năng Theo Loại Liên Kết & Văn Phong Câu Hỏi (201 Câu)
 
-### 1. Bảng kết quả phân rã theo các nhóm chủ đề trong tập 25 câu
+### 1. Phân rã theo cấu trúc liên kết điều luật (`retrieval_type`)
 
-| Chủ đề Pháp luật (`category`) | Số câu ($n$) | Faithfulness (RAGAS) | Answer Relevancy (RAGAS) | Citation Precision | Core Citation Recall | Độ trễ TB (`pipeline_ms`) |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Việc làm & Hỗ trợ việc làm** | 3 | **1.0000** | 0.8582 | **1.0000** | **1.0000** | 11,276 ms |
-| **Đi làm việc ở nước ngoài** | 2 | **1.0000** | **0.8956** | 0.8334 | **1.0000** | 7,706 ms |
-| **An toàn, vệ sinh lao động** | 3 | **1.0000** | 0.8477 | 0.7778 | **1.0000** | 9,224 ms |
-| **Bảo hiểm thất nghiệp** | 1 | **1.0000** | 0.8397 | **1.0000** | **1.0000** | 10,826 ms |
-| **Quản lý nhà nước & Thanh tra** | 1 | **1.0000** | 0.8780 | **1.0000** | **1.0000** | 17,895 ms |
-| **Tiền lương & Phụ cấp** | 1 | **1.0000** | 0.8683 | **1.0000** | **1.0000** | 7,259 ms |
-| **Đối thoại, Thương lượng, Công đoàn** | 1 | **1.0000** | 0.8356 | **1.0000** | **1.0000** | 28,587 ms |
-| **Thời giờ làm việc & Nghỉ ngơi** | 4 | **1.0000** | 0.8623 | 0.7500 | 0.6250 | 9,533 ms |
-| **Quyền & Trách nhiệm NLĐ / NSDLĐ** | 2 | **1.0000** | **0.9250** | **1.0000** | 0.5000 | 9,565 ms |
-| **Kỷ luật lao động & Trách nhiệm vật chất** | 1 | **1.0000** | 0.8774 | **1.0000** | 0.5000 | 6,462 ms |
-| **Tranh chấp lao động & Đình công** | 2 | 0.6666 | 0.7941 | 0.6500 | 0.5000 | 9,856 ms |
-| **Chấm dứt hợp đồng lao động** | 2 | 0.6666 | 0.4485 | 0.6250 | 0.2500 | 11,742 ms |
+| Nhóm (`retrieval_type`) | Số câu ($n$) | `gold_in_context` | `citations_all_verified` | `faithfulness` | `answer_relevancy` | `citation_precision` | `core_citation_recall` | `citation_recall` |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`graph_expanded`** *(Đa điều luật)* | **133** | **100.00%** (`133/133`) | 78.95% (`105/133`) | 0.9039 | **0.8219** | 0.8377 | 0.7393 | 0.3767 |
+| **`chunk_only`** *(Đơn điều luật)* | **52** | 90.38% (`47/52`) | 92.31% (`48/52`) | 0.9504 | 0.7898 | 0.7272 | 0.8750 | 0.8494 |
+| **`deep_khoan`** *(Sâu theo khoản)* | **15** | **100.00%** (`15/15`) | **100.00%** (`15/15`) | **0.9833** | 0.7857 | **0.8889** | **1.0000** | **1.0000** |
+| **`multi_chunk`** *(Nhiều đoạn)* | **1** | **100.00%** (`1/1`) | 0.00% (`0/1`) | 0.9091 | 0.7144 | 0.3333 | **1.0000** | **1.0000** |
 
-### 2. Nhận xét chuyên sâu từ số liệu phân nhóm
-- **13 / 15 nhóm chủ đề đạt `Faithfulness = 1.0000` tuyệt đối:** Khi các điều luật liên quan nằm trong Top-5 sau Rerank, LLM tổng hợp cực kỳ chuẩn xác.
-- **Lý giải 2 câu giảm điểm ở nhóm `cham_dut_hop_dong` (`ld006`) và `tranh_chap_lao_dong` (`ld026`):**
-  - Đây là các câu hỏi **tình huống suy luận đa tầng** (ví dụ: *"Nghỉ không phép 6 ngày liên tục vì việc nhà có bị sa thải không báo trước không?"* — đòi hỏi nối từ Điều 36 sang Điều 125 về sa thải kỷ luật).
-  - Bước `LLM Rerank` giữ lại các điều về đơn phương chấm dứt HĐLĐ (Điều 34, 35, 39) nhưng cắt mất Điều 36 ở một số trường hợp, khiến LLM chủ động trả lời thận trọng (*"chưa tìm thấy quy định trực tiếp trong ngữ cảnh hiện có"*), làm `noncommittal = true` (kéo `Answer Relevancy` của riêng câu `ld006` về `0.0`, bảo toàn tính an toàn pháp lý thay vì đoán mò).
+### 2. Phân rã theo văn phong đặt câu hỏi (`style`)
+
+| Văn phong (`style`) | Số câu ($n$) | `gold_in_context` | `citations_all_verified` | `faithfulness` | `answer_relevancy` | `citation_precision` | `core_citation_recall` | Độ trễ TB (`ms`) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`truc_tiep`** *(Hỏi trực tiếp)* | **81** | 96.30% | 80.25% | 0.9349 | **0.8515** | 0.8214 | 0.7140 | 8,512 ms |
+| **`tinh_huong`** *(Tình huống thực tế)* | **64** | 96.88% | 90.62% | 0.9192 | 0.7804 | 0.7883 | 0.8281 | 7,399 ms |
+| **`doi_thuong`** *(Ngôn ngữ đời thường)* | **33** | **100.00%** | **90.91%** | **0.9339** | 0.7804 | **0.9182** | 0.8636 | **7,092 ms** |
+| **`tu_khoa`** *(Truy vấn từ khóa)* | **12** | **100.00%** | 75.00% | 0.9022 | 0.7702 | 0.5667 | **0.9167** | 8,434 ms |
+| **`nhieu_dieu`** *(Tổng hợp nhiều điều)* | **11** | **100.00%** | 54.55% | 0.8268 | 0.8152 | 0.8015 | 0.8636 | 10,241 ms |
+
+> **Nhận xét trọng tâm:**
+> - Toàn bộ **133 câu `graph_expanded`** đều đạt **100% `gold_in_context`**, chứng tỏ luồng Retrieval + Rerank giữ lại ít nhất 1 điều luật chuẩn ở mọi câu hỏi dẫn chiếu phức tạp.
+> - Nhóm **`doi_thuong`** đạt hiệu quả cao nhất (`Gold 100%`, `All Verified 90.91%`, `Citation Precision 0.9182`), khẳng định hệ thống hiểu tốt cách hỏi tự nhiên của người lao động.
+> - Nhóm **`nhieu_dieu`** có `All Verified = 54.55%` và `Faithfulness = 0.8268` thấp hơn mặt bằng chung do giới hạn `rerank_top_n = 5` không chứa đủ mọi điều luật dẫn chiếu phụ khiến LLM thỉnh thoảng nhắc tên điều chưa có trong Top-5.
 
 ---
 
-## Slide 9: Đánh Giá Hiệu Năng Thời Gian Phản Hồi (Latency) & Chi Phí API (Cost) Trên 201 Câu
+## Slide 10: Phân Tích Chi Tiết Theo Nhóm Chủ Đề Pháp Luật (25 Chủ Đề — 201 Câu)
 
-### 1. Công thức tính Chi phí Token & Phân vị Độ trễ
-- **Chi phí mỗi truy vấn ($\text{Cost}_q$):**
-  $$\text{Cost}_q = \frac{T_{\text{prompt}}(q)}{10^6} \times P_{\text{in}} + \frac{T_{\text{completion}}(q)}{10^6} \times P_{\text{out}}$$
-  *(Với đơn giá dòng Gemini Flash Lite: $P_{\text{in}} = \$0.10 / 1\text{M tokens}$, $P_{\text{out}} = \$0.40 / 1\text{M tokens}$)*.
+### 1. Bảng kết quả các chủ đề tiêu biểu trong `eval_full_201` (sắp xếp theo quy mô)
 
-### 2. Bảng Phân tích Độ trễ theo từng Giai đoạn (`stage_mean_ms`) và Phân vị (`Percentiles`) trên 201 Câu (`eval_full_201`)
+| Chủ đề Pháp luật (`category`) | Số câu ($n$) | `gold_in_context` | `citations_all_verified` | `faithfulness` | `answer_relevancy` | `citation_precision` | `core_citation_recall` | Độ trễ TB (`ms`) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Đi làm việc ở nước ngoài** | 24 | 24/24 | 17/24 | 0.8600 | 0.7718 | 0.7812 | **0.9583** | 7,088 ms |
+| **Việc làm & Hỗ trợ việc làm** | 23 | 22/23 | 21/23 | 0.9173 | 0.7965 | 0.7449 | **0.9565** | 6,514 ms |
+| **Lao động đặc thù** | 19 | 18/19 | 14/19 | 0.8318 | 0.8130 | 0.7018 | 0.7895 | 7,129 ms |
+| **Thời giờ làm việc & Nghỉ ngơi** | 16 | 16/16 | 12/16 | 0.9374 | 0.8078 | 0.7500 | 0.6875 | 8,198 ms |
+| **Tiền lương & Phụ cấp** | 16 | 16/16 | 15/16 | **0.9714** | **0.8545** | **1.0000** | 0.7188 | **6,263 ms** |
+| **An toàn, vệ sinh lao động** | 15 | 14/15 | 14/15 | **0.9867** | 0.7743 | 0.8556 | **0.9333** | 8,575 ms |
+| **Hợp đồng lao động** | 12 | 12/12 | 10/12 | **0.9504** | 0.8149 | 0.8681 | 0.7083 | 7,128 ms |
+| **Chấm dứt hợp đồng lao động** | 11 | 11/11 | 10/11 | 0.9071 | 0.8136 | **0.9091** | 0.6364 | 8,515 ms |
+| **Kỷ luật lao động & Vật chất** | 10 | 10/10 | 8/10 | **0.9675** | 0.8412 | 0.8750 | 0.8500 | 17,891 ms |
+| **Điều kiện / Trách nhiệm / Tranh chấp** *(mỗi nhóm 7)* | 21 | 21/21 | 18/21 | 0.9452 | 0.8215 | 0.8722 | 0.6429 | 7,883 ms |
+| **Đối thoại, Thương lượng, Công đoàn** | 6 | 6/6 | 4/6 | 0.8083 | 0.8262 | 0.8056 | **0.9167** | 10,482 ms |
+| **Bảo hiểm thất nghiệp / Chế độ / Tai nạn BNN / Khác...** *(12 nhóm còn lại)* | 28 | 26/28 | 25/28 | 0.9522 | 0.8224 | 0.7333 | 0.7262 | 7,464 ms |
 
-| Giai đoạn Pipeline (Stage) | Thời gian TB (ms) | Tỷ trọng (%) | Phân phối Độ trễ Toàn Pipeline (`pipeline_ms`) | Giá trị (ms / giây) |
+### 2. Chẩn đoán kỹ thuật từ dữ liệu phân nhóm
+- **Nhóm đạt chất lượng rất cao**: `Tiền lương` (`F = 0.9714`, `CP = 1.0000`), `An toàn VSLĐ` (`F = 0.9867`, `CCR = 0.9333`), `Bảo hiểm thất nghiệp` (`4/4` đạt `F = 1.0000`, `CCR = 1.0000`), `Chế độ` (`4/4` đạt `F = 1.0000`, `CP = 1.0000`).
+- **Nguyên nhân giảm điểm tại `Đi làm việc ở nước ngoài` (`Ver = 17/24`, `F = 0.8600`) & `Lao động đặc thù` (`F = 0.8318`)**:
+  - Nhiều câu hỏi liên quan đến biểu mẫu/phụ lục chưa được số hóa chi tiết (`112/2021/NĐ-CP` Phụ lục I, 01–04, 12) $\rightarrow$ hệ thống phát cảnh báo trung thực (`37` câu có `warnings`), bị Strict RAGAS trừ điểm mệnh đề disclaimer và `verify_citations` gắn cờ `unverified` ở `13` câu.
+- **Nguyên nhân 5 câu trượt `gold_in_context`**: Gồm `q29` (Hiệu lực), `q30` (Cơ quan thẩm quyền), `ld022` (Lao động chưa thành niên), `ld099` (Huy chương ASEAN), `ld114` (Kế hoạch ATVSLĐ) — do `LLM Rerank` ưu tiên các văn bản hướng dẫn/tổng quát hơn điều luật mục tiêu.
+
+---
+
+## Slide 11: Metrics Hiệu Năng Độ Trễ (`latency_ms`, `stage_mean_ms`) — Ý Nghĩa, Công Thức & Ví Dụ
+
+### 1. Ý nghĩa các chỉ số Độ trễ
+- **`stage_mean_ms`**: Thời gian trung bình (ms) của từng công đoạn xử lý (`retrieval`, `rerank`, `appendices`, `generation`, `verification`), dùng để **xác định đúng điểm nghẽn (bottleneck)** của kiến trúc.
+- **`latency_ms` theo Phân vị (`Percentiles`)**:
+  - **`mean`**: Thời gian phản hồi trung bình trên 201 câu (dễ bị kéo lên bởi vài ca mạng chậm).
+  - **`p50` (Median)**: 50% số câu trả lời nhanh hơn ngưỡng này — phản ánh **trải nghiệm thực tế phổ biến nhất** của người dùng.
+  - **`p90` / `p95`**: 90% / 95% số câu trả lời nhanh hơn ngưỡng này — đo **độ ổn định đuôi phân phối (tail latency)**.
+  - **`max`**: Thời gian chậm nhất ghi nhận được trong toàn bộ đợt chạy.
+
+### 2. Công thức Toán học
+$$\text{pipeline\_ms}(q) = \sum_{s \in \text{Stages}} t_s(q), \qquad \text{stage\_mean\_ms}(s) = \frac{1}{N_{\text{ok}}} \sum_{q=1}^{N_{\text{ok}}} t_s(q)$$
+$$\text{Percentile } p_k = V_{\text{sorted}}\!\left[\min\!\left(N-1,\; \text{round}\!\left(\frac{k}{100}(N-1)\right)\right)\right]$$
+
+### 3. Ví dụ minh họa thực tế (từ `eval_full_201`)
+- **Ví dụ từng chặng trên câu `ld078`**:
+  $$\text{pipeline\_ms}(\text{ld078}) = \underbrace{397.87}_{\text{retrieval}} + \underbrace{2091.25}_{\text{rerank}} + \underbrace{2.63}_{\text{appendices}} + \underbrace{8333.93}_{\text{generation}} + \underbrace{0.05}_{\text{verification}} \approx \mathbf{10,826\text{ ms}}\; (10.83\text{s})$$
+- **Ví dụ ngoại lai `Max = 102,080 ms` — Câu `kg_ref_43`** *(nhóm `ky_luat_trach_nhiem_vat_chat`)*:
+  - Bước `rerank` gặp nghẽn/retry API kéo dài `83,645 ms` + `generation` `17,866 ms` $\implies$ đẩy `mean` lên `8,015 ms`, trong khi **`p50` thực tế chỉ có `6,757 ms`**.
+
+---
+
+## Slide 12: Kết Quả Đo Lường Độ Trễ Toàn Pipeline Trên 201 Câu
+
+### 1. Bảng phân rã Độ trễ từng chặng (`stage_mean_ms`) & Phân vị (`latency_ms`)
+
+| Giai đoạn Pipeline (`stage_mean_ms`) | Thời gian TB (ms) | Tỷ trọng (%) | Chỉ số Phân vị (`latency_ms`) | Giá trị (ms / giây) |
 | :--- | :---: | :---: | :--- | :---: |
-| **1. Hybrid Retrieval (Qdrant + Neo4j)** | `494 ms` | **6.16%** | **Trung bình (`Mean`)** | **`8,015 ms`** (`8.02s`) |
-| **2. LLM Rerank (Chọn Top-5 điều luật)** | `3,520 ms` | **43.92%** | **Trung vị (`p50` - Median)** | **`6,757 ms`** (`6.76s`) |
-| **3. Appendices Augmentation** | `3 ms` | **0.04%** | **Phân vị thứ 90 (`p90`)** | **`10,301 ms`** (`10.30s`) |
-| **4. LLM Answer Generation** | `3,997 ms` | **49.87%** | **Phân vị thứ 95 (`p95`)** | **`14,131 ms`** (`14.13s`) |
-| **5. Citation Verification (Regex)** | `< 1 ms` | **0.01%** | **Cực đại (`Max`)** | **`102,080 ms`** *(do 503 retry)* |
-| **Tổng cộng (`Total Pipeline`)** | **`8,015 ms`** | **100.0%** | **Thời gian chờ mạng LLM TB** | **`7,520 ms`** (**93.8% tổng thời gian**) |
+| **1. `retrieval` (Qdrant + Neo4j KG)** | `494 ms` | **6.16%** | **`mean`** *(Trung bình cộng)* | **`8,015 ms`** (`8.02s`) |
+| **2. `rerank` (LLM lọc Top-8 ➔ Top-5)** | `3,520 ms` | **43.92%** | **`p50`** *(Trung vị trải nghiệm thực)* | **`6,757 ms`** (`6.76s`) |
+| **3. `appendices` (Khớp Phụ lục)** | `3 ms` | **0.04%** | **`p90`** *(90% câu nhanh hơn)* | **`10,301 ms`** (`10.30s`) |
+| **4. `generation` (LLM sinh câu trả lời)** | `3,997 ms` | **49.87%** | **`p95`** *(95% câu nhanh hơn)* | **`14,131 ms`** (`14.13s`) |
+| **5. `verification` (Hậu kiểm Regex)** | `0 ms` *(< 1 ms)* | **0.00%** | **`max`** *(Ca chậm nhất — `kg_ref_43`)* | **`102,080 ms`** (`102.08s`) |
+| **Tổng cộng (`Total Mean`)** | **`8,015 ms`** | **100.0%** | **Thời gian gọi LLM TB (`llm_seconds_mean`)** | **`7.52s`** (**93.8% tổng độ trễ**) |
 
-### 3. Biểu đồ tỷ trọng thời gian xử lý & Thống kê Chi phí Token
+### 2. Biểu đồ cột thời gian xử lý trung bình theo giai đoạn (ms)
 
 ```mermaid
 xychart-beta
-    title "Thời Gian Xử Lý Trung Bình Từng Chặng Trong Pipeline (ms - 201 Câu)"
-    x-axis ["Retrieval (Qdrant+Neo4j)", "LLM Rerank", "Appendices", "LLM Generation", "Verification"]
+    title "Thời Gian Xử Lý Trung Bình Từng Chặng Trên 201 Câu (ms)"
+    x-axis ["Retrieval", "LLM Rerank", "Appendices", "LLM Generation", "Verification"]
     y-axis "Thời gian (ms)" 0 --> 4500
-    bar [494, 3520, 3, 3997, 1]
+    bar [494, 3520, 3, 3997, 0]
 ```
 
-| Thông số Tiêu thụ & Chi phí | Kết quả trên 25 câu (`eval_metrics_25`) | Trung bình 1 câu hỏi (201 câu) | Thực tế toàn bộ 201 câu (`eval_full_201`) |
-| :--- | :---: | :---: | :---: |
-| **Số lượt gọi LLM (`calls`)** | `50 calls` | `2.0 calls / câu` | **`402 calls`** (`201/201 ok`) |
-| **Lượng Token (`prompt` + `completion`)** | `150,790 in` + `8,893 out` | **`5,969 tokens / câu`** | **`1,130,252 in` + `69,468 out`** |
-| **Chi phí quy đổi (USD & VNĐ)** | **`$0.0186 USD`** *(~470 VNĐ)* | **`$0.00070 USD`** *(~18 VNĐ/câu)* | **`$0.1408 USD`** *(~3.600 VNĐ)* |
+> **Kết luận hiệu năng:** Tầng truy xuất Qdrant + Neo4j (`494 ms`) và hậu kiểm (`< 1 ms`) cực nhanh; **93.8% thời gian (`7.52s / 8.02s`)** nằm ở 2 lần gọi LLM (`rerank` và `generation`).
 
 ---
 
-## Slide 10: Tổng Kết Đánh Giá & Kiến Nghị Cải Tiến Kỹ Thuật
+## Slide 13: Metrics Tiêu Thụ LLM & Chi Phí API (`llm`, `cost_usd`) — Ý Nghĩa, Công Thức & Ví Dụ
 
-### 1. Tổng kết 4 Kết quả Nổi bật của Hệ thống LexGraph VN
-1. **Đột phá Truy xuất Đa điều luật nhờ Knowledge Graph:** Kết hợp `Fine-tuned BGE-M3` và `Neo4j KG` nâng **Recall@10 từ 55.96% lên 85.44% (+29.48%)** và **NDCG@10 đạt 0.9062** trên bộ câu hỏi dẫn chiếu phức tạp, đạt **97.51% Gold-in-Context (`196/201`)** trên toàn bộ tập kiểm thử E2E.
-2. **Độ trung thực Pháp lý cao theo chuẩn Strict RAGAS (Faithfulness = 92.19%, Answer Relevancy = 81.03% trên 201 câu):** Có **147/201 câu đạt điểm trung thực tuyệt đối 1.0** (924/1,021 mệnh đề pháp lý được chứng minh trực tiếp từ văn bản nguồn sau khi đã phạt nghiêm ngặt mọi trích dẫn ngoài ngữ cảnh và câu báo thiếu dữ liệu).
-3. **Độ chính xác Trích dẫn cao (Citation Precision = 81.04%, Core Recall = 79.52%):** Câu trả lời luôn đi kèm căn cứ `[Khoản X Điều Y Văn bản Z]` rõ ràng, liên kết trực tiếp với cây phân cấp Pháp điển và Đồ thị Tri thức trên giao diện UI.
-4. **Chi phí Vận hành cực thấp & Khả năng Chịu lỗi cao:** Chi phí thực tế chỉ **~18 VNĐ / câu hỏi** (`$0.1408` cho toàn bộ 201 câu), độ trễ trung vị `p50 = 6.76s` (`mean = 8.02s`). Kiến trúc `SharedEmbedder` và cơ chế `Multi-Model Fallback` giúp đạt tỷ lệ hoàn thành **100% (`201/201 ok, 0% failed`)**.
+### 1. Ý nghĩa các chỉ số Tài nguyên & Chi phí
+- **`calls`**: Tổng số lần gọi API LLM thành công trên toàn bộ đợt chạy (`402` calls = `2 calls/câu`: 1 lần cho `rerank`, 1 lần cho `generation`).
+- **`prompt_tokens` & `completion_tokens`**: Tổng số token đầu vào (câu hỏi + system prompt + ngữ cảnh 5–8 điều luật) và token đầu ra (ID rerank + câu trả lời).
+- **`tokens_per_question`**: Trung bình tổng token tiêu thụ cho mỗi câu hỏi, giúp ước lượng tải băng thông và chi phí mở rộng.
+- **`llm_seconds_mean`**: Thời gian chờ phản hồi LLM trung bình cho mỗi câu hỏi (`7.52s`).
+- **`cost_usd`**: Chi phí thực tế theo đơn giá API (`total`, `per_question`, `projected_for_all`).
 
-### 2. Kiến nghị Cải tiến ở Giai đoạn Tiếp theo (Future Work)
-- **Tối ưu 44% Độ trễ bằng Local Cross-Encoder Reranker:** Hiện tại bước `LLM Rerank` chiếm `3,520 ms` (44% tổng thời gian) và tốn 1 lượt gọi API. Thay thế bằng mô hình `BAAI/bge-reranker-v2-m3` chạy nội bộ sẽ giảm độ trễ từ **`8.02s` xuống còn `~4.5s`** và cắt giảm **50% chi phí token**.
-- **Mở rộng Kho dữ liệu Phụ lục & Biểu mẫu (`Appendix Corpus`):** Tiếp tục số hóa các biểu mẫu đính kèm Nghị định/Thông tư để giảm thiểu các cảnh báo thiếu nội dung phụ lục (`warnings`) và nâng tỷ lệ xác minh trích dẫn (`168/201 = 83.6%`) lên trên 95%.
-- **Tăng số lượng `rerank_top_n` từ 5 lên 7 cho câu hỏi Tình huống phức tạp:** Giúp giữ lại đầy đủ cả điều luật quy định hành vi lẫn điều luật quy định chế tài xử lý trong các câu hỏi tình huống nhiều bước.
+### 2. Công thức Toán học
+$$\text{Tokens/Question} = \frac{\sum T_{\text{in}} + \sum T_{\text{out}}}{N_{\text{questions}}}, \qquad \text{Cost}_q = \frac{T_{\text{in}}(q)}{10^6} \times P_{\text{in}} + \frac{T_{\text{out}}(q)}{10^6} \times P_{\text{out}}$$
+*(Đơn giá áp dụng: $P_{\text{in}} = \$0.10 / 1\text{M tokens}$, $P_{\text{out}} = \$0.40 / 1\text{M tokens}$).*
 
+### 3. Ví dụ minh họa & Kết quả thực tế trên 201 câu
+- **Ví dụ tính chi phí cho 1 câu (`ld078` — `2 calls`: `3,561` input + `98` output tokens)**:
+  $$\text{Cost}(\text{ld078}) = \frac{3,561}{10^6} \times 0.10 + \frac{98}{10^6} \times 0.40 = 0.0003561 + 0.0000392 = \mathbf{\$0.000395}\; (\approx \mathbf{10\text{ VNĐ}})$$
+- **Tổng hợp toàn bộ 201 câu (`e2e_ragas_201_summary.json`)**:
+  - `calls`: **`402`** | `prompt_tokens`: **`1,130,252`** | `completion_tokens`: **`69,468`** | `tokens_per_question`: **`5,969`** | `llm_seconds_mean`: **`7.52s`**
+  - `cost_usd.total`: $\frac{1,130,252}{10^6}\times 0.10 + \frac{69,468}{10^6}\times 0.40 = \mathbf{\$0.1408}$ (~**3,600 VNĐ** cho cả 201 câu), **`per_question = $0.0007`** (~**18 VNĐ/câu**), `projected_for_all = $0.14`.
+
+---
+
+## Slide 14: Tổng Kết Đánh Giá 201 Câu & Kiến Nghị Cải Tiến Kỹ Thuật
+
+### 1. Bốn kết quả cốt lõi khẳng định năng lực Pipeline E2E
+1. **Bảo toàn ngữ cảnh vượt trội (`97.51% gold_in_context`)**: `196 / 201` câu (và **100% trên toàn bộ `133` câu `graph_expanded`**) giữ được điều luật chuẩn sau `LLM Rerank`.
+2. **Độ trung thực pháp lý cao (`92.19% Strict RAGAS Faithfulness`)**: `924 / 1,021` mệnh đề nguyên tử được chứng minh trực tiếp từ văn bản nguồn; **`147 / 201` câu (73.1%)** đạt điểm tuyệt đối `1.0`, `Answer Relevancy = 81.03%` (trung vị `0.8188`).
+3. **Trích dẫn minh bạch & Hậu kiểm chặt chẽ**: **`168 / 201` câu (83.58%)** xác minh đúng 100% mọi điều luật/phụ lục viện dẫn (`citations_all_verified`); đối chiếu đáp án chuẩn đạt **`81.04% Citation Precision`** và **`79.52% Core Citation Recall`**.
+4. **Ổn định 100% với chi phí siêu thấp**: **`201 / 201` câu thành công (`0` lỗi)**, trung vị độ trễ **`p50 = 6.76s`** (`mean = 8.02s`), chi phí chỉ **`$0.0007/câu` (~18 VNĐ/câu, tổng `$0.1408` cho 201 câu)**.
+
+### 2. Ba kiến nghị cải tiến trực tiếp từ số liệu thực nghiệm 201 câu
+| Hạng mục | Điểm nghẽn đo được từ 201 câu | Giải pháp kỹ thuật đề xuất | Tác động kỳ vọng |
+| :--- | :--- | :--- | :--- |
+| **1. Tối ưu Độ trễ & Chi phí** | `LLM Rerank` tốn **`3,520 ms`** (43.9% tổng thời gian) và **50% số lượt gọi LLM** (`201/402 calls`). | Thay thế bằng Local Cross-Encoder Reranker (`BAAI/bge-reranker-v2-m3`). | Giảm `mean` từ **`8.02s` xuống `~4.5s`**, cắt giảm đáng kể chi phí token đầu vào. |
+| **2. Số hóa Phụ lục & Biểu mẫu** | `37` câu phát `warnings` thiếu nội dung phụ lục (`112/2021/NĐ-CP`, `19/2021/TT-BLĐTBXH`), kéo `13` câu rớt `citations_all_verified`. | Bổ sung parser/OCR bảng biểu cho các Phụ lục Nghị định & Thông tư trọng điểm. | Nâng `citations_all_verified` từ **`83.58%` lên $>95\%$** và giảm phạt disclaimer ở `Faithfulness`. |
+| **3. Bảo toàn điều luật đa tầng** | Nhóm `nhieu_dieu` (`54.55%` verified) và `5` câu miss `gold_in_context` (`ld022`, `q29`...) do cắt Top-5 quá chặt. | Mở rộng `rerank_top_n` từ `5` lên `7` với câu hỏi phức tạp + siết prompt chỉ trích dẫn điều có trong context. | Loại bỏ lỗi nhắc điều ngoài context (`ld101`), tăng **`Core Citation Recall`** và **`Faithfulness`**. |
