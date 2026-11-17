@@ -41,7 +41,7 @@ class EmbeddingProvider:
                 try:
                     self._model = SentenceTransformer(self.model_name, local_files_only=True)
                 except Exception:
-                    self._model = SentenceTransformer(self.model_name)
+                    self._model = SentenceTransformer(self.model_name, token=self.settings.HF_TOKEN or None)
             result = self._model.encode(
                 values, normalize_embeddings=normalize_embeddings, batch_size=batch_size,
             )
