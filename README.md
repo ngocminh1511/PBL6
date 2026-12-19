@@ -117,6 +117,13 @@ Không tự nạp tài liệu mẫu, recreate collection hoặc xóa dataset. Up
 được đánh dấu thất bại để nạp lại. Chạy **một process backend** trong phiên bản này.
 
 Docker ứng dụng kết nối cloud: `docker compose --profile app up --build`.
+Triển khai trên một máy chủ (chỉ backend + frontend, PostgreSQL/Redis cloud lấy từ `.env`):
+`docker compose -f docker-compose.prod.yml up -d --build`. Frontend nghe ở `127.0.0.1:3000` cho reverse proxy
+(Caddy/Nginx); backend chỉ truy cập được trong mạng Compose. Image backend có sẵn OCR (VietOCR, CPU); weights tải
+ở lần OCR đầu và giữ trong volume `ocr_models`.
+Máy chủ Ubuntu mới: chạy `sudo bash deploy/setup-vm.sh` một lần (swap, Docker, Caddy). Mỗi lần cập nhật, từ Git Bash
+ở máy phát triển: `bash deploy/deploy.sh <host> <key.pem> [tên-miền]`. Script gửi code đã commit (HEAD) và `.env`,
+ghi Caddyfile (có tên miền thì HTTPS tự động) rồi build lại; volume dữ liệu trên máy chủ được giữ.
 Dịch vụ local tùy chọn: `docker compose --profile local up -d` rồi đặt URL local rõ ràng trong `.env`.
 Compose giữ tên project `labor_rag` và các volume Neo4j/Qdrant cũ. Không chạy stack cũ trong `src` trên cùng cổng.
 `.env` không được đưa vào image; Compose truyền biến môi trường lúc chạy.

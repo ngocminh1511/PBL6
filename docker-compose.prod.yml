@@ -1,0 +1,37 @@
+# Deployment on one server: backend + frontend only.
+# PostgreSQL, Redis, Qdrant, Neo4j, R2 and Modal are the cloud services named in .env.
+#   docker compose -f docker-compose.prod.yml up -d --build
+# The frontend listens on 127.0.0.1:3000 for a reverse proxy (Caddy/Nginx) on the same machine;
+# the backend is reachable only inside the Compose network.
+name: labor_rag_prod
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: src/backend/Dockerfile
+    env_file: .env
+    environment:
+      INTERIM_DIR: /app/data/runtime
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in .env to the cloud PostgreSQL}
+    volumes:
+      - runtime_data:/app/data/runtime
+      - upload_data:/app/data/uploads
+      # VietOCR weights (~150 MB) download once and survive image rebuilds.
+      - ocr_models:/app/data/models
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: src/frontend/Dockerfile
+      args:
+        BACKEND_ORIGIN: http://backend:8000
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on: [backend]
+    restart: unless-stopped
+
+volumes:
+  runtime_data:
+  upload_data:
+  ocr_models:

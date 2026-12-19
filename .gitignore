@@ -49,3 +49,6 @@ docs/reports/appendix_inventory/samples/
 *.egg-info/
 **/.env.*
 !**/.env.example
+
+# SSH keys for servers
+*.pem
