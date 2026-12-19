@@ -8,7 +8,7 @@ from urllib.parse import quote
 
 from qdrant_client.models import FieldCondition, Filter, MatchAny, MatchValue
 
-from labor_rag.appendices.runtime import AppendixCatalog, usable
+from labor_rag.appendices.runtime import AppendixCatalog, is_form_query, usable
 from .hybrid_retrieve import Evidence, HybridRetriever, MODEL_NAME, NEO4J_DATABASE, DATASET_ID, in_force
 
 
@@ -125,7 +125,12 @@ class RetrievalInspector:
             timings["ontology"] = 0
 
         linked_ids = {path["appendix_id"] for path in graph["paths"]}
-        candidate_ids = sorted(set(direct_ids) | linked_ids)
+        qdrant_candidate_ids = sorted(set(direct_ids) | linked_ids)
+        metadata_ids = (
+            {item["appendix_id"] for item in [a for a in self.catalog.find(question, kind="form") if usable(a)][:3]}
+            if is_form_query(question) else set()
+        )
+        candidate_ids = sorted(set(qdrant_candidate_ids) | metadata_ids)
 
         def fetch_chunks():
             chunks, offset = [], None
@@ -134,14 +139,14 @@ class RetrievalInspector:
                     collection_name=self.retriever.collection,
                     scroll_filter=Filter(must=[in_force(),
                         FieldCondition(key="chunk_type", match=MatchValue(value="appendix")),
-                        FieldCondition(key="appendix_id", match=MatchAny(any=candidate_ids))]),
+                        FieldCondition(key="appendix_id", match=MatchAny(any=qdrant_candidate_ids))]),
                     limit=256, offset=offset, with_payload=True, with_vectors=False)
                 chunks.extend(p.payload for p in batch)
                 if offset is None:
                     return chunks
 
         payloads, fetch_status = [], "skipped"
-        if candidate_ids:
+        if qdrant_candidate_ids:
             try:
                 payloads = run("appendix_fetch", fetch_chunks)
                 fetch_status = "completed"
@@ -163,7 +168,11 @@ class RetrievalInspector:
             direct_scores = [hit["score"] for hit in vector_hits if hit["appendix_id"] == appendix_id]
             appendices.append({
                 **(self.catalog.public_item(item) if item else {"appendix_id": appendix_id}),
-                "retrieved_via": (["vector"] if appendix_id in direct_ids else []) + (["ontology"] if appendix_id in linked_ids else []),
+                "retrieved_via": (
+                    (["vector"] if appendix_id in direct_ids else [])
+                    + (["ontology"] if appendix_id in linked_ids else [])
+                    + (["metadata"] if appendix_id in metadata_ids else [])
+                ),
                 "vector_score": max(direct_scores) if direct_scores else None,
                 "eligible_for_retrieval": allowed, "chunks": chunks,
             })

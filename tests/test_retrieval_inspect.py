@@ -139,3 +139,42 @@ def test_qdrant_failure_reports_stage_without_secrets(setup_inspector):
     assert response.status_code == 503
     assert 'vector_search' in response.json()['detail']
     assert 'private-api-key' not in response.text
+
+
+def test_form_query_finds_usable_forms_via_metadata_even_when_neo4j_unavailable(setup_inspector):
+    inspector, _, graph, _ = setup_inspector
+    inspector.catalog.items['circular:pl1'].update(
+        title='Mẫu văn bản đề nghị sử dụng người chưa đủ 13 tuổi',
+        forms=['01'],
+        text='Mẫu số 01 văn bản đề nghị sử dụng người chưa đủ 13 tuổi',
+        document_number='09/2020/TT-BLĐTBXH',
+    )
+    inspector.catalog.items['circular:pl9'] = {
+        'appendix_id': 'circular:pl9', 'number': 'IX', 'document_id': 'circular',
+        'document_number': '09/2020/TT-BLĐTBXH', 'title': 'Mẫu văn bản đề nghị chưa rà soát',
+        'kind': 'form', 'forms': ['09'], 'text': 'Mẫu đề nghị chưa rà soát',
+        'review_status': 'needs_review', 'still_valid': True, 'artifact_ids': [],
+    }
+    graph.unavailable = True
+    result = inspector.inspect('Cho tôi mẫu văn bản đề nghị sử dụng người chưa đủ 13 tuổi', top_k=1)
+    assert result['graph']['status'] == 'unavailable'
+    assert result['graph']['paths'] == []
+    assert result['appendix_fetch_status'] == 'skipped'
+    ids = [a['appendix_id'] for a in result['appendices']]
+    assert ids == ['circular:pl1']
+    assert result['appendices'][0]['retrieved_via'] == ['metadata']
+    assert result['appendices'][0]['chunks'] == []
+
+
+def test_form_matched_by_ontology_and_metadata_is_deduplicated(setup_inspector):
+    inspector, _, _, _ = setup_inspector
+    inspector.catalog.items['circular:pl1'].update(
+        title='Mẫu văn bản đề nghị',
+        forms=['01'],
+        text='Mẫu số 01 văn bản đề nghị',
+        document_number='09/2020/TT-BLĐTBXH',
+    )
+    result = inspector.inspect('Cho tôi mẫu văn bản đề nghị', top_k=1)
+    matches = [a for a in result['appendices'] if a['appendix_id'] == 'circular:pl1']
+    assert len(matches) == 1
+    assert matches[0]['retrieved_via'] == ['ontology', 'metadata']

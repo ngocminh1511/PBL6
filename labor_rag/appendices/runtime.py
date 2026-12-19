@@ -16,6 +16,14 @@ def terms(text: str) -> set[str]:
     return {v for v in re.findall(r"[a-z0-9]+",ascii_fold(text).lower()) if len(v)>2 or v.isdigit()}
 
 
+FORM_QUERY_TERMS = ("mau", "to khai", "tai ve", "don de nghi")
+
+
+def is_form_query(query: str) -> bool:
+    folded = ascii_fold(query).lower()
+    return any(word in folded for word in FORM_QUERY_TERMS)
+
+
 def usable(item: dict, today: str | None = None) -> bool:
     today=today or date.today().isoformat()
     return (item.get("review_status")!="needs_review" and item.get("kind")!="unknown" and item.get("still_valid",False)
@@ -95,8 +103,8 @@ class AppendixCatalog:
         # dozens of articles (e.g. Điều 89 NĐ 145 on domestic workers cites Điều 35, 118, 124 …),
         # so their appendices are attached only when the question asks for a form.
         neighbors={neighbor for seed in seeds for neighbor in self.article_neighbors.get(seed,set())}-seeds
-        is_form_query=any(word in ascii_fold(query).lower() for word in ["mau","to khai","tai ve","don de nghi"])
-        reach=seeds|neighbors if is_form_query else seeds
+        form_query=is_form_query(query)
+        reach=seeds|neighbors if form_query else seeds
         direct={e.appendix_id for e in evidences if e.appendix_id}
         linked={a["appendix_id"] for a in self.items.values()
                 if any((ref["document_id"],str(ref["article_number"])) in reach for ref in a["article_ids"])}
@@ -113,7 +121,7 @@ class AppendixCatalog:
             if not any(usable(a) for a in matches):
                 warnings.append(f"Dẫn chiếu phụ lục {ref.get('label') or '(không ghi số)'} của {ref['target_document']}: chưa có nội dung đã xác minh và còn hiệu lực trong kho. Cần đối chiếu nguồn; không suy ra danh mục từ tên phụ lục.")
         # Metadata search also handles requests for unembedded forms.
-        if is_form_query:
+        if form_query:
             candidates.update(a["appendix_id"] for a in self.find(query)[:3] if a["kind"]=="form")
         needles=terms(query)
         selected=[]
