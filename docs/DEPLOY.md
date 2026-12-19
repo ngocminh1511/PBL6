@@ -19,7 +19,7 @@ Các file liên quan:
 | `src/backend/Dockerfile` | Image backend có sẵn OCR (VietOCR, torch CPU) |
 | `deploy/setup-vm.sh` | Chuẩn bị máy Ubuntu một lần: swap, Docker, Caddy |
 | `deploy/deploy.sh` | Tùy chọn: gửi code đã commit + `.env` từ máy phát triển rồi build lại |
-| `deploy/CAP_NHAT_SERVER.txt` | Bản tóm tắt cho thành viên nhóm: cấp quyền SSH, kết nối, pull + build lại, kiểm tra |
+| `deploy/CAP_NHAT_SERVER.md` | Bản tóm tắt cho thành viên nhóm: cấp quyền SSH, kết nối, pull + build lại, kiểm tra |
 
 Quy ước trong tài liệu: `<PUBLIC_IP>` là IP công khai của máy ảo, `<dns-label>` là nhãn DNS đặt cho IP đó.
 Lệnh trong khối `powershell` chạy **trên máy Windows**; lệnh trong khối `bash` chạy **trên máy ảo**
@@ -89,7 +89,7 @@ ssh pbl6
 Lần đầu gõ `yes` để xác nhận máy chủ. Thoát bằng `exit`.
 
 Thêm thành viên khác: mỗi người tạo key riêng (`ssh-keygen -t ed25519`) và gửi file `.pub`; người đang có quyền thêm
-dòng đó vào `~/.ssh/authorized_keys` trên máy ảo. Không chia sẻ file `.pem`. Các bước cụ thể trong `deploy/CAP_NHAT_SERVER.txt`.
+dòng đó vào `~/.ssh/authorized_keys` trên máy ảo. Không chia sẻ file `.pem`. Các bước cụ thể trong `deploy/CAP_NHAT_SERVER.md`.
 
 Giữ một bản sao key ở nơi an toàn (trình quản lý mật khẩu, USB). Mất key vẫn khôi phục được: Portal → máy ảo →
 **Help → Reset password → Reset SSH public key**, dán public key mới; dữ liệu trên máy giữ nguyên. Dùng cách này để
