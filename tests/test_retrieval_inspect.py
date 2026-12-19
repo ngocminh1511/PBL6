@@ -5,7 +5,16 @@ from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
-from neo4j.exceptions import AuthError, ClientError, ServiceUnavailable
+from neo4j.exceptions import (
+    AuthError,
+    ClientError,
+    DatabaseUnavailable,
+    Forbidden,
+    ReadServiceUnavailable,
+    RoutingServiceUnavailable,
+    ServiceUnavailable,
+    TokenExpired,
+)
 from qdrant_client import QdrantClient
 from qdrant_client.models import Distance, PointStruct, VectorParams
 
@@ -182,8 +191,13 @@ def test_form_matched_by_ontology_and_metadata_is_deduplicated(setup_inspector):
 
 @pytest.mark.parametrize('exc,expected_code,hint_fragment', [
     (ServiceUnavailable('bolt://secret-host:7687'), 'service_unavailable', 'AuraDB'),
+    (RoutingServiceUnavailable('bolt://secret-routing'), 'service_unavailable', 'AuraDB'),
+    (ReadServiceUnavailable('bolt://secret-read'), 'service_unavailable', 'AuraDB'),
+    (DatabaseUnavailable('secret-db-down'), 'service_unavailable', 'AuraDB'),
     (AuthError('bad-password-secret'), 'authentication', 'xác thực'),
+    (TokenExpired('secret-token'), 'authentication', 'xác thực'),
     (ClientError('secret-db-error'), 'query_error', 'database'),
+    (Forbidden('secret-forbidden'), 'query_error', 'database'),
     (TimeoutError('secret-timeout'), 'timeout', 'thời gian'),
     (RuntimeError('secret-generic'), 'unavailable', 'Neo4j'),
 ])
@@ -192,6 +206,27 @@ def test_classify_graph_error_returns_safe_code_and_hint(exc, expected_code, hin
     assert code == expected_code
     assert hint_fragment.lower() in hint.lower()
     assert 'secret' not in hint
+
+
+def test_metadata_form_results_preserve_find_relevance_order(setup_inspector):
+    inspector, _, graph, _ = setup_inspector
+    inspector.catalog.items.pop('circular:pl1', None)
+    inspector.catalog.items['a-early:pl1'] = {
+        'appendix_id': 'a-early:pl1', 'number': 'I', 'document_id': 'a-early',
+        'document_number': '01/2020/TT-BLĐTBXH', 'title': 'Mẫu báo cáo chung',
+        'kind': 'form', 'forms': ['01'], 'text': 'Mẫu báo cáo chung',
+        'review_status': 'reviewed', 'still_valid': True, 'artifact_ids': [],
+    }
+    inspector.catalog.items['z-exact:pl2'] = {
+        'appendix_id': 'z-exact:pl2', 'number': 'II', 'document_id': 'z-exact',
+        'document_number': '09/2020/TT-BLĐTBXH', 'title': 'Mẫu số 02 báo cáo tai nạn',
+        'kind': 'form', 'forms': ['02'], 'text': 'Mẫu số 02 báo cáo tai nạn',
+        'review_status': 'reviewed', 'still_valid': True, 'artifact_ids': [],
+    }
+    graph.unavailable = True
+    result = inspector.inspect('Cho tôi mẫu số 02 báo cáo tai nạn', top_k=1)
+    ids = [a['appendix_id'] for a in result['appendices']]
+    assert ids[0] == 'z-exact:pl2'
 
 
 def test_graph_failure_exposes_safe_diagnostic_fields(setup_inspector):
