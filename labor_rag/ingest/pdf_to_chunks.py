@@ -19,7 +19,7 @@ documents) goes into its ABox, ontology/abox/pdf/<document_id>.ttl
 place that holds it, and Qdrant only gets the validity dates derived from it.
 
 Usage (from the repository root):
-    python -m labor_rag.ingest.pdf_to_chunks --input docs/Luat_lao_dong.pdf
+    python -m labor_rag.ingest.pdf_to_chunks --input docs/van_ban_nguon/bo_luat_lao_dong_2019_vbhn_scan.pdf
     python -m labor_rag.ingest.pdf_to_chunks --from-json data/interim/pdf_chunks/45-2019-qh14_hierarchical.jsonl
 Then put its ABox into the graph and load the chunks without rebuilding the collection:
     python -m labor_rag.ingest.ontology_to_jsonl

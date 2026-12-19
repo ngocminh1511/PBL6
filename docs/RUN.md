@@ -42,11 +42,13 @@ Frontend dùng Node.js/npm, nên terminal này không cần kích hoạt venv.
 
 | Chức năng | Địa chỉ |
 | --- | --- |
-| Giao diện | http://localhost:3000 |
+| Giao diện (tự chuyển sang chat) | http://localhost:3000 |
 | Chat | http://localhost:3000/chat |
-| Quản trị và cấu hình | http://localhost:3000/admin |
-| Phụ lục | http://localhost:3000/appendices |
+| Kho văn bản, nạp PDF, phụ lục | http://localhost:3000/documents |
+| Cấu hình hệ thống | nút **Cấu hình** trên thanh điều hướng (mở hộp thoại, ví dụ `/chat#settings/llm`), hoặc toàn trang http://localhost:3000/admin |
 | Tài liệu API | http://127.0.0.1:8000/docs |
+
+Địa chỉ cũ `/appendices` vẫn dùng được và chuyển sang tab phụ lục của `/documents`.
 
 ### Dừng ứng dụng
 
@@ -82,7 +84,7 @@ if (-not (Test-Path -LiteralPath .env)) {
 
 Điền kết nối và API key vào `.env` trước khi khởi động backend. Mặc định dùng dịch vụ cloud; các bước chạy hằng ngày không cần bật database local bằng Docker.
 
-PostgreSQL phục vụ lịch sử chat, upload và lưu cấu hình; thiếu kết nối sẽ làm các chức năng này trả `503`. Thiếu Redis thì ứng dụng bỏ cache. Chi tiết cấu hình nằm trong [README](../README.md#chạy-ứng-dụng-sau-khi-hợp-nhất).
+PostgreSQL phục vụ lịch sử chat, upload và lưu cấu hình; thiếu kết nối sẽ làm các chức năng này trả `503`. Thiếu Redis thì ứng dụng bỏ cache. Chi tiết cấu hình nằm trong [SYSTEM.md](SYSTEM.md#14-cấu-hình-ứng-dụng-và-trang-quản-trị).
 
 ## 3. Kiểm tra Python đang dùng
 
@@ -124,5 +126,6 @@ Hoặc gọi trực tiếp `.\.venv\Scripts\python.exe run_backend.py`. Các l�
 
 Chọn `.venv\Scripts\python.exe` trong VS Code. Giữ venv cũ cho tới khi môi trường mới được kiểm tra chạy ổn.
 
-Xem thêm [README](../README.md) và [SYSTEM.md](SYSTEM.md) về kiến trúc, cấu hình và vận hành.
+Xem thêm [README](../README.md) (giới thiệu, hướng dẫn sử dụng), [SYSTEM.md](SYSTEM.md) (kiến trúc, cấu hình, vận hành)
+và [DEPLOY.md](DEPLOY.md) (triển khai lên máy chủ).
 

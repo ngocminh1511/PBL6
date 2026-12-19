@@ -420,7 +420,7 @@ def test_van_ban_hop_nhat_metadata():
 
 
 def test_van_ban_hop_nhat_metadata_ocr_diacritics():
-    # docs/Luat_lao_dong.pdf as VietOCR read it: "sô" for "số", "kê" for "kể".
+    # docs/van_ban_nguon/bo_luat_lao_dong_2019_vbhn_scan.pdf as VietOCR read it: "sô" for "số", "kê" for "kể".
     page = VBHN_PAGE.replace("Lao động số 45", "Lao động sô 45").replace(
         "nghệ số số 71", "nghệ sô sô 71").replace("nghiệp số 124", "nghiệp sô 124").replace("kể từ", "kê từ")
     metadata = extract_metadata(page, "BỘ LUẬT LAO ĐỘNG")
