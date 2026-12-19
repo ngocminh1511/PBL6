@@ -579,8 +579,23 @@ export interface RetrievalResult {
   embedding: { model: string; backend: string; dimensions: number };
   collection: string;
   vector_hits: RetrievedChunk[];
-  graph: { status: string; paths: GraphPath[]; provenance: GraphPath[]; cypher: string; parameters: Record<string, unknown> };
-  appendices: (Partial<AppendixItem> & { appendix_id: string; chunks: RetrievedChunk[]; retrieved_via: string[]; eligible_for_retrieval: boolean })[];
+  graph: {
+    status: string;
+    paths: GraphPath[];
+    provenance: GraphPath[];
+    cypher: string;
+    parameters: Record<string, unknown>;
+    error_type?: string;
+    error_code?: string;
+    error_hint?: string;
+  };
+  appendices: (Partial<AppendixItem> & {
+    appendix_id: string;
+    chunks: RetrievedChunk[];
+    retrieved_via: string[];
+    vector_score?: number | null;
+    eligible_for_retrieval: boolean;
+  })[];
   appendix_fetch_status: string;
   timings_ms: Record<string, number>;
   warnings: string[];

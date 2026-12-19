@@ -1,8 +1,29 @@
 'use client';
 
 import { FormEvent, useState } from 'react';
-import { api, errorMessage } from '../../lib/api';
+import Link from 'next/link';
+import { api, appendixDocxUrl, errorMessage } from '../../lib/api';
 import type { GraphPath, RetrievedChunk, RetrievalResult } from '../../lib/types';
+
+const RETRIEVED_VIA_LABELS: Record<string, string> = {
+  vector: 'Vector Qdrant',
+  ontology: 'Đồ thị Neo4j',
+  metadata: 'Metadata biểu mẫu',
+};
+
+export function formatRetrievedVia(sources: string[]): string {
+  return sources.map(source => RETRIEVED_VIA_LABELS[source] ?? source).join(', ');
+}
+
+export function graphStatusSummary(graph: RetrievalResult['graph']): { label: string; hint?: string } {
+  if (graph.status === 'connected') return { label: 'Đã kết nối' };
+  if (graph.status === 'skipped') return { label: 'Bỏ qua (không có hạt giống)' };
+  if (graph.status === 'unavailable') {
+    const suffix = graph.error_type ? ` (${graph.error_type})` : '';
+    return { label: `Không kết nối được${suffix}`, hint: graph.error_hint };
+  }
+  return { label: graph.status };
+}
 
 function Chunk({ hit, onView }: { hit: RetrievedChunk; onView: (id: string, chunk?: string) => void }) {
   return <details className="rounded-xl border border-outline-variant/40 p-3 bg-white">
@@ -73,7 +94,22 @@ export function RetrievalPanel({ onView }: { onView: (id: string, chunk?: string
         {result.vector_hits.length ? result.vector_hits.map(hit => <Chunk key={hit.chunk_id} hit={hit} onView={onView} />)
           : <p className="text-sm text-ink-3">Không có chunk phù hợp với bộ lọc hiệu lực.</p>}</section>
       <section><h3 className="font-semibold">2. Liên kết ontology từ Neo4j</h3>
-        <p className="text-sm text-ink-3">Trạng thái: {result.graph.status}</p>
+        {(() => {
+          const graphStatus = graphStatusSummary(result.graph);
+          return <>
+            <p className="text-sm text-ink-3">Trạng thái: {graphStatus.label}</p>
+            {result.graph.status === 'unavailable' && (
+              <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 space-y-1">
+                {graphStatus.hint && <p>{graphStatus.hint}</p>}
+                <p>
+                  <Link href="/admin" className="font-medium underline text-secondary">
+                    Mở Cấu hình hệ thống (/admin) để kiểm tra Neo4j
+                  </Link>
+                </p>
+              </div>
+            )}
+          </>;
+        })()}
         {result.graph.paths.length ? result.graph.paths.map((path, index) => <PathView key={index} path={path} />)
           : <p className="text-sm mt-2">Không có đường liên kết được trả về.</p>}
         {result.graph.provenance.length > 0 && <details className="mt-3"><summary className="text-sm cursor-pointer">Văn bản ban hành và nguồn</summary>
@@ -85,8 +121,13 @@ export function RetrievalPanel({ onView }: { onView: (id: string, chunk?: string
         {!result.appendices.length && <p className="text-sm text-ink-3">Chưa tìm được phụ lục phù hợp.</p>}
         {result.appendices.map(item => <article key={item.appendix_id} className="rounded-xl border p-4 space-y-3">
           <h4 className="font-semibold">{item.title || item.appendix_id}</h4>
-          <p className="text-xs text-ink-3">{item.document_number} · tìm qua: {item.retrieved_via.join(', ')}</p>
-          {item.view_url && <button onClick={() => onView(item.appendix_id)} className="text-secondary underline text-sm">Xem phụ lục và tải nguồn</button>}
+          <p className="text-xs text-ink-3">{item.document_number} · tìm qua: {formatRetrievedVia(item.retrieved_via)}</p>
+          <div className="flex flex-wrap items-center gap-3">
+            {item.view_url && <button onClick={() => onView(item.appendix_id)} className="text-secondary underline text-sm">Xem phụ lục và tải nguồn</button>}
+            {item.kind === 'form' && item.eligible_for_retrieval && (
+              <a href={appendixDocxUrl(item.appendix_id)} download className="text-secondary underline text-sm">Tải biểu mẫu (.docx)</a>
+            )}
+          </div>
           {!item.eligible_for_retrieval && <p className="text-sm text-amber-800">Phụ lục chưa đủ điều kiện rà soát hoặc hiệu lực; chỉ hiển thị metadata.</p>}
           {item.kind === 'form' && <p className="text-sm text-ink-3">Biểu mẫu được tìm bằng metadata; nội dung mẫu không được embedding.</p>}
           {item.eligible_for_retrieval && item.kind !== 'form' && !item.chunks.length && <p className="text-sm text-ink-3">
