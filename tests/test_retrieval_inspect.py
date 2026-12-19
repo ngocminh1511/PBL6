@@ -5,14 +5,14 @@ from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
-from neo4j.exceptions import ServiceUnavailable
+from neo4j.exceptions import AuthError, ClientError, ServiceUnavailable
 from qdrant_client import QdrantClient
 from qdrant_client.models import Distance, PointStruct, VectorParams
 
 from src.backend.app.main import create_app
 from labor_rag.appendices.runtime import AppendixCatalog
 from labor_rag.ingest.chunk_schema import point_id
-from labor_rag.retrieval.inspect import APPENDIX_PATHS, RetrievalInspector
+from labor_rag.retrieval.inspect import APPENDIX_PATHS, RetrievalInspector, classify_graph_error
 
 
 class Graph:
@@ -178,3 +178,27 @@ def test_form_matched_by_ontology_and_metadata_is_deduplicated(setup_inspector):
     matches = [a for a in result['appendices'] if a['appendix_id'] == 'circular:pl1']
     assert len(matches) == 1
     assert matches[0]['retrieved_via'] == ['ontology', 'metadata']
+
+
+@pytest.mark.parametrize('exc,expected_code,hint_fragment', [
+    (ServiceUnavailable('bolt://secret-host:7687'), 'service_unavailable', 'AuraDB'),
+    (AuthError('bad-password-secret'), 'authentication', 'xác thực'),
+    (ClientError('secret-db-error'), 'query_error', 'database'),
+    (TimeoutError('secret-timeout'), 'timeout', 'thời gian'),
+    (RuntimeError('secret-generic'), 'unavailable', 'Neo4j'),
+])
+def test_classify_graph_error_returns_safe_code_and_hint(exc, expected_code, hint_fragment):
+    code, hint = classify_graph_error(exc)
+    assert code == expected_code
+    assert hint_fragment.lower() in hint.lower()
+    assert 'secret' not in hint
+
+
+def test_graph_failure_exposes_safe_diagnostic_fields(setup_inspector):
+    inspector, _, graph, _ = setup_inspector
+    graph.unavailable = True
+    result = inspector.inspect('query', top_k=1)
+    assert result['graph']['error_type'] == 'ServiceUnavailable'
+    assert result['graph']['error_code'] == 'service_unavailable'
+    assert 'AuraDB' in result['graph']['error_hint']
+    assert 'must-not-leak' not in json.dumps(result)

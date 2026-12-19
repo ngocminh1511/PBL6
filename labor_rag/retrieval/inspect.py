@@ -48,9 +48,40 @@ RETURN a.appendix_id AS appendix_id,
 """ + PATH_FIELDS
 
 
+def classify_graph_error(exc: Exception) -> tuple[str, str]:
+    """Map a Neo4j/network exception to a safe (error_code, hint) pair without echoing str(exc)."""
+    name = type(exc).__name__
+    lower = name.lower()
+    if name == "AuthError" or "auth" in lower:
+        return (
+            "authentication",
+            "Lỗi xác thực Neo4j; kiểm tra lại tài khoản và mật khẩu trong trang Cấu hình (/admin).",
+        )
+    if name in {"ServiceUnavailable", "SessionExpired"} or isinstance(exc, ConnectionError):
+        return (
+            "service_unavailable",
+            "Không kết nối được tới Neo4j (nếu dùng Neo4j AuraDB Free, instance có thể đang bị Pause và cần bấm Resume).",
+        )
+    if isinstance(exc, TimeoutError) or "timeout" in lower:
+        return (
+            "timeout",
+            "Neo4j không phản hồi trong thời gian cho phép; kiểm tra kết nối mạng hoặc trạng thái dịch vụ.",
+        )
+    if name in {"ClientError", "DatabaseError"}:
+        return (
+            "query_error",
+            "Neo4j từ chối truy vấn hoặc không tìm thấy database đã cấu hình; kiểm tra NEO4J_DATABASE trong /admin.",
+        )
+    return (
+        "unavailable",
+        "Chưa truy vấn được Neo4j; kiểm tra địa chỉ và trạng thái dịch vụ trong /admin.",
+    )
+
+
 class RetrievalStageError(RuntimeError):
     def __init__(self, stage: str, cause: Exception):
         self.stage = stage
+        self.cause = cause
         self.error_type = type(cause).__name__
         super().__init__(f"{stage}: {self.error_type}")
 
@@ -119,7 +150,13 @@ class RetrievalInspector:
                 if len(graph["paths"]) == 100:
                     warnings.append("Chỉ hiển thị tối đa 100 đường liên kết ontology.")
             except RetrievalStageError as exc:
-                graph.update(status="unavailable", error_type=exc.error_type)
+                error_code, error_hint = classify_graph_error(exc.cause)
+                graph.update(
+                    status="unavailable",
+                    error_type=exc.error_type,
+                    error_code=error_code,
+                    error_hint=error_hint,
+                )
                 warnings.append("Chưa truy vấn được Neo4j; các kết quả vector vẫn được giữ. Không suy ra liên kết ontology từ catalog local.")
         else:
             timings["ontology"] = 0
