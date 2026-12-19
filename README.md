@@ -4,7 +4,7 @@ Hệ thống hỏi đáp pháp luật lao động kết hợp **đồ thị tri 
 Ontology (RDF) → Neo4j (đồ thị) + Qdrant (vector) → truy hồi lai → LLM trả lời kèm trích dẫn Điều/Khoản có thể đối chiếu.
 Người dùng còn tra cứu kho văn bản, phụ lục và biểu mẫu, và nạp thêm văn bản PDF (kể cả bản scan, qua OCR).
 
-**Bản demo:** https://pbl6-luatlaodong.eastasia.cloudapp.azure.com
+**Bản demo:** https://vietnamlaborlaw.japaneast.cloudapp.azure.com
 
 ---
 

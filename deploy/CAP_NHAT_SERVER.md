@@ -2,12 +2,12 @@
 
 | | |
 |---|---|
-| Trang web | https://pbl6-luatlaodong.eastasia.cloudapp.azure.com |
-| Máy ảo | `azureuser@13.75.77.164` (Ubuntu, code ở `~/pbl6`, nhánh `develop`) |
+| Trang web | https://vietnamlaborlaw.japaneast.cloudapp.azure.com |
+| Máy ảo | `azureuser@20.48.24.62` (Ubuntu, code ở `~/pbl6`, nhánh `develop`) |
 | Hướng dẫn đầy đủ | [docs/DEPLOY.md](../docs/DEPLOY.md) |
 
 Khối lệnh `powershell` gõ trong PowerShell **trên máy Windows của mình**.
-Khối lệnh `bash` gõ **trên máy ảo**, sau khi đã SSH vào (dấu nhắc `azureuser@pbl6-vm:~$`).
+Khối lệnh `bash` gõ **trên máy ảo**, sau khi đã SSH vào (dấu nhắc `azureuser@pbl6-vm-jp:~$`).
 
 ---
 
@@ -37,7 +37,7 @@ Thu hồi quyền: xóa dòng tương ứng trong `~/.ssh/authorized_keys`.
 ## 1. Kết nối vào máy ảo
 
 ```powershell
-ssh -i $env:USERPROFILE\.ssh\pbl6-vm azureuser@13.75.77.164
+ssh -i $env:USERPROFILE\.ssh\pbl6-vm azureuser@20.48.24.62
 ```
 
 Lần đầu gõ `yes` để xác nhận máy chủ. Thoát bằng `exit`.
@@ -46,7 +46,7 @@ Tùy chọn: tạo tên tắt bằng cách thêm vào file `%USERPROFILE%\.ssh\c
 
 ```text
 Host pbl6
-    HostName 13.75.77.164
+    HostName 20.48.24.62
     User azureuser
     IdentityFile ~/.ssh/pbl6-vm
     ServerAliveInterval 60
@@ -58,7 +58,9 @@ Từ đó chỉ cần gõ `ssh pbl6`.
 
 ## 2. Lấy code mới và build lại
 
-Code mới phải được push lên nhánh `develop` trên GitHub trước.
+Code mới phải được push lên nhánh `develop` trên GitHub trước. Repo là private, nên lần đầu `git pull` sẽ hỏi
+username và password: password là một **Personal Access Token** của GitHub (Settings → Developer settings →
+Fine-grained tokens, quyền *Contents: Read-only* cho repo PBL6), không phải mật khẩu GitHub.
 
 ```bash
 cd ~/pbl6
@@ -87,7 +89,7 @@ Sau đó mở trang web trên trình duyệt.
 `.env` không có trên GitHub. Sửa trên máy mình rồi gửi lên:
 
 ```powershell
-scp -i $env:USERPROFILE\.ssh\pbl6-vm <đường-dẫn-repo>\.env azureuser@13.75.77.164:~/pbl6/.env
+scp -i $env:USERPROFILE\.ssh\pbl6-vm <đường-dẫn-repo>\.env azureuser@20.48.24.62:~/pbl6/.env
 ```
 
 Trên máy ảo, khởi động lại để nhận cấu hình mới:

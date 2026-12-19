@@ -1,7 +1,7 @@
 # Triển khai PBL6 lên máy ảo Azure
 
 Hướng dẫn đưa ứng dụng lên một máy ảo Ubuntu, có tên miền và HTTPS. Bản đang chạy:
-https://pbl6-luatlaodong.eastasia.cloudapp.azure.com
+https://vietnamlaborlaw.japaneast.cloudapp.azure.com
 
 Máy ảo chỉ chạy **backend + frontend** bằng `docker-compose.prod.yml`. PostgreSQL, Redis, Qdrant, Neo4j, R2, Modal và
 LLM vẫn là dịch vụ cloud khai báo trong `.env`, giống khi chạy local.
@@ -33,13 +33,29 @@ Tài khoản dùng gói **Azure for Students** (credit $100). Azure Portal → *
 
 | Mục | Giá trị đã dùng |
 |---|---|
-| Resource group | `pbl6-rg` |
-| Region | East Asia (Hồng Kông). Southeast Asia (Singapore) cũng phù hợp nếu gói cho phép |
+| Resource group | `pbl6-jp-rg` |
+| Virtual machine name | `pbl6-vm-jp` |
+| Region | **Japan East** (xem lưu ý về region bên dưới) |
 | Image | Ubuntu Server 24.04 LTS – x64 Gen2 |
-| Size | `Standard_B2as_v2`: 2 vCPU, 8 GiB RAM |
-| Authentication | SSH public key, user `azureuser`; tải file `.pem` về máy |
-| Inbound ports | 22 (SSH), 80 (HTTP), 443 (HTTPS) |
+| Size | `Standard_B2s_v2`: 2 vCPU, 8 GiB RAM |
+| Authentication | SSH public key, user `azureuser`; tải file `.pem` về máy (Azure chỉ cho tải một lần) |
+| Networking | NIC network security group **Basic**, cho phép 22 (SSH), 80 (HTTP), 443 (HTTPS); tick *Delete public IP and NIC when VM is deleted* |
 | OS disk | 64 GiB Standard SSD (image backend có torch, nặng vài GB) |
+
+**Chọn region:** nhà cung cấp LLM chặn request theo vị trí máy chủ. Từ **East Asia (Hồng Kông)**, Anthropic, OpenAI
+và Groq đều trả `403` (đã thử thực tế), trong khi DeepSeek, Qwen bản quốc tế, Moonshot và OpenRouter vẫn gọi được.
+Japan East gọi được cả Anthropic, OpenAI và Groq. Trước khi cài gì trên máy mới, SSH vào và kiểm tra bằng key giả:
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' https://api.anthropic.com/v1/messages -H 'x-api-key: invalid' \
+  -H 'anthropic-version: 2023-06-01' -H 'content-type: application/json' \
+  -d '{"model":"x","max_tokens":1,"messages":[{"role":"user","content":"hi"}]}'
+curl -s -o /dev/null -w '%{http_code}\n' https://api.openai.com/v1/models -H 'Authorization: Bearer invalid'
+```
+
+`401` là region được hỗ trợ (chỉ sai key); `403` là bị chặn theo vị trí, nên xóa máy và chọn region khác. Azure không
+đổi region của máy đã tạo; muốn chuyển phải tạo máy mới. Region còn hết loại máy nào thì xem ở **See all sizes**
+hoặc `az vm list-skus --location <region> --all -o table` trong Cloud Shell.
 
 RAM thực tế khi chạy khoảng 3–4 GB (backend có torch ~1–1,5 GB, VietOCR khi đang OCR thêm ~1–2 GB, frontend ~0,3 GB).
 Model `bge-m3` không chạy trên máy ảo vì embedding câu hỏi dùng Modal (`EMBEDDING_BACKEND=modal`). Máy 4 GB (`B2s`)
@@ -48,12 +64,12 @@ vẫn chạy được nếu có swap; Azure cho đổi size sau bằng **Size �
 Sau khi tạo máy, vào **Public IP address** của máy → **Configuration**:
 
 - **Assignment: Static**, để IP không đổi khi tắt/bật máy.
-- **DNS name label**: ví dụ `<dns-label>` → tên miền miễn phí `<dns-label>.eastasia.cloudapp.azure.com`.
+- **DNS name label**: ví dụ `<dns-label>` → tên miền miễn phí `<dns-label>.japaneast.cloudapp.azure.com`.
 - **Idle timeout: 15 phút**. Mặc định 4 phút sẽ cắt các câu hỏi chat xử lý lâu (proxy cho phép tới 5 phút).
 
 Nên vào **Cost Management → Budgets** đặt cảnh báo ở 50% và 80% credit.
 
-**Chi phí:** `Standard_B2as_v2` khoảng 0,105 USD/giờ, tức ~75 USD/tháng nếu bật 24/24, cộng ổ đĩa và IP tĩnh. Giá thay
+**Chi phí:** `Standard_B2s_v2` ở Japan East khoảng 80 USD/tháng nếu bật 24/24 (Portal báo 79,57 USD), cộng ổ đĩa và IP tĩnh. Giá thay
 đổi theo region và thời điểm; kiểm tra lại trên Azure Pricing Calculator. Bấm **Stop** trên Portal khi không dùng
 để ngừng tính tiền máy (ổ đĩa và IP tĩnh vẫn tính phí nhỏ).
 
@@ -185,7 +201,7 @@ curl -I http://127.0.0.1:3000/chat                           # HTTP/1.1 200 OK
 
 ```bash
 sudo tee /etc/caddy/Caddyfile > /dev/null <<'EOF'
-<dns-label>.eastasia.cloudapp.azure.com {
+<dns-label>.japaneast.cloudapp.azure.com {
 	encode gzip
 	request_body {
 		max_size 60MB
@@ -203,8 +219,8 @@ Backend giới hạn file upload 50 MB (`MAX_UPLOAD_BYTES`), nên Caddy cho phé
 Kiểm tra từ máy bất kỳ:
 
 ```powershell
-curl.exe -I https://<dns-label>.eastasia.cloudapp.azure.com/chat     # 200, chứng chỉ hợp lệ
-curl.exe -s https://<dns-label>.eastasia.cloudapp.azure.com/api/health
+curl.exe -I https://<dns-label>.japaneast.cloudapp.azure.com/chat     # 200, chứng chỉ hợp lệ
+curl.exe -s https://<dns-label>.japaneast.cloudapp.azure.com/api/health
 ```
 
 `http://` tự chuyển sang `https://`. Lần truy cập đầu có thể chậm 10–30 giây vì Caddy đang xin chứng chỉ.
@@ -223,7 +239,7 @@ docker compose -f docker-compose.prod.yml up -d --build
 Sửa `.env` trên máy phát triển thì gửi lại bằng `scp` như bước 4 rồi chạy lại lệnh `up -d --build`.
 Các volume `runtime_data`, `upload_data`, `ocr_models` được giữ qua mỗi lần build.
 
-**Tùy chọn:** từ Git Bash trên máy phát triển, `bash deploy/deploy.sh <PUBLIC_IP> <key.pem> <dns-label>.eastasia.cloudapp.azure.com`
+**Tùy chọn:** từ Git Bash trên máy phát triển, `bash deploy/deploy.sh <PUBLIC_IP> <key.pem> <dns-label>.japaneast.cloudapp.azure.com`
 gửi code đã commit (HEAD, không cần quyền GitHub trên máy ảo) cùng `.env`, ghi Caddyfile rồi build lại. Thay đổi chưa
 commit không được gửi.
 
@@ -248,6 +264,7 @@ docker image prune -f                                         # xóa image cũ s
 | `UNPROTECTED PRIVATE KEY FILE` | Chạy lại lệnh `icacls` ở bước 2 |
 | Backend không kết nối PostgreSQL | Thêm `<PUBLIC_IP>` vào danh sách IP được phép của dịch vụ PostgreSQL (Aiven: *Allowed IP addresses*); kiểm tra service đang chạy |
 | Build bị dừng, `Killed` hoặc máy treo | Thiếu RAM: kiểm tra swap bằng `free -h`, hoặc tăng size máy |
+| Chat báo `PermissionDeniedError` / `HTTP 403` ở mọi bước gọi LLM, dù local chạy được | Nhà cung cấp LLM chặn region của máy ảo (ví dụ Anthropic, OpenAI chặn Hồng Kông). Kiểm tra bằng lệnh `curl` ở bước 1; đổi nhà cung cấp hoặc chuyển máy sang region được hỗ trợ |
 | Chat bị ngắt sau khoảng 4 phút | Tăng Idle timeout của Public IP (bước 1) |
 | Trình duyệt báo lỗi chứng chỉ | DNS label chưa trỏ đúng IP, hoặc cổng 80/443 chưa mở; xem `sudo journalctl -u caddy --no-pager -n 50` |
 | Mục Cấu hình hệ thống thiếu các cấu hình LLM đã lưu | Backend chưa kết nối PostgreSQL; các cấu hình đó nằm trong database và hiện lại khi kết nối được |
