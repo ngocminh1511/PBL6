@@ -32,7 +32,7 @@ Nguyên tắc chung:
 
 | Thành phần | Công nghệ |
 |---|---|
-| Embedding | `BAAI/bge-m3` (1.024 chiều, đọc tới 8.192 token), chạy local hoặc trên Modal |
+| Embedding | `BAAI/bge-m3` (1.024 chiều, đọc tới 8.192 token), chạy local hoặc trên Modal. Cấu hình → Embedding còn cho chọn hai model đã benchmark: `bkai-foundation-models/vietnamese-bi-encoder` (`legal_ld_v7_bkai`) và `sentence-transformers/paraphrase-multilingual-mpnet-base-v2` (`legal_ld_v7_mpnet`), cùng 768 chiều; danh mục nằm ở `EMBEDDING_CATALOG` trong `labor_rag/settings.py` |
 | Vector DB | Qdrant (Cloud, strict mode), collection `legal_ld_v5_bge` |
 | Graph DB | Neo4j (Aura), dataset `lao_dong_v5` |
 | LLM | qua `labor_rag/generation/llm_client.py` (cấu hình trong `.env`) |
@@ -232,12 +232,48 @@ python -m labor_rag.ingest.embed_and_index --chunks data/interim/pdf_chunks/<doc
 
 - Thân Điều được dựng lại thành dòng (`"1. …"`, `"a) …"`) rồi cắt như mục 4.5. Phụ lục trong PDF gộp thành `:pl1`.
 - **VBHN**: nhận qua số `xx/VBHN-…` hoặc câu "được sửa đổi, bổ sung bởi:"; `document_id` là số hiệu văn bản gốc.
+- **Số trang, vết bẩn** (`ocr/engine.py`): VietOCR luôn trả ký tự cho mọi vùng ("40" kèm vết bẩn thành "4U e"), nên
+  dòng hẹp ở lề trên/dưới cách nội dung ≥ 1 dòng và mảnh hẹp nằm ngoài mép khối chữ bị bỏ trước khi nhận dạng.
+  VietOCR không có “ ” và đọc thành `?`; `?` đầu dòng trước chữ hoặc sau dấu câu cuối dòng được trả lại thành `"`.
+- **Đoạn trích trong Điều sửa đổi** (`ocr/structure.py::quoted_lines`): từ dòng mở đầu bằng ngoặc kép ngay sau dòng
+  kết thúc bằng ":" tới dòng kết thúc bằng ngoặc kép, các dòng "1.", "a)" là lời văn của văn bản được sửa, gắn vào khoản
+  hiện tại chứ không mở Khoản/Điểm mới. Thiếu ngoặc đóng trong 150 dòng thì bỏ qua (OCR hay mất dấu ngoặc).
 - **Chú thích cuối trang** được cắt khỏi nội dung, ghi ra `{document_id}_footnotes.jsonl`; chưa đọc thành sửa đổi.
 - **Văn bản sửa đổi**: Điều có tên "Sửa đổi / Bổ sung / Bãi bỏ / Thay cụm từ" cắt theo từng khoản, mỗi phần có dòng ngữ
   cảnh "Sửa đổi, bổ sung khoản 2 Điều 3 Nghị định số …"; ABox ghi một `AmendmentEvent` cho mỗi Điều đích. Chỉ nạp văn bản
   sửa đổi khi chưa có VBHN.
 - **Văn bản thay thế**: câu "thay thế / hết hiệu lực" trong Điều hiệu lực/chuyển tiếp → `vlr:replaces` và `vlt:validTo`
   trên văn bản cũ → `effective_to_date`.
+- **Rà soát trên web** (`/documents?tab=nap-pdf`): OCR dừng ở `awaiting_review`; người dùng sửa từng trang (giữ văn bản
+  thuần, mỗi dòng một đoạn) rồi gọi `GET /api/documents/tasks/{id}/changes`
+  (`labor_rag/services/changes.py::preview_changes`). Hàm dựng chunk từ trang đã sửa giống lúc lập chỉ mục, đọc chunk đang có
+  của cùng `document_id` và chạy `plan_upsert` (mục 4.7) **chỉ đọc**: mỗi Điều là `new`, `replaced`, `metadata`,
+  `unchanged`, `kept` hoặc `missing`; kèm các Điều đích của văn bản sửa đổi với nội dung hiện hành trong kho. Không đọc được
+  Qdrant thì `store = "unavailable"` và trạng thái từng Điều là `null`.
+- **Gỡ văn bản PDF** (`DELETE /api/documents/{id}`, `labor_rag/services/removal.py`; chỉ văn bản `pdf`, không gỡ đề mục
+  Pháp điển). So với projection Pháp điển (`lao_dong_v5`, upload không sửa) theo thứ tự, dừng ở bước lỗi đầu tiên nên gỡ
+  lại được: (1) Neo4j: xóa nút của văn bản và nút kề không có trong Pháp điển (sự kiện sửa đổi; nút văn bản khác chỉ xóa
+  khi mồ côi), xóa cạnh không có trong Pháp điển, trả thuộc tính Pháp điển cho nút dùng chung; (2) Qdrant: embedding
+  trước các chunk Pháp điển cùng `document_id` mà PDF đã ghi đè, rồi xóa chunk `source = "pdf"` và ghi lại chúng;
+  `effective_to_date` theo `VanBan.valid_to` đã khôi phục; (3) xóa `pdf_chunks/{id}_*.jsonl` và bản ghi PostgreSQL.
+  Thư mục tác vụ, bản OCR/rà soát và artifact R2 (định danh theo nội dung) được giữ, nên nạp lại không cần OCR.
+- **Lượt nạp và bản rà soát** (`src/backend/app/services/ocr_revisions.py`, bảng `ocr_revisions`, `ocr_pages`, migration
+  `004_ocr_revisions`). OCR xong tạo bản 1 (`ocr`, chỉ đọc) và bản 2 (`review`, `draft`); sửa trang chỉ vào bản nháp.
+  Xác nhận lập chỉ mục chuyển bản nháp thành `indexed` (bản `indexed` trước đó thành `locked`); giữ mọi bản.
+  `ocr_pages.jsonl` vẫn được ghi trong lúc OCR để xem tiến độ; lượt nạp cũ chỉ có file này được nhập ở lần đọc đầu
+  (đã `completed` thì bản 2 là `indexed`). PDF gốc lên R2 ngay khi tải lên (`result.source_artifact_id`); máy không còn
+  file thì tải lại từ R2 (`R2Store.download_verified`, kiểm SHA-256). Mỗi lần lập chỉ mục, các trang của bản đó được
+  chụp lên R2 (`ocr_revisions.snapshot_artifact_id`).
+  - `GET /api/documents/tasks` (danh sách, `state`: `running`, `awaiting_review`, `indexed`, `editing`, `removed`,
+    `failed`, `cancelled`), `GET /tasks/{id}/revisions`, `GET|PUT /tasks/{id}/ocr-page/{n}?revision=`.
+  - `POST /tasks/{id}/revisions`: bản nháp mới sao từ bản đang dùng; lượt nạp về `awaiting_review`, kho giữ nguyên.
+    Hủy lúc đó chỉ bỏ bản nháp. Mỗi lượt có tối đa một bản nháp.
+  - **Nạp lại** (`POST /tasks/{id}/confirm` với `{prune: [...]}` khi lượt đã có bản `indexed`): `plan_upsert` như mục 4.7
+    (Điều không đổi không embedding lại); Điều thiếu trong bản mới mà người dùng giữ tick (mặc định tick những Điều
+    `deletable`, chỉ phần `source = "pdf"`) bị xóa; đồ thị của bản trước được gỡ bằng `removal.remove_graph` rồi nạp
+    projection mới; số hiệu đổi thì văn bản cũ bị gỡ (`remove_pdf_document`).
+  - `DELETE /tasks/{id}`: xóa lượt nạp, các bản và thư mục cục bộ; từ chối khi đang chạy hoặc khi văn bản của lượt
+    này còn trong kho (phải gỡ trước). Object R2 được giữ.
 
 Trạng thái: `docs/Luat_lao_dong.pdf` đã OCR thành `45-2019-qh14` (216/220 Điều, 594 khoản, `version_date = 2026-07-01`),
 ABox ở `ontology/abox/pdf/45-2019-qh14.ttl`. **Chưa ghép** vào `lao_dong_v5` / Neo4j / Qdrant. Thiếu Điều 76–79 do bản
@@ -384,7 +420,9 @@ python -m labor_rag.ingest.embed_and_index [--backend modal] [--upsert | --recre
        `Evidence.amendments`, prompt yêu cầu áp dụng quy định sửa đổi.
    - Phụ lục: tìm trực tiếp bằng vector và đi từ Điều liên kết tới phụ lục (tối đa 2 cạnh).
 3. **Rerank** (`retrieval/rerank.py`): LLM chọn top-N Điều/phụ lục liên quan nhất; sau rerank bổ sung tối đa 6 bằng chứng
-   phụ lục từ quan hệ Điều–phụ lục.
+   phụ lục từ quan hệ Điều–phụ lục (`AppendixCatalog.augment`). Chỉ phụ lục gắn với chính Điều đã chọn được bổ sung;
+   phụ lục của Điều cách một cạnh đồ thị chỉ được bổ sung khi câu hỏi xin biểu mẫu ("mẫu", "tờ khai", "tải về",
+   "đơn đề nghị"), vì các Điều quy định riêng (vd Điều 89 NĐ 145 về người giúp việc gia đình) dẫn chiếu tới hàng chục Điều chung.
 4. **Sinh câu trả lời** (`generation/answer.py`): prompt theo mục 4.8; phụ lục thiếu nguồn thì nói rõ và dẫn nguồn,
    không bịa danh mục.
 5. **Kiểm tra trích dẫn** (`generation/citation_verify.py`): đối chiếu Điều và Phụ lục được trích (cả số và văn bản)
@@ -428,7 +466,8 @@ giữ hành vi của Neo4j driver.
 | `POST /api/chat` | Adapter định dạng cũ gọi cùng pipeline và phiên PostgreSQL |
 | `GET /api/documents/{id}/ast`, `/{id}/graph` | Cây dữ liệu thật và đồ thị một bước Neo4j |
 | `POST /api/documents/upload`, `/api/documents/tasks/{id}/progress` | Pipeline nạp chung, nguồn R2 và tiến độ PostgreSQL |
-| `GET/PUT /api/admin/config` | Kiểm tra/lưu cấu hình; từ chối thay đổi khi có tác vụ đang chạy |
+| `GET/PUT /api/admin/config` | Kiểm tra/lưu cấu hình; chờ tối đa 15 giây cho tác vụ đang chạy, quá hạn thì trả 409 |
+| `GET /api/admin/system-stats[?refresh=true]` | Số liệu kho và kết quả kiểm tra kết nối gần nhất (kèm `checked_at`); kiểm tra chạy nền khi khởi động, khi kết quả cũ hơn 5 phút hoặc khi cấu hình đổi |
 | `GET /api/health[?probe=true]` | Trạng thái, kiểm tra lại kết nối cloud |
 
 Đường dẫn file được giải quyết từ ID trong manifest phụ lục hoặc registry upload PostgreSQL. Khi Neo4j lỗi, kết quả vector vẫn trả về và báo thiếu liên kết.
@@ -562,12 +601,24 @@ lượt, và kiểm định thống kê giữa các cấu hình.
 - Migration `001_unified_backend` bổ sung cột JSON và bảng registry còn thiếu, ghi revision để chạy idempotent.
 - Khởi động bằng cloud trong `.env`; admin overrides được nạp sau cấu hình môi trường. Credential không trả ra UI.
   `COLLECTION_MODELS` khai báo các cặp model/collection đã index. Đổi cấu hình kiểm tra kết nối và số chiều,
-  lưu thành công rồi đóng client cũ; tác vụ đang chạy hoặc version cấu hình cũ trả 409.
+  lưu thành công rồi đóng client cũ; tác vụ đang chạy quá 15 giây hoặc version cấu hình cũ trả 409.
+- `HEALTH_PROBE_ON_STARTUP=true` (mặc định) kiểm tra Qdrant, Neo4j, R2 và Redis ngầm khi backend khởi động. Kiểm tra này
+  không tính là tác vụ đang chạy và không gọi LLM.
 - `DEMO_MODE=true` cho phép dùng demo và quản trị không có màn hình đăng nhập. Tắt demo thì API kiểm tra JWT/quyền;
   cung cấp `JWT_SECRET` qua môi trường. Trang phụ lục, file và retrieval là công cụ đọc công khai.
 - Thiếu PostgreSQL chỉ ảnh hưởng chức năng có persistence; công cụ phụ lục/retrieval không cần SQL/Redis/LLM.
   Redis lỗi làm bỏ cache. Lỗi Qdrant/Neo4j/R2 được báo theo giai đoạn; không sinh bằng chứng hoặc số liệu mẫu.
 - Frontend gọi `/api` qua proxy Next.js. `/appendices?appendix_id=...&chunk_id=...` mở đúng vị trí trích dẫn trong iframe.
+  Proxy chờ tối đa 300 giây cho pipeline cloud. Chat trả `503` khi pipeline thất bại, kèm giai đoạn và nguyên nhân
+  đã lọc (hạn mức, yêu cầu quá lớn, xác thực, timeout); không trả nguyên văn lỗi SDK hoặc lưu câu trả lời thành công.
+- `ChatMessageResponse.token_usage` lưu tổng input/output/total và từng lần gọi LLM (stage, provider, model,
+  trạng thái, token cache/suy luận nếu có). Collector dùng ContextVar theo từng lượt hỏi, bao gồm đặt tên phiên;
+  pipeline CLI dùng cùng cơ chế. Không cộng cache/suy luận lần hai vào tổng provider đã báo.
+  `status=complete|partial|unavailable` phân biệt số liệu đầy đủ và thiếu; null không được xem là 0.
+  `executed_stages` phân biệt bước không chạy với bước chạy nhưng không gọi LLM (ví dụ regex lời chào).
+  Lỗi chat 503 giữ `detail` dạng chuỗi và thêm `token_usage`; `requested_tokens` của lỗi Groq được lưu riêng,
+  không cộng vào tổng đã xử lý. Lượt thất bại không tạo câu trả lời thành công trong lịch sử.
+  Migration bổ sung `002_chat_token_usage` thêm cột JSON nullable; không hồi tính token cho dữ liệu cũ.
 - Trang `/admin` quản lý LLM cloud/local tương thích OpenAI, embedding, Qdrant, Neo4j, R2, Redis và OCR/upload.
   `GET/PUT /api/admin/config` giữ hợp đồng cũ và thêm metadata nguồn, secret đã thiết lập, khả năng lưu;
   PUT chỉ gửi trường thay đổi, `reset_fields` khôi phục cấu hình nền. `POST /api/admin/config/check` kiểm tra bản nhập

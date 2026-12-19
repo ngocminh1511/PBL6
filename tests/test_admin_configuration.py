@@ -28,8 +28,8 @@ def setup(tmp_path, monkeypatch):
         NEO4J_URI="neo4j+s://graph.example", REDIS_ENABLED=False,
         UPLOAD_DIR=tmp_path / "uploads", INTERIM_DIR=tmp_path / "interim")
     calls = []
-    def fake(service, candidate):
-        calls.append((service, candidate))
+    def fake(service, candidate, backends=None):
+        calls.append((service, candidate, backends))
         return {"dimensions": 3, "points": 7}
     monkeypatch.setattr(configuration, "_check", fake)
     return settings, calls, tmp_path
@@ -116,7 +116,7 @@ def test_group_save_does_not_probe_unrelated_unconfigured_services(setup):
     with TestClient(app) as client:
         response = client.put("/api/admin/config", json={"qdrant_timeout": 30})
         assert response.status_code == 200
-    assert [service for service, _ in setup[1]] == ["qdrant"]
+    assert [service for service, *_ in setup[1]] == ["qdrant"]
 
 
 def test_checks_use_unsaved_settings_without_writes(setup):
@@ -157,7 +157,7 @@ def test_embedding_requires_registered_compatible_collection(setup, monkeypatch)
     with TestClient(app) as client:
         unknown = client.put("/api/admin/config", json={"embedding_model": "new-model"})
         assert unknown.status_code == 422
-        def wrong_size(service, config):
+        def wrong_size(service, config, backends=None):
             return {"dimensions": 3 if service == "embedding" else 4}
         monkeypatch.setattr(configuration, "_check", wrong_size)
         mismatch = client.put("/api/admin/config", json={"embedding_model": "new-model",
@@ -201,6 +201,21 @@ def test_query_backend_keeps_inheritance_after_environment_reset(setup):
         reset = client.put("/api/admin/config", json={"reset_fields": ["query_embedding_backend"], "embedding_backend": "local"})
         assert reset.status_code == 200
         assert reset.json()["query_embedding_inherits"] and reset.json()["query_embedding_backend"] == "local"
+
+
+def test_embedding_check_covers_only_changed_sources(setup):
+    app = application(setup, QUERY_EMBEDDING_BACKEND=None, EMBEDDING_BACKEND="modal")
+    with TestClient(app) as client:
+        checked = client.post("/api/admin/config/check", json={"service": "embedding",
+            "overrides": {"query_embedding_backend": "local"}})
+        assert checked.json()["status"] == "passed"
+        assert setup[1][-1][0] == "embedding" and setup[1][-1][2] == ["local"]
+        saved = client.put("/api/admin/config", json={"query_embedding_backend": "local"})
+        assert saved.status_code == 200
+        assert all(backends == ["local"] for service, _, backends in setup[1] if service == "embedding")
+        client.put("/api/admin/config", json={"embedding_model": "new-model",
+            "collection_models": {"legal_ld_v5_bge": "new-model"}})
+        assert setup[1][-2][0] == "embedding" and setup[1][-2][2] is None
 
 
 @pytest.mark.parametrize("status,expected", [(401, "authentication"), (403, "authentication"), (429, "quota"), (404, "not_found")])
@@ -353,3 +368,47 @@ def test_environment_profile_can_restore_fallback_without_losing_saved_profiles(
         assert result.status_code == 200 and result.json()["active_profile_id"] == "environment"
         assert len(result.json()["profiles"]) == 2
         assert app.state.runtime.settings.GEMINI_API_KEY == "environment-key"
+
+
+def test_benchmarked_embedding_models_are_offered_with_their_collections(setup):
+    with TestClient(application(setup)) as client:
+        config = client.get("/api/admin/config").json()
+        catalog = {item["model"]: item for item in config["embedding_catalog"]}
+        assert set(catalog) == {"BAAI/bge-m3", "bkai-foundation-models/vietnamese-bi-encoder",
+                                "sentence-transformers/paraphrase-multilingual-mpnet-base-v2"}
+        bkai = catalog["bkai-foundation-models/vietnamese-bi-encoder"]
+        assert (bkai["collection"], bkai["dimensions"]) == ("legal_ld_v7_bkai", 768)
+        assert config["available_collections"]["legal_ld_v7_mpnet"].endswith("mpnet-base-v2")
+        assert config["available_collections"][config["qdrant_collection"]] == config["embedding_model"]
+        mismatch = client.put("/api/admin/config", json={"embedding_model": bkai["model"]})
+        assert mismatch.status_code == 422
+        saved = client.put("/api/admin/config", json={"embedding_model": bkai["model"], "qdrant_collection": "legal_ld_v7_bkai"})
+        assert saved.status_code == 200
+        assert (saved.json()["embedding_model"], saved.json()["qdrant_collection"]) == (bkai["model"], "legal_ld_v7_bkai")
+
+
+
+def test_health_monitor_serves_last_probe_and_drops_it_after_a_configuration_change(monkeypatch):
+    from types import SimpleNamespace
+    from src.backend.app.services import health
+    calls = []
+    def status(runtime, *, probe=False):
+        calls.append(probe)
+        return {"checked_at": "now" if probe else None, "version": runtime.version}
+    monkeypatch.setattr(health, "health_status", status)
+    runtime = SimpleNamespace(version=1)
+    monitor = health.HealthMonitor(runtime)
+    try:
+        first = monitor.snapshot()
+        assert first["refreshing"] and first["checked_at"] is None
+        monitor.pending.result(timeout=5)
+        cached = monitor.snapshot()
+        assert cached == {"checked_at": "now", "version": 1, "refreshing": False}
+        assert calls.count(True) == 1
+        runtime.version = 2
+        changed = monitor.snapshot()
+        assert changed["checked_at"] is None and changed["refreshing"]
+        monitor.pending.result(timeout=5)
+        assert monitor.snapshot()["version"] == 2 and calls.count(True) == 2
+    finally:
+        monitor.close()

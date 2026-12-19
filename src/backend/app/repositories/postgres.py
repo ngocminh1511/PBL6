@@ -170,7 +170,8 @@ class ChatRepository:
         legal_evidence: Optional[list] = None,
         citation_check: Optional[dict] = None,
         execution_time_ms: Optional[int] = None,
-        attachments: Optional[list] = None, warnings: Optional[list] = None
+        attachments: Optional[list] = None, warnings: Optional[list] = None,
+        token_usage: Optional[dict] = None
     ) -> ChatMessage:
         msg = ChatMessage(
             session_id=session_id,
@@ -180,7 +181,8 @@ class ChatRepository:
             pipeline_trace=pipeline_trace,
             legal_evidence=legal_evidence,
             citation_check=citation_check,
-            execution_time_ms=execution_time_ms, attachments=attachments or [], warnings=warnings or []
+            execution_time_ms=execution_time_ms, attachments=attachments or [], warnings=warnings or [],
+            token_usage=token_usage
         )
         self.db.add(msg)
 
@@ -200,6 +202,22 @@ class ChatRepository:
             .order_by(ChatMessage.created_at.asc())
             .all()
         )
+
+    def set_message_feedback(self, message_id: str, user_id: str, feedback: Optional[str]) -> Optional[ChatMessage]:
+        """Rate an assistant answer in one of the user's own sessions; None clears it."""
+        message = (
+            self.db.query(ChatMessage)
+            .join(ChatSession, ChatMessage.session_id == ChatSession.id)
+            .filter(ChatMessage.id == message_id, ChatSession.user_id == user_id,
+                    ChatMessage.role == "assistant")
+            .first()
+        )
+        if not message:
+            return None
+        message.feedback = feedback
+        self.db.commit()
+        self.db.refresh(message)
+        return message
 
     def update_session(self, session_id: str, user_id: str, title: Optional[str] = None) -> Optional[ChatSession]:
         session = self.get_session(session_id, user_id=user_id)

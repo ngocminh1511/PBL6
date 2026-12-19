@@ -1,10 +1,13 @@
 import { create } from 'zustand';
-import { ChatSession, ChatMessage, EvidenceItem, RetrievalMode } from '../lib/types';
-import { api, errorMessage } from '../lib/api';
+import { ChatSession, ChatMessage, EvidenceItem, RetrievalMode, TokenUsage } from '../lib/types';
+import { api, errorMessage, errorTokenUsage } from '../lib/api';
+
+export type InspectorTab = 'tab-hierarchy' | 'tab-graph' | 'tab-rerank' | 'tab-appendix';
 
 interface ChatState {
   sessions: ChatSession[];
   error: string | null;
+  errorTokenUsage: TokenUsage | null;
   activeSessionId: string | null;
   messages: ChatMessage[];
   isLoading: boolean;
@@ -18,11 +21,13 @@ interface ChatState {
   selectedRetrievalMode: RetrievalMode;
 
   // Inspector Column State
-  inspectorTab: 'tab-hierarchy' | 'tab-graph' | 'tab-rerank';
+  inspectorTab: InspectorTab;
   selectedCitation: string | null;
   /** Bumped on every citation click, so choosing the same citation again re-focuses the tree. */
   focusTick: number;
   selectedEvidences: EvidenceItem[];
+  /** Appendix shown in the inspector preview; the chunk is highlighted when given. */
+  selectedAppendix: { id: string; chunkId?: string } | null;
   pinnedSessionIds: string[];
 
   // Actions
@@ -35,8 +40,11 @@ interface ChatState {
   sendMessage: (question: string) => Promise<void>;
   setSelectedDomain: (domain: string) => void;
   setSelectedRetrievalMode: (mode: RetrievalMode) => void;
-  setInspectorTab: (tab: 'tab-hierarchy' | 'tab-graph' | 'tab-rerank') => void;
+  setInspectorTab: (tab: InspectorTab) => void;
+  openAppendix: (id: string, chunkId?: string) => void;
   setSelectedCitation: (citation: string | null) => void;
+  /** Opens one answer's evidence in the hierarchy tree, also from an earlier answer. */
+  focusEvidence: (evidences: EvidenceItem[], citation: string) => void;
 }
 
 const getStoredPinned = (): string[] => {
@@ -52,6 +60,7 @@ const getStoredPinned = (): string[] => {
 export const useChatStore = create<ChatState>((set, get) => ({
   sessions: [],
   error: null,
+  errorTokenUsage: null,
   activeSessionId: null,
   messages: [],
   isLoading: false,
@@ -68,9 +77,10 @@ export const useChatStore = create<ChatState>((set, get) => ({
   selectedCitation: 'Điều 35, Khoản 1, Điểm a',
   focusTick: 0,
   selectedEvidences: [],
+  selectedAppendix: null,
 
   fetchSessions: async (cursor) => {
-    set({ isLoading: true, error: null });
+    set({ isLoading: true, error: null, errorTokenUsage: null });
     try {
       const data = await api.listSessions(cursor);
       set((state) => ({
@@ -80,14 +90,9 @@ export const useChatStore = create<ChatState>((set, get) => ({
         totalSessions: data.total_count || 0,
         isLoading: false,
       }));
-
-      // Auto-select first session if none selected
-      if (!get().activeSessionId && data.items.length > 0) {
-        get().selectSession(data.items[0].id);
-      }
     } catch (e) {
       console.error('Failed to fetch sessions:', e);
-      set({ isLoading: false, error: errorMessage(e) });
+      set({ isLoading: false, error: errorMessage(e), errorTokenUsage: null });
     }
   },
 
@@ -96,14 +101,16 @@ export const useChatStore = create<ChatState>((set, get) => ({
       activeSessionId: null,
       messages: [],
       selectedEvidences: [],
+      selectedAppendix: null,
       selectedCitation: null,
       error: null,
+      errorTokenUsage: null,
     });
     return '';
   },
 
   selectSession: async (sessionId: string) => {
-    set({ activeSessionId: sessionId, isLoading: true, selectedEvidences: [], selectedCitation: null, error: null });
+    set({ activeSessionId: sessionId, isLoading: true, selectedEvidences: [], selectedAppendix: null, selectedCitation: null, error: null, errorTokenUsage: null });
     try {
       const data = await api.getSession(sessionId);
       set({
@@ -118,7 +125,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
       }
     } catch (e) {
       console.error('Failed to select session:', e);
-      set({ isLoading: false, error: errorMessage(e) });
+      set({ isLoading: false, error: errorMessage(e), errorTokenUsage: null });
     }
   },
 
@@ -139,6 +146,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
       messages: [...messages, tempUserMsg],
       isSending: true,
       error: null,
+      errorTokenUsage: null,
     });
 
     try {
@@ -164,14 +172,18 @@ export const useChatStore = create<ChatState>((set, get) => ({
       get().fetchSessions();
     } catch (e) {
       console.error('Failed to send message:', e);
-      set(state => ({ isSending: false, error: errorMessage(e), messages: state.messages.filter(message => message.id !== tempUserMsg.id) }));
+      set(state => ({ isSending: false, error: errorMessage(e), errorTokenUsage: errorTokenUsage(e), messages: state.messages.filter(message => message.id !== tempUserMsg.id) }));
     }
   },
 
   setSelectedDomain: (domain) => set({ selectedDomain: domain }),
   setSelectedRetrievalMode: (mode) => set({ selectedRetrievalMode: mode }),
   setInspectorTab: (tab) => set({ inspectorTab: tab }),
+  openAppendix: (id, chunkId) => set({ selectedAppendix: { id, chunkId }, inspectorTab: 'tab-appendix' }),
   setSelectedCitation: (citation) => set(state => ({ selectedCitation: citation, focusTick: state.focusTick + 1 })),
+  focusEvidence: (evidences, citation) => set(state => ({
+    selectedEvidences: evidences, selectedCitation: citation, inspectorTab: 'tab-hierarchy', focusTick: state.focusTick + 1,
+  })),
 
   renameSession: async (sessionId: string, newTitle: string) => {
     if (!newTitle.trim()) return;
@@ -182,7 +194,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
       }));
     } catch (e) {
       console.error('Failed to rename session:', e);
-      set({ error: errorMessage(e) });
+      set({ error: errorMessage(e), errorTokenUsage: null });
     }
   },
 
@@ -214,7 +226,7 @@ export const useChatStore = create<ChatState>((set, get) => ({
       }
     } catch (e) {
       console.error('Failed to delete session:', e);
-      set({ error: errorMessage(e) });
+      set({ error: errorMessage(e), errorTokenUsage: null });
     }
   },
 

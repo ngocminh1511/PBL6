@@ -6,36 +6,41 @@ import { useChatStore } from '../../stores/chatStore';
 
 interface CitationChipProps {
   citation: string;
-  isGraphRef?: boolean;
   href?: string;
+  index?: number;
+  /** Opens the appendix preview in the inspector instead of navigating away. */
+  appendix?: { id: string; chunkId?: string };
 }
 
-export const CitationChip: React.FC<CitationChipProps> = ({ citation, isGraphRef, href }) => {
+export const CitationChip: React.FC<CitationChipProps> = ({ citation, href, index, appendix }) => {
   const router = useRouter();
-  const { setSelectedCitation, setInspectorTab } = useChatStore();
+  const { setSelectedCitation, setInspectorTab, openAppendix } = useChatStore();
 
   const handleClick = () => {
+    if (appendix) {
+      openAppendix(appendix.id, appendix.chunkId);
+      return;
+    }
     if (href) {
       router.push(href);
       return;
     }
     setSelectedCitation(citation);
-    setInspectorTab(isGraphRef ? 'tab-graph' : 'tab-hierarchy');
+    // Every legal citation, graph-reached or not, carries its document, Dieu and
+    // khoan, so the tree opens and highlights it; the graph tab is for browsing.
+    setInspectorTab('tab-hierarchy');
   };
 
   return (
     <button
       onClick={handleClick}
       type="button"
-      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-surface-container-high hover:bg-secondary-fixed text-on-surface font-label-statute text-label-statute transition-all group shadow-xs border border-outline-variant/40 hover:border-secondary"
-      title="Nhấp để đối soát Điều/Khoản/Điểm trên Cột Thanh tra Pháp lý"
+      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-paper border border-ink/10 hover:border-navy/35 text-[12px] text-navy font-medium transition-colors text-left"
+      title={appendix ? 'Xem trước và tải biểu mẫu' : 'Nhấp để đối soát Điều/Khoản/Điểm trên Cột Thanh tra Pháp lý'}
     >
-      <span className="material-symbols-outlined text-[15px] text-secondary group-hover:scale-110 transition-transform">
-        {isGraphRef ? 'link' : 'gavel'}
-      </span>
-      <span className="font-medium">{citation}</span>
-      <span className="w-1.5 h-1.5 rounded-full bg-on-tertiary-container animate-pulse"></span>
+      {index != null && <span className="font-mono text-[11px]">[{index}]</span>}
+      <span>{citation}</span>
+      {appendix && <span className="text-[10.5px] font-normal text-muted">· xem trước</span>}
     </button>
   );
 };
-

@@ -35,12 +35,15 @@ const { PostgresSettings } = compile('../src/components/admin/PostgresSettings.t
   '../../lib/api': { api, errorMessage: error => error.message }, './ui': ui,
 });
 const adminLogic = compile('../src/lib/admin-config.ts');
-const { default: AdminPage } = compile('../src/app/admin/page.tsx', {
+const { SettingsPanel } = compile('../src/components/settings/SettingsPanel.tsx', {
   '../../lib/api': { api, errorMessage: error => error.message },
   '../../lib/admin-config': adminLogic,
-  '../../components/admin/LLMProfilesManager': { LLMProfilesManager },
-  '../../components/admin/PostgresSettings': { PostgresSettings },
-  '../../components/admin/ui': ui, './admin.module.css': { page: 'admin-page' },
+  '../admin/LLMProfilesManager': { LLMProfilesManager },
+  '../admin/PostgresSettings': { PostgresSettings },
+  '../admin/ui': ui, './settings.module.css': { page: 'admin-page' },
+});
+const { default: AdminPage } = compile('../src/app/admin/page.tsx', {
+  '../../components/settings/SettingsPanel': { SettingsPanel },
 });
 const environment = { id: 'environment', name: 'Từ môi trường', mode: 'cloud', provider: 'gemini', model: 'existing-model',
   base_url: '', local_runtime: 'compatible', api_key_source: 'environment', key_configured: true, read_only: true, verification: null };
@@ -230,7 +233,11 @@ async function mountAdmin(overrides = {}) {
     neo4j_uri: 'neo4j+s://graph.example', neo4j_user: 'user', neo4j_database: 'database',
     ocr_model: 'vgg_transformer', ocr_device: '', ocr_dpi: 300, max_upload_bytes: 50 * 1024 * 1024,
     ocr_beamsearch: false, ocr_semantic_chunking: false,
-    redis_enabled: true, startup: { cors_origins: [] } };
+    redis_enabled: true, startup: { cors_origins: [] },
+    embedding_catalog: [
+      { model: 'test-model', label: 'Test', dimensions: 1024, max_tokens: 8192, collection: 'legal' },
+      { model: 'bkai-foundation-models/vietnamese-bi-encoder', label: 'BKAI', dimensions: 768, max_tokens: 256, collection: 'legal_ld_v7_bkai' },
+    ] };
   const postgres = { configured: true, saved: true, pending_apply: true, can_apply: true, pending_restart: false,
     connection_status: 'unavailable', host: 'db.example', port: 5432, database: 'app', username: 'user',
     sslmode: 'require', password_configured: true, environment_override: false };
@@ -331,4 +338,18 @@ test('checking an inactive LLM profile does not verify the active LLM connection
   assert.equal(verified('Mô hình LLM'), false);
   const row = Array.from(document.querySelectorAll('tbody tr')).find(item => item.textContent.includes('Other LLM'));
   assert.ok(row.querySelector('td:first-child [aria-label="Đã kiểm tra thành công"]'));
+});
+
+test('choosing a benchmarked embedding model switches to the collection indexed with it', async () => {
+  await mountAdmin();
+  await click(navButton('Embedding'));
+  const select = document.getElementById('config-embedding_model');
+  assert.deepEqual(Array.from(select.options).map(item => item.value), ['test-model', 'bkai-foundation-models/vietnamese-bi-encoder']);
+  await fill(select, 'bkai-foundation-models/vietnamese-bi-encoder');
+  await click(navButton('Qdrant'));
+  assert.equal(document.getElementById('config-qdrant_collection').value, 'legal_ld_v7_bkai');
+  await click(navButton('Embedding'));
+  await fill(document.getElementById('config-embedding_model'), 'test-model');
+  await click(navButton('Qdrant'));
+  assert.equal(document.getElementById('config-qdrant_collection').value, 'legal', 'the collection follows the model back');
 });
