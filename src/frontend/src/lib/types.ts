@@ -504,6 +504,8 @@ export interface SystemStats {
   vector_db_status: string;
   graph_db_status: string;
   redis_status: string;
+  embedding_status?: string;
+  r2_status?: string;
   active_sessions_count: number | null;
   /** A service probe is running in the background; the statuses update when it ends. */
   refreshing?: boolean;

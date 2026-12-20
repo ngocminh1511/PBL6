@@ -412,3 +412,52 @@ def test_health_monitor_serves_last_probe_and_drops_it_after_a_configuration_cha
         assert monitor.snapshot()["version"] == 2 and calls.count(True) == 2
     finally:
         monitor.close()
+
+
+def test_system_stats_exposes_embedding_and_r2_probe_statuses(setup, monkeypatch):
+    from src.backend.app.services import health
+    import neo4j
+    import qdrant_client
+
+    class OkSession:
+        def __enter__(self): return self
+        def __exit__(self, *args): return False
+        def run(self, *args, **kwargs):
+            return SimpleNamespace(single=lambda: {"nodes": 1, "edges": 2})
+
+    class OkDriver:
+        def __enter__(self): return self
+        def __exit__(self, *args): return False
+        def verify_connectivity(self): return None
+        def session(self, **kwargs): return OkSession()
+
+    class OkQdrant:
+        def __init__(self, **kwargs): pass
+        def get_collection(self, name):
+            return SimpleNamespace(points_count=5, config=SimpleNamespace(params=SimpleNamespace(vectors=SimpleNamespace(size=3))))
+        def close(self): pass
+
+    monkeypatch.setattr(neo4j.GraphDatabase, "driver", staticmethod(lambda *a, **k: OkDriver()))
+    monkeypatch.setattr(qdrant_client, "QdrantClient", OkQdrant)
+    from labor_rag.services.embedding import EmbeddingProvider
+    monkeypatch.setattr(EmbeddingProvider, "encode", lambda self, text, **kw: [0.1, 0.2, 0.3])
+    settings, _, directory = setup
+    fake_store = SimpleNamespace(check_bucket=lambda: {"bucket": "ok"}, close=lambda: None)
+    app = create_app(AppendixCatalog(directory / "catalog"), settings=settings, storage_factory=lambda: fake_store)
+    with TestClient(app) as client:
+        app.state.runtime.health.pending.result(timeout=5)
+        res = client.get("/api/admin/system-stats")
+        assert res.status_code == 200
+        body = res.json()
+        assert body["embedding_status"] == "connected"
+        assert body["r2_status"] == "connected"
+        assert body["vector_db_status"] == "connected"
+        assert body["graph_db_status"] == "connected"
+
+    monkeypatch.setattr(EmbeddingProvider, "encode", lambda self, text, **kw: (_ for _ in ()).throw(RuntimeError("offline")))
+    bad_store = SimpleNamespace(check_bucket=lambda: (_ for _ in ()).throw(RuntimeError("offline")), close=lambda: None)
+    app_down = create_app(AppendixCatalog(directory / "catalog"), settings=settings, storage_factory=lambda: bad_store)
+    with TestClient(app_down):
+        probed = health.health_status(app_down.state.runtime, probe=True)
+        assert probed["embedding"]["connection"] == "unavailable"
+        assert probed["storage"]["r2"]["connection"] == "unavailable"

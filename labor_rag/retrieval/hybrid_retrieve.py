@@ -39,8 +39,36 @@ NEO4J_URI = os.getenv("NEO4J_URI", "bolt://localhost:7687")
 NEO4J_AUTH = (os.getenv("NEO4J_USER", "neo4j"), os.getenv("NEO4J_PASSWORD", "labor_rag_pw"))
 NEO4J_DATABASE = os.getenv("NEO4J_DATABASE", "neo4j")
 DATASET_ID = os.getenv("DATASET_ID", "lao_dong_v5")
-# Parts of one Dieu collapse into one hit, so fetch a few extra.
-OVERFETCH = 2
+# Maximum chunk budget per vector query; only clearly off-topic tails are pruned here
+# so LLM reranking and post-generation verification do the precision filtering.
+DEFAULT_MAX_CHUNKS = 8
+ADAPTIVE_SCORE_RATIO = 0.55
+ADAPTIVE_MIN_SCORE = 0.30
+COUPLED_GRAPH_DECAY = 0.92
+
+
+def select_adaptive_hits(
+    hits: list,
+    max_chunks: int = DEFAULT_MAX_CHUNKS,
+    *,
+    min_ratio: float = ADAPTIVE_SCORE_RATIO,
+    min_score: float = ADAPTIVE_MIN_SCORE,
+) -> list:
+    """Keep up to max_chunks hits, dropping only clear low-similarity noise tails."""
+    capped = list(hits)[:max(0, max_chunks)]
+    if len(capped) <= 1:
+        return capped
+    top_score = float(getattr(capped[0], "score", 0.0) or 0.0)
+    if top_score <= 0:
+        return capped
+    floor = max(min_score, top_score * min_ratio)
+    kept = [capped[0]]
+    for hit in capped[1:]:
+        score = float(getattr(hit, "score", 0.0) or 0.0)
+        if score < floor:
+            break
+        kept.append(hit)
+    return kept
 
 
 @dataclass
@@ -243,20 +271,26 @@ class HybridRetriever:
         self.neo4j.close()
         self.qdrant.close()
 
-    def vector_search(self, query: str, top_k: int = 8) -> list[Evidence]:
-        """Top-k Dieu: parts of one Dieu count once, with their best score."""
+    def vector_search(self, query: str, top_k: int = DEFAULT_MAX_CHUNKS) -> list[Evidence]:
+        """Adaptive retrieval within at most top_k chunks, grouped by Dieu."""
         vector = self.model.encode(query, normalize_embeddings=True).tolist()
         hits = self.qdrant.query_points(
-            collection_name=self.collection, query=vector, query_filter=in_force(), limit=top_k * OVERFETCH
+            collection_name=self.collection, query=vector, query_filter=in_force(), limit=top_k
         ).points
+        selected = select_adaptive_hits(hits, max_chunks=top_k)
         best: dict[str, Evidence] = {}
-        for h in hits:  # sorted by score, so the first part seen is the best one
+        for h in selected:  # sorted by score, so the first part seen is the best one
             key = article_id(h.payload["chunk_id"])
             if key not in best:
                 best[key] = Evidence.from_payload(h.payload, "vector", h.score)
-        return list(best.values())[:top_k]
+        return list(best.values())
 
-    def graph_expand(self, mapcs: list[str], limit_per_node: int = 5) -> list[Evidence]:
+    def graph_expand(
+        self,
+        mapcs: list[str],
+        limit_per_node: int = 5,
+        seed_scores: dict[str, float] | None = None,
+    ) -> list[Evidence]:
         """1-hop REFERS_TO expansion from a set of seed Dieu MAPCs, restricted
         to nodes that actually have content (content_available=True) since
         stub nodes outside the ingested domain have no text to show yet."""
@@ -265,7 +299,7 @@ class HybridRetriever:
         MATCH (a:Dieu {id: seed})-[:REFERS_TO]->(b:Dieu {content_available: true})
         WHERE $dataset_id IS NULL
            OR (a.dataset_id = $dataset_id AND b.dataset_id = $dataset_id)
-        RETURN DISTINCT b.id AS mapc, b.ten AS ten
+        RETURN DISTINCT a.id AS seed_mapc, b.id AS mapc, b.ten AS ten
         LIMIT $limit
         """
         with self.neo4j.session(database=getattr(self, "database", NEO4J_DATABASE)) as session:
@@ -275,16 +309,24 @@ class HybridRetriever:
                 limit=limit_per_node * len(mapcs),
                 dataset_id=getattr(self, "dataset_id", DATASET_ID),
             )
-            return [
-                Evidence(
-                    chunk_id="",  # filled in by hydrate_from_qdrant()
-                    mapc=r["mapc"],
-                    ten=r["ten"],
-                    text="",
-                    source="graph:REFERS_TO",
-                )
-                for r in rows
-            ]
+            by_mapc: dict[str, Evidence] = {}
+            for r in rows:
+                target_mapc = r["mapc"]
+                seed_score = (seed_scores or {}).get(r.get("seed_mapc"), 0.0)
+                coupled = round(seed_score * COUPLED_GRAPH_DECAY, 4) if seed_score > 0 else 0.0
+                existing = by_mapc.get(target_mapc)
+                if existing is None:
+                    by_mapc[target_mapc] = Evidence(
+                        chunk_id="",  # filled in by hydrate_from_qdrant()
+                        mapc=target_mapc,
+                        ten=r["ten"],
+                        text="",
+                        source="graph:REFERS_TO",
+                        score=coupled,
+                    )
+                elif coupled > existing.score:
+                    existing.score = coupled
+            return list(by_mapc.values())
 
     def hydrate_from_qdrant(self, evidences: list[Evidence]) -> None:
         """Fill in the chunk fields of graph-expanded evidence (which only has
@@ -346,6 +388,9 @@ class HybridRetriever:
                 continue
             evidence = referenced_evidence(row, payloads)
             if evidence:
+                seed_score = evidences[row["index"]].score
+                if seed_score > 0:
+                    evidence.score = round(seed_score * COUPLED_GRAPH_DECAY, 4)
                 seen.add(key)
                 per_hit[row["index"]] = per_hit.get(row["index"], 0) + 1
                 found.append(evidence)
@@ -381,13 +426,17 @@ class HybridRetriever:
             amendment.change = change_text(row["actions"], row["scope"])
             evidences[row["index"]].amendments.append(amendment)
 
-    def retrieve(self, query: str, top_k: int = 8, graph_limit_per_node: int = 3) -> list[Evidence]:
+    def retrieve(self, query: str, top_k: int = DEFAULT_MAX_CHUNKS, graph_limit_per_node: int = 3) -> list[Evidence]:
         vector_hits = self.vector_search(query, top_k=top_k)
         seed_mapcs = [e.mapc for e in vector_hits if e.mapc]
+        seed_scores = {e.mapc: e.score for e in vector_hits if e.mapc}
         from neo4j.exceptions import Neo4jError, ServiceUnavailable, SessionExpired
         self.graph_warning = None
         try:
-            graph_hits = self.graph_expand(seed_mapcs, limit_per_node=graph_limit_per_node) if seed_mapcs else []
+            graph_hits = (
+                self.graph_expand(seed_mapcs, limit_per_node=graph_limit_per_node, seed_scores=seed_scores)
+                if seed_mapcs else []
+            )
             self.hydrate_from_qdrant(graph_hits)
             reference_hits = self.reference_expand(vector_hits, limit_per_node=graph_limit_per_node)
         except (Neo4jError, ServiceUnavailable, SessionExpired) as exc:
