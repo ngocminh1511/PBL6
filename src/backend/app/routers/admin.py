@@ -111,7 +111,10 @@ def statistics(refresh: bool = False, runtime=Depends(get_runtime)):
         total_articles=c.total_articles, total_clauses=c.total_clauses, total_points=c.total_points,
         total_demuc=total_demuc, total_pdf_docs=total_pdf_docs,
         vector_db_status=h["qdrant"]["connection"], graph_db_status=h["neo4j"]["connection"],
-        redis_status=h["redis"]["connection"], active_sessions_count=sessions, refreshing=h["refreshing"])
+        redis_status=h["redis"]["connection"],
+        embedding_status=h.get("embedding", {}).get("connection", "not_checked"),
+        r2_status=h.get("storage", {}).get("r2", {}).get("connection", "not_checked"),
+        active_sessions_count=sessions, refreshing=h["refreshing"])
 
 @router.post("/cache/flush")
 def flush(runtime=Depends(get_runtime), _=Depends(get_current_admin)):

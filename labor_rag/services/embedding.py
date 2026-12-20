@@ -1,6 +1,25 @@
 """One embedding implementation for uploads, retrieval and CLI services."""
+from contextlib import closing
 import hashlib
 import json
+
+
+class EmbeddingDimensionError(ValueError):
+    """Raised when configured embedding backends disagree on vector dimensions."""
+
+
+def probe_embedding(settings, backends=None):
+    """Verify configured embedding backends can encode text and share one dimension."""
+    vectors = {}
+    for backend in dict.fromkeys(backends or [settings.EMBEDDING_BACKEND, settings.query_backend]):
+        with closing(EmbeddingProvider(settings, backend=backend)) as provider:
+            vector = provider.encode("Kiểm tra kết nối embedding")
+            if len(vector) == 0:
+                raise ValueError("Empty embedding")
+            vectors[backend] = len(vector)
+    if len(set(vectors.values())) != 1:
+        raise EmbeddingDimensionError("Hai nguồn embedding trả về số chiều khác nhau; kiểm tra model trên local và Modal.")
+    return {"dimensions": next(iter(vectors.values())), "backends": vectors}
 
 
 class EmbeddingProvider:

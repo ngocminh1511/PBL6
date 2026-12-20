@@ -353,3 +353,28 @@ test('choosing a benchmarked embedding model switches to the collection indexed 
   await click(navButton('Qdrant'));
   assert.equal(document.getElementById('config-qdrant_collection').value, 'legal', 'the collection follows the model back');
 });
+
+test('entering admin automatically refreshes stats and shows ticks for live embedding and R2', async () => {
+  const refreshCalls = [];
+  await mountAdmin({
+    getSystemStats: async refresh => {
+      refreshCalls.push(refresh);
+      return {
+        checked_at: new Date().toISOString(),
+        vector_db_status: 'connected',
+        graph_db_status: 'connected',
+        redis_status: 'connected',
+        embedding_status: 'connected',
+        r2_status: 'connected',
+        refreshing: false,
+      };
+    },
+  });
+  assert.equal(refreshCalls[0], true);
+  assert.equal(verified('Embedding'), true);
+  assert.equal(verified('Lưu trữ file'), true);
+  await click(navButton('Lưu trữ file'));
+  assert.ok(document.body.textContent.includes('Đã kết nối qua kiểm tra tự động.'));
+  await fill(document.getElementById('config-object_storage_bucket'), 'other-bucket');
+  assert.equal(verified('Lưu trữ file'), false);
+});

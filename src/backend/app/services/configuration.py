@@ -174,17 +174,11 @@ def _check(service, config, backends=None):
             client.complete("Connection test. Reply with OK only.", "OK", max_tokens=64, reasoning="off")
         return {"provider": config.LLM_PROVIDER, "model": client.model}
     if service == "embedding":
-        from labor_rag.services.embedding import EmbeddingProvider
-        vectors = {}
-        for backend in dict.fromkeys(backends or [config.EMBEDDING_BACKEND, config.query_backend]):
-            with closing(EmbeddingProvider(config, backend=backend)) as provider:
-                vector = provider.encode("Kiểm tra kết nối embedding")
-                if len(vector) == 0:
-                    raise ValueError("Empty embedding")
-                vectors[backend] = len(vector)
-        if len(set(vectors.values())) != 1:
-            raise DiagnosticFailure("dimensions", "Hai nguồn embedding trả về số chiều khác nhau; kiểm tra model trên local và Modal.")
-        return {"dimensions": next(iter(vectors.values())), "backends": vectors}
+        from labor_rag.services.embedding import EmbeddingDimensionError, probe_embedding
+        try:
+            return probe_embedding(config, backends=backends)
+        except EmbeddingDimensionError as exc:
+            raise DiagnosticFailure("dimensions", str(exc)) from None
     if service == "qdrant":
         from qdrant_client import QdrantClient
         with closing(QdrantClient(url=config.QDRANT_URL, api_key=config.QDRANT_API_KEY or None, timeout=10)) as client:
