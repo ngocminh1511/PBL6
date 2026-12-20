@@ -43,7 +43,7 @@ class ChatPipeline:
         # These imports are deliberately absent from the retrieval-only HTTP path.
         from labor_rag.generation.llm_client import use_settings
         from labor_rag.generation.answer import generate_answer
-        from labor_rag.generation.citation_verify import verify_citations
+        from labor_rag.generation.citation_verify import filter_cited_evidence, verify_citations
         from labor_rag.generation.intent import is_legal_query, generate_direct_answer
         from labor_rag.retrieval.query_rewrite import rewrite_query
         from labor_rag.retrieval.rerank import rerank
@@ -106,7 +106,10 @@ class ChatPipeline:
             answer = run("generation", lambda: generate_answer(query, picked, context_notes=warnings))
             check = run("verification", lambda: verify_citations(answer, picked))
         elapsed = round((perf_counter() - started) * 1000)
-        retained = {e.chunk_id for e in picked}
+        final_evidence = (filter_cited_evidence(answer, picked) if check["verified"] else []) or picked
+        retained = {e.chunk_id for e in final_evidence}
+        all_candidates = list({e.chunk_id: e for e in [*raw, *picked]}.values())
+        pruned = [e.citation for e in all_candidates if e.chunk_id not in retained]
         scores = [e.score for e in raw if e.source == "vector"]
         trace = {
             "trace_id": "TR-" + uuid4().hex[:10], "execution_time_ms": elapsed,
@@ -117,13 +120,13 @@ class ChatPipeline:
                 "graph_hops_count": sum(e.source.startswith("graph") for e in raw),
                 "refers_to_targets": [e.citation for e in raw if e.source.startswith("graph")],
             },
-            "step3_rerank": {"retained_count": len(picked),
-                "pruned_count": sum(e.chunk_id not in retained for e in raw),
-                "pruned_citations": [e.citation for e in raw if e.chunk_id not in retained]},
+            "step3_rerank": {"retained_count": len(final_evidence),
+                "pruned_count": len(pruned),
+                "pruned_citations": pruned},
             "step4_verification": {"status": "Khớp chứng cứ truy hồi" if check["all_verified"] else "Có trích dẫn chưa xác minh",
                 "verified_citations": check["verified"], "unverified_citations": check["unverified"]},
             "timings_ms": timings,
         }
-        return {"standalone_query": query, "answer": answer, "evidence": picked,
+        return {"standalone_query": query, "answer": answer, "evidence": final_evidence,
                 "citation_check": check, "attachments": catalog.last_attachments,
                 "warnings": warnings, "pipeline_trace": trace, "execution_time_ms": elapsed}
