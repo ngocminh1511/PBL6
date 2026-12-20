@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import '../styles/globals.css';
-import { Header } from '../components/layout/Header';
+import { AppShell } from '../components/layout/AppShell';
 
 export const metadata: Metadata = {
   title: 'Pháp luật Việt Nam - Hệ thống Hỏi đáp & Tra cứu Pháp luật Đa lượt',
@@ -15,10 +15,11 @@ export default function RootLayout({
   return (
     <html lang="vi">
       <head>
+        <link rel="icon" href="/favicon.ico" sizes="any" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
           rel="stylesheet"
         />
         <link
@@ -27,8 +28,7 @@ export default function RootLayout({
         />
       </head>
       <body className="bg-surface font-body-md text-on-surface antialiased">
-        <Header />
-        <div className="pt-14 min-h-[calc(100vh-3.5rem)]">{children}</div>
+        <AppShell>{children}</AppShell>
       </body>
     </html>
   );

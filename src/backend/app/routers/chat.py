@@ -7,9 +7,9 @@ from sqlalchemy.orm import Session
 from src.backend.app.dependencies import get_current_user, get_db
 from src.backend.app.models.database import User, ChatSession, ChatMessage
 from src.backend.app.models.schemas import (
-    ChatSessionCreate, ChatSessionResponse, ChatMessageResponse,
+    ChatSessionCreate, ChatSessionUpdate, ChatSessionResponse, ChatMessageResponse,
     SessionDetailResponse, ChatAskRequest, ChatAskResponse,
-    CursorPage, PipelineTrace
+    CursorPage, PipelineTrace, ChatAskErrorResponse, MessageFeedbackRequest
 )
 from src.backend.app.repositories.postgres import ChatRepository
 from fastapi import Request
@@ -74,7 +74,48 @@ def get_session(
         messages=[ChatMessageResponse.model_validate(m) for m in messages]
     )
 
-@router.post("/ask", response_model=ChatAskResponse)
+@router.patch("/sessions/{session_id}", response_model=ChatSessionResponse)
+def update_session(
+    session_id: str,
+    req: ChatSessionUpdate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    repo = ChatRepository(db)
+    session = repo.update_session(session_id, user_id=current_user.id, title=req.title)
+    if not session:
+        raise HTTPException(status_code=404, detail="Phiên hỏi đáp không tồn tại")
+    resp = ChatSessionResponse.model_validate(session)
+    resp.message_count = len(session.messages)
+    if session.messages:
+        resp.last_message_preview = session.messages[-1].content[:60] + "..."
+    return resp
+
+@router.delete("/sessions/{session_id}")
+def delete_session(
+    session_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    repo = ChatRepository(db)
+    success = repo.delete_session(session_id, user_id=current_user.id)
+    if not success:
+        raise HTTPException(status_code=404, detail="Phiên hỏi đáp không tồn tại")
+    return {"ok": True, "session_id": session_id}
+
+@router.put("/messages/{message_id}/feedback", response_model=ChatMessageResponse)
+def set_message_feedback(
+    message_id: str,
+    req: MessageFeedbackRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    message = ChatRepository(db).set_message_feedback(message_id, current_user.id, req.feedback)
+    if not message:
+        raise HTTPException(status_code=404, detail="Câu trả lời không tồn tại")
+    return ChatMessageResponse.model_validate(message)
+
+@router.post("/ask", response_model=ChatAskResponse, responses={503: {"model": ChatAskErrorResponse}})
 def ask_legal_question(req: ChatAskRequest, request: Request,
     current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     return answer_question(req, current_user, db, request.app.state.runtime)
@@ -82,7 +123,7 @@ def ask_legal_question(req: ChatAskRequest, request: Request,
 
 legacy_router = APIRouter(tags=["Compatibility"])
 
-@legacy_router.post("/chat")
+@legacy_router.post("/chat", responses={503: {"model": ChatAskErrorResponse}})
 def legacy_chat(req: ChatAskRequest, request: Request,
     current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     result = answer_question(req, current_user, db, request.app.state.runtime)
@@ -91,4 +132,5 @@ def legacy_chat(req: ChatAskRequest, request: Request,
             "standalone_query": message.standalone_query,
             "evidence": [e.model_dump() for e in message.legal_evidence or []],
             "citation_check": message.citation_check,
-            "attachments": message.attachments, "warnings": message.warnings}
+            "attachments": message.attachments, "warnings": message.warnings,
+            "token_usage": message.token_usage}

@@ -8,11 +8,20 @@ from urllib.parse import quote
 
 from labor_rag.ingest.chunk_schema import ascii_fold, article_id
 from .catalog import PROCESSED_DIR, load_manifest, local_path, read_json
+from .forms import export_docx, form_blocks, form_sections, normalize_code
 from .graph import jsonl
 
 
 def terms(text: str) -> set[str]:
     return {v for v in re.findall(r"[a-z0-9]+",ascii_fold(text).lower()) if len(v)>2 or v.isdigit()}
+
+
+FORM_QUERY_TERMS = ("mau", "to khai", "tai ve", "don de nghi")
+
+
+def is_form_query(query: str) -> bool:
+    folded = ascii_fold(query).lower()
+    return any(word in folded for word in FORM_QUERY_TERMS)
 
 
 def usable(item: dict, today: str | None = None) -> bool:
@@ -69,6 +78,7 @@ class AppendixCatalog:
                     result["files"][-1]["available"] = remote
         if detail:
             result["text"]=item["text"]
+            result["form_sections"]=[{"code":f["code"],"title":f["title"]} for f in form_sections(item)]
         return result
 
     def find(self, query: str, *, kind: str | None = None) -> list[dict]:
@@ -89,16 +99,21 @@ class AppendixCatalog:
     def augment(self, query: str, evidences: list, *, limit: int = 6) -> list:
         from labor_rag.retrieval.hybrid_retrieve import Evidence
         seeds={(e.document_id,str(e.meta_dieu)) for e in evidences if e.meta_dieu}
-        seeds |= {neighbor for seed in list(seeds) for neighbor in self.article_neighbors.get(seed,set())}
+        # Articles one graph hop away are often generic special-case provisions that cite
+        # dozens of articles (e.g. Điều 89 NĐ 145 on domestic workers cites Điều 35, 118, 124 …),
+        # so their appendices are attached only when the question asks for a form.
+        neighbors={neighbor for seed in seeds for neighbor in self.article_neighbors.get(seed,set())}-seeds
+        form_query=is_form_query(query)
+        reach=seeds|neighbors if form_query else seeds
         direct={e.appendix_id for e in evidences if e.appendix_id}
         linked={a["appendix_id"] for a in self.items.values()
-                if any((ref["document_id"],str(ref["article_number"])) in seeds for ref in a["article_ids"])}
+                if any((ref["document_id"],str(ref["article_number"])) in reach for ref in a["article_ids"])}
         candidates=direct|linked
         warnings=[]
         from labor_rag.ingest.chunk_schema import make_document_id
         for ref in self.references:
             seed=(make_document_id(ref["owner_document"]),ref["article"].rsplit(".",1)[-1])
-            if seed not in seeds:
+            if seed not in reach:
                 continue
             target=make_document_id(ref["target_document"])
             label=ref.get("canonical_label")
@@ -106,8 +121,7 @@ class AppendixCatalog:
             if not any(usable(a) for a in matches):
                 warnings.append(f"Dẫn chiếu phụ lục {ref.get('label') or '(không ghi số)'} của {ref['target_document']}: chưa có nội dung đã xác minh và còn hiệu lực trong kho. Cần đối chiếu nguồn; không suy ra danh mục từ tên phụ lục.")
         # Metadata search also handles requests for unembedded forms.
-        is_form_query=any(word in ascii_fold(query).lower() for word in ["mau","to khai","tai ve","don de nghi"])
-        if is_form_query:
+        if form_query:
             candidates.update(a["appendix_id"] for a in self.find(query)[:3] if a["kind"]=="form")
         needles=terms(query)
         selected=[]
@@ -158,12 +172,30 @@ class AppendixCatalog:
             raise FileNotFoundError(path.name)
         return path,artifact
 
-    def render(self, appendix_id: str, chunk_id: str | None = None) -> str:
+    def form_blocks(self, appendix_id: str, form: str | None = None) -> list[dict]:
+        """Blocks of one form of the appendix; KeyError when the form is not found in it."""
+        blocks=form_blocks(self.items[appendix_id],form)
+        if blocks is None:
+            raise KeyError(form)
+        return blocks
+
+    def export_docx(self, appendix_id: str, form: str | None = None) -> tuple[bytes, str]:
+        """An editable Word file of one form (or the whole appendix) and its download name."""
+        item=self.items[appendix_id]
+        blocks=self.form_blocks(appendix_id,form)
+        section=next((f for f in form_sections(item) if form and normalize_code(f["code"])==normalize_code(form)),None)
+        title=(f"Mẫu số {section['code']}"+(f" – {section['title']}" if section["title"] else "")) if section else item["title"]
+        subtitle=f"Phụ lục {item['number']} · {item['document_number']}"
+        stem="Mau-"+section["code"] if section else "Phu-luc-"+item["number"]+"-"+item["document_number"]
+        name=re.sub(r"[^0-9A-Za-z._-]+","-",ascii_fold(stem)).strip("-")+".docx"
+        return export_docx(title,subtitle,blocks),name
+
+    def render(self, appendix_id: str, chunk_id: str | None = None, form: str | None = None) -> str:
         import html
         item=self.items[appendix_id]
         chunk=self.chunks.get(chunk_id or "",{})
         highlights=set(chunk.get("locator",{}).get("block_ids",[])) if chunk.get("appendix_id")==appendix_id else set()
-        body="\n".join(block["html"] for block in item["blocks"])
+        body="\n".join(block["html"] for block in self.form_blocks(appendix_id,form))
         from bs4 import BeautifulSoup
         soup=BeautifulSoup(body,"lxml")
         for block_id in highlights:

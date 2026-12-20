@@ -2,9 +2,10 @@
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeout
 from contextlib import contextmanager, nullcontext, closing
 from datetime import datetime, timezone
-from threading import RLock
+from threading import Condition, RLock
 
 from fastapi import HTTPException, Request
+from labor_rag.settings import EMBEDDING_CATALOG
 from .configuration import (EDITABLE, SECRETS, GROUP_FIELDS, check_service, cipher,
                             decode_overrides, encode_overrides, public_url, validate_urls)
 
@@ -15,6 +16,9 @@ class Runtime:
         self.database, self.catalog = database, catalog
         self.storage_factory, self.retrieval_factory = storage_factory, retrieval_factory
         self.lock, self.operation_lock = RLock(), RLock()
+        # Notified when the last operation ends, so a configuration save can wait for
+        # short reads such as the settings statistics probe instead of failing at once.
+        self.idle = Condition(self.lock)
         self.active, self.version = 0, 1
         self._retriever = self._inspector = self._storage = self._cache = self._llm = None
         self.overrides = {}
@@ -25,11 +29,24 @@ class Runtime:
         self.collection_models = self.bindings(settings)
 
     def bindings(self, config):
-        return {self.base.QDRANT_COLLECTION: self.base.EMBEDDING_MODEL, **config.COLLECTION_MODELS}
+        catalog = {item["collection"]: item["model"] for item in EMBEDDING_CATALOG}
+        return {**catalog, self.base.QDRANT_COLLECTION: self.base.EMBEDDING_MODEL, **config.COLLECTION_MODELS}
 
     def ensure_ready(self):
         if self.configuration_error:
             raise HTTPException(503, self.configuration_error)
+
+    WRITE_WAIT_SECONDS = 15
+
+    def reserve(self):
+        with self.lock:
+            self.active += 1
+
+    def release(self):
+        with self.lock:
+            self.active -= 1
+            if not self.active:
+                self.idle.notify_all()
 
     @contextmanager
     def operation(self, *, serialized=True):
@@ -40,8 +57,7 @@ class Runtime:
             with self.operation_lock if serialized else nullcontext():
                 yield self
         finally:
-            with self.lock:
-                self.active -= 1
+            self.release()
 
     def load_config(self):
         if not self.database.available:
@@ -156,6 +172,7 @@ class Runtime:
                 dataset_id=self.settings.DATASET_ID, config_version=self.version, demo_mode=self.settings.DEMO_MODE,
                 active_llm_profile_id=self.active_llm_profile_id,
                 available_collections=self.collection_models,
+                embedding_catalog=[dict(item) for item in EMBEDDING_CATALOG],
                 sources={k: "saved" if k in self.overrides else
                     "environment" if k.upper() in self.base.model_fields_set else "default" for k in EDITABLE},
                 environment_values={k: public_url(getattr(self.base, k.upper())) if k in url_fields
@@ -174,9 +191,26 @@ class Runtime:
                          "cors_origins": self.base.CORS_ORIGINS, "api_prefix": self.base.API_V1_PREFIX})
             return result
 
-    def check_group(self, group, config):
+    def embedding_backends(self, candidate):
+        """Embedding sources whose effective setup differs from the active one.
+
+        None means both sources: the model changed, or nothing changed.
+        """
+        current = self.settings
+        if candidate.EMBEDDING_MODEL != current.EMBEDDING_MODEL:
+            return None
+        roles = [(candidate.EMBEDDING_BACKEND, current.EMBEDDING_BACKEND),
+                 (candidate.query_backend, current.query_backend)]
+        changed = [new for new, old in roles if new != old]
+        if candidate.MODAL_APP_NAME != current.MODAL_APP_NAME:
+            changed += [new for new, _ in roles if new == "modal"]
+        if candidate.HF_TOKEN != current.HF_TOKEN:
+            changed += [new for new, _ in roles if new == "local"]
+        return list(dict.fromkeys(changed)) or None
+
+    def check_group(self, group, config, backends=None):
         timeout = 60 if group in {"llm", "embedding", "ocr"} else 10
-        future = self._checks.submit(check_service, group, config)
+        future = self._checks.submit(check_service, group, config, backends)
         try:
             return future.result(timeout=timeout)
         except FutureTimeout:
@@ -188,7 +222,8 @@ class Runtime:
     def check(self, group, changes, reset_fields=()):
         with self.lock:
             config, _ = self.candidate(changes, reset_fields)
-        return self.check_group(group, config)
+            backends = self.embedding_backends(config) if group == "embedding" else None
+        return self.check_group(group, config, backends)
 
     def models(self, changes, reset_fields=()):
         with self.lock:
@@ -212,9 +247,14 @@ class Runtime:
     def validate_candidate(self, candidate):
         changed = {k for k in EDITABLE if getattr(candidate, k.upper()) != getattr(self.settings, k.upper())}
         checks = {}
+        # Only the embedding sources being changed are verified; a collection
+        # change needs one source to compare dimensions, so it uses the query one.
+        backends = self.embedding_backends(candidate) or [candidate.query_backend]
+        if "embedding_model" in changed:
+            backends = None
         for group, fields in GROUP_FIELDS.items():
             if fields & changed:
-                checks[group] = self.check_group(group, candidate)
+                checks[group] = self.check_group(group, candidate, backends if group == "embedding" else None)
                 if checks[group]["status"] not in {"passed", "disabled"}:
                     raise HTTPException(503, f"{group}: {checks[group]['message']}")
         if changed & {"embedding_model", "embedding_backend", "query_embedding_backend", "qdrant_collection", "collection_models", "qdrant_url"}:
@@ -222,7 +262,7 @@ class Runtime:
                 raise HTTPException(422, "Collection chưa được đăng ký cho model đã chọn.")
             for group in ("embedding", "qdrant"):
                 if group not in checks:
-                    checks[group] = self.check_group(group, candidate)
+                    checks[group] = self.check_group(group, candidate, backends if group == "embedding" else None)
                 if checks[group]["status"] != "passed":
                     raise HTTPException(503, f"{group}: {checks[group]['message']}")
             if checks["embedding"]["details"]["dimensions"] != checks["qdrant"]["details"]["dimensions"]:
@@ -255,9 +295,13 @@ class Runtime:
             self.lock.release()
 
     def check_write(self, expected_version=None):
+        """Called with ``self.lock`` held; waiting releases it so running operations can finish."""
         self.ensure_ready()
-        if self.active or (expected_version is not None and expected_version != self.version):
-            raise HTTPException(409, "Có tác vụ đang chạy hoặc cấu hình đã thay đổi; tải lại và thử sau.")
+        if not self.idle.wait_for(lambda: not self.active, timeout=self.WRITE_WAIT_SECONDS):
+            raise HTTPException(409, f"Đang có {self.active} tác vụ chạy (hỏi đáp, tải tài liệu hoặc kiểm tra dịch vụ); "
+                                     "chờ tác vụ hoàn tất rồi lưu lại.")
+        if expected_version is not None and expected_version != self.version:
+            raise HTTPException(409, "Cấu hình đã được thay đổi ở nơi khác; tải lại trang rồi thử lại.")
         if not self.database.available:
             raise HTTPException(503, "Cần cấu hình DATABASE_URL PostgreSQL trong môi trường và khởi động lại backend để lưu.")
 

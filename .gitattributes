@@ -7,3 +7,6 @@ ontology/abox/appendices/** -text whitespace=cr-at-eol
 data/processed/appendices_v1/normalized/*.html whitespace=cr-at-eol,-blank-at-eol,-blank-at-eof linguist-generated
 ontology/abox/appendices/*.ttl whitespace=cr-at-eol,-blank-at-eol,-blank-at-eof linguist-generated
 data/processed/appendices_v1/*.jsonl linguist-generated
+
+# Shell scripts run on Linux servers.
+*.sh text eol=lf

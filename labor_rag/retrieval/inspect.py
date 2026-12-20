@@ -8,7 +8,7 @@ from urllib.parse import quote
 
 from qdrant_client.models import FieldCondition, Filter, MatchAny, MatchValue
 
-from labor_rag.appendices.runtime import AppendixCatalog, usable
+from labor_rag.appendices.runtime import AppendixCatalog, is_form_query, usable
 from .hybrid_retrieve import Evidence, HybridRetriever, MODEL_NAME, NEO4J_DATABASE, DATASET_ID, in_force
 
 
@@ -48,9 +48,40 @@ RETURN a.appendix_id AS appendix_id,
 """ + PATH_FIELDS
 
 
+def classify_graph_error(exc: Exception) -> tuple[str, str]:
+    """Map a Neo4j/network exception to a safe (error_code, hint) pair without echoing str(exc)."""
+    names = {cls.__name__ for cls in type(exc).__mro__}
+    lower = type(exc).__name__.lower()
+    if "AuthError" in names or "auth" in lower:
+        return (
+            "authentication",
+            "Lỗi xác thực Neo4j; kiểm tra lại tài khoản và mật khẩu trong trang Cấu hình (/admin).",
+        )
+    if names & {"ServiceUnavailable", "SessionExpired", "DatabaseUnavailable"} or isinstance(exc, ConnectionError):
+        return (
+            "service_unavailable",
+            "Không kết nối được tới Neo4j (nếu dùng Neo4j AuraDB Free, instance có thể đang bị Pause và cần bấm Resume).",
+        )
+    if isinstance(exc, TimeoutError) or "timeout" in lower:
+        return (
+            "timeout",
+            "Neo4j không phản hồi trong thời gian cho phép; kiểm tra kết nối mạng hoặc trạng thái dịch vụ.",
+        )
+    if names & {"ClientError", "DatabaseError"}:
+        return (
+            "query_error",
+            "Neo4j từ chối truy vấn hoặc không tìm thấy database đã cấu hình; kiểm tra NEO4J_DATABASE trong /admin.",
+        )
+    return (
+        "unavailable",
+        "Chưa truy vấn được Neo4j; kiểm tra địa chỉ và trạng thái dịch vụ trong /admin.",
+    )
+
+
 class RetrievalStageError(RuntimeError):
     def __init__(self, stage: str, cause: Exception):
         self.stage = stage
+        self.cause = cause
         self.error_type = type(cause).__name__
         super().__init__(f"{stage}: {self.error_type}")
 
@@ -119,13 +150,26 @@ class RetrievalInspector:
                 if len(graph["paths"]) == 100:
                     warnings.append("Chỉ hiển thị tối đa 100 đường liên kết ontology.")
             except RetrievalStageError as exc:
-                graph.update(status="unavailable", error_type=exc.error_type)
+                error_code, error_hint = classify_graph_error(exc.cause)
+                graph.update(
+                    status="unavailable",
+                    error_type=exc.error_type,
+                    error_code=error_code,
+                    error_hint=error_hint,
+                )
                 warnings.append("Chưa truy vấn được Neo4j; các kết quả vector vẫn được giữ. Không suy ra liên kết ontology từ catalog local.")
         else:
             timings["ontology"] = 0
 
         linked_ids = {path["appendix_id"] for path in graph["paths"]}
-        candidate_ids = sorted(set(direct_ids) | linked_ids)
+        qdrant_candidate_ids = sorted(set(direct_ids) | linked_ids)
+        metadata_list = (
+            [a["appendix_id"] for a in self.catalog.find(question, kind="form") if usable(a)][:3]
+            if is_form_query(question) else []
+        )
+        metadata_ids = set(metadata_list)
+        metadata_rank = {aid: idx for idx, aid in enumerate(metadata_list)}
+        candidate_ids = sorted(set(qdrant_candidate_ids) | metadata_ids)
 
         def fetch_chunks():
             chunks, offset = [], None
@@ -134,14 +178,14 @@ class RetrievalInspector:
                     collection_name=self.retriever.collection,
                     scroll_filter=Filter(must=[in_force(),
                         FieldCondition(key="chunk_type", match=MatchValue(value="appendix")),
-                        FieldCondition(key="appendix_id", match=MatchAny(any=candidate_ids))]),
+                        FieldCondition(key="appendix_id", match=MatchAny(any=qdrant_candidate_ids))]),
                     limit=256, offset=offset, with_payload=True, with_vectors=False)
                 chunks.extend(p.payload for p in batch)
                 if offset is None:
                     return chunks
 
         payloads, fetch_status = [], "skipped"
-        if candidate_ids:
+        if qdrant_candidate_ids:
             try:
                 payloads = run("appendix_fetch", fetch_chunks)
                 fetch_status = "completed"
@@ -163,11 +207,19 @@ class RetrievalInspector:
             direct_scores = [hit["score"] for hit in vector_hits if hit["appendix_id"] == appendix_id]
             appendices.append({
                 **(self.catalog.public_item(item) if item else {"appendix_id": appendix_id}),
-                "retrieved_via": (["vector"] if appendix_id in direct_ids else []) + (["ontology"] if appendix_id in linked_ids else []),
+                "retrieved_via": (
+                    (["vector"] if appendix_id in direct_ids else [])
+                    + (["ontology"] if appendix_id in linked_ids else [])
+                    + (["metadata"] if appendix_id in metadata_ids else [])
+                ),
                 "vector_score": max(direct_scores) if direct_scores else None,
                 "eligible_for_retrieval": allowed, "chunks": chunks,
             })
-        appendices.sort(key=lambda a: (-(a["vector_score"] if a["vector_score"] is not None else -1), a["appendix_id"]))
+        appendices.sort(key=lambda a: (
+            -(a["vector_score"] if a["vector_score"] is not None else -1),
+            metadata_rank.get(a["appendix_id"], len(metadata_rank)),
+            a["appendix_id"],
+        ))
         timings["total"] = round((perf_counter() - started) * 1000, 2)
         return {"mode": "retrieval_only", "llm_used": False, "question": question,
                 "embedding": {"backend": self.backend, "model": self.model_name, "dimensions": len(vector)},

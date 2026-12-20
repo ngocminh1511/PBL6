@@ -16,6 +16,7 @@ def create_app(catalog=None, *, settings=None, storage_factory=None, retrieval_f
     from src.backend.app.routers.appendices import create_router
     from src.backend.app.routers.auth import router as auth_router
     from src.backend.app.routers.chat import router as chat_router, legacy_router
+    from src.backend.app.services.chat import ChatRequestError
     from src.backend.app.routers.documents import router as documents_router
     from src.backend.app.routers.admin import router as admin_router
     from src.backend.app.services.ingestion import IngestionService
@@ -27,6 +28,8 @@ def create_app(catalog=None, *, settings=None, storage_factory=None, retrieval_f
     from labor_rag.settings import ROOT_DIR
     runtime.postgres_config = PostgresConfiguration(runtime, bootstrap_env_file or ROOT_DIR / ".env")
     ingestion = IngestionService(runtime, database)
+    from src.backend.app.services.health import HealthMonitor
+    runtime.health = HealthMonitor(runtime)
 
     @asynccontextmanager
     async def lifespan(app):
@@ -38,8 +41,11 @@ def create_app(catalog=None, *, settings=None, storage_factory=None, retrieval_f
             except Exception as exc:
                 database.available = False
                 database.error_type = type(exc).__name__
+            if config.HEALTH_PROBE_ON_STARTUP:
+                runtime.health.refresh()
             yield
         finally:
+            runtime.health.close()
             ingestion.close()
             runtime.close_resources(shutdown=True)
             database.close()
@@ -48,6 +54,11 @@ def create_app(catalog=None, *, settings=None, storage_factory=None, retrieval_f
     app.state.database = database
     app.state.runtime = runtime
     app.state.ingestion = ingestion
+
+    @app.exception_handler(ChatRequestError)
+    async def chat_error(request, exc):
+        return JSONResponse(status_code=exc.status_code,
+                            content={"detail": exc.detail, "token_usage": exc.token_usage})
 
     @app.exception_handler(RequestValidationError)
     async def invalid_request(request, exc):
@@ -59,6 +70,8 @@ def create_app(catalog=None, *, settings=None, storage_factory=None, retrieval_f
 
     @app.exception_handler(SQLAlchemyError)
     async def database_error(request, exc):
+        import logging
+        logging.getLogger(__name__).error("Database error on %s %s", request.method, request.url.path, exc_info=exc)
         return JSONResponse(status_code=503, content={"detail": "Database ứng dụng chưa hoàn tất thao tác."})
     app.add_middleware(CORSMiddleware, allow_origins=config.CORS_ORIGINS,
         allow_credentials=True, allow_methods=["*"], allow_headers=["*"])

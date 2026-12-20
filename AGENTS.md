@@ -12,4 +12,4 @@
 - Generated files go under ignored data directories. Versioned projections, benchmarks and reports are not upload output directories.
 - Test public tools without PostgreSQL, Redis or LLM access; mock external services in automated tests. Use isolated namespaces for cloud write tests.
 - Run one backend process with one ingestion worker. Multiple processes require shared coordination for tasks and configuration.
-- Dependencies live in `pyproject.toml`; requirements files only reference extras. Keep startup and architecture instructions in README.md and docs/SYSTEM.md.
+- Dependencies live in `pyproject.toml`; requirements files only reference extras. Keep startup and architecture instructions in README.md and docs/SYSTEM.md; local Windows commands in docs/RUN.md; server deployment in docs/DEPLOY.md.

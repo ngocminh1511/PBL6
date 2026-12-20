@@ -93,9 +93,46 @@ export interface ChatMessage {
   legal_evidence?: EvidenceItem[];
   citation_check?: CitationCheckResult;
   execution_time_ms?: number;
+  token_usage?: TokenUsage | null;
   created_at: string;
   attachments?: AppendixItem[];
   warnings?: string[];
+  feedback?: MessageFeedback | null;
+}
+
+export type MessageFeedback = 'up' | 'down';
+
+export interface MessageFeedbackRequest {
+  feedback: MessageFeedback | null;
+}
+
+export interface LLMCallUsage {
+  stage: string;
+  provider: string;
+  model: string;
+  status: 'succeeded' | 'failed';
+  input_tokens: number | null;
+  output_tokens: number | null;
+  total_tokens: number | null;
+  cached_input_tokens?: number | null;
+  reasoning_tokens?: number | null;
+  requested_tokens?: number | null;
+  error_type?: string | null;
+  http_status?: number | null;
+}
+
+export interface TokenUsage {
+  status: 'complete' | 'partial' | 'unavailable';
+  input_tokens: number | null;
+  output_tokens: number | null;
+  total_tokens: number | null;
+  executed_stages: string[];
+  calls: LLMCallUsage[];
+}
+
+export interface ChatAskErrorResponse {
+  detail: string;
+  token_usage?: TokenUsage | null;
 }
 
 export interface ChatSession {
@@ -135,18 +172,144 @@ export interface DocumentRecord {
   ast_tree_json?: any;
 }
 
+export interface OCRPagePreview {
+  page_number: number;
+  method: string;
+  confidence?: number | null;
+  char_count: number;
+  preview_text: string;
+}
+
+/** Merge decision for one Điều of a reviewed PDF (backend TaskChangesResponse). */
+export type ArticleChangeStatus = 'new' | 'replaced' | 'metadata' | 'unchanged' | 'kept' | 'missing';
+
+export interface ArticleChange {
+  article_id: string;
+  label: string;
+  title: string;
+  /** null when the vector store could not be read. */
+  status: ArticleChangeStatus | null;
+  new_text: string | null;
+  old_text: string | null;
+  old_source: string | null;
+  old_version_date: string | null;
+  new_version_date?: string | null;
+  /** Missing from the review and written by a PDF only: re-indexing may delete it. */
+  deletable: boolean;
+}
+
+export interface AmendmentChange {
+  source_article: string;
+  source_clause: string | null;
+  actions: string[];
+  target_document: string;
+  target_document_id: string;
+  target_article_id: string;
+  target_article: string;
+  scope: string | null;
+  instruction: string;
+  target_indexed: boolean | null;
+  current_text: string | null;
+}
+
+export interface TaskChanges {
+  document_id: string;
+  document_number: string | null;
+  title: string | null;
+  version_date: string | null;
+  store: 'connected' | 'unavailable';
+  store_error: string | null;
+  articles: ArticleChange[];
+  amendments: AmendmentChange[];
+  replaced_documents: { document: string; document_id: string; indexed: boolean | null }[];
+  warnings: string[];
+}
+
+/** DELETE /api/documents/{id}: what removing a loaded PDF changed in each store. */
+export interface DocumentRemoval {
+  document_id: string;
+  graph: { deleted_nodes: number; deleted_edges: number; reset_nodes: number };
+  deleted_chunks: number;
+  restored_chunks: number;
+  removed_files: string[];
+  warnings: string[];
+}
+
+export interface OCRPageDetail extends OCRPagePreview {
+  text: string;
+}
+
+export interface OCRPreviewSummary {
+  total_pages: number;
+  processed_pages: number;
+  text_pages: number;
+  ocr_pages: number;
+  empty_pages: number;
+  avg_confidence?: number | null;
+  heuristic_score?: number | null;
+  articles_count?: number | null;
+  warnings: string[];
+  recent_pages: OCRPagePreview[];
+}
+
+/** What became of an upload, combining its status, its revisions and the corpus. */
+export type TaskState = 'running' | 'awaiting_review' | 'indexed' | 'editing' | 'removed' | 'failed' | 'cancelled';
+
+/** One row of GET /api/documents/tasks. */
+export interface IngestionTaskSummary {
+  id: string;
+  file_name: string;
+  document_type: string;
+  status: IngestionTask['status'];
+  state: TaskState;
+  progress: number;
+  current_step: string | null;
+  document_id: string | null;
+  document_number: string | null;
+  domain: string | null;
+  in_corpus: boolean;
+  draft_revision_id: string | null;
+  indexed_revision_id: string | null;
+  total_pages: number;
+  edited_pages: number;
+  created_at: string;
+  updated_at: string;
+}
+
+/** A version of a task's OCR text: number 1 is the OCR output, later ones are reviews. */
+export interface OcrRevision {
+  id: string;
+  number: number;
+  kind: 'ocr' | 'review';
+  status: 'draft' | 'indexed' | 'locked';
+  parent_id: string | null;
+  document_id: string | null;
+  total_pages: number;
+  edited_pages: number;
+  created_at: string;
+  updated_at: string;
+  indexed_at: string | null;
+}
+
 export interface IngestionTask {
-  result?: { document_ids: string[]; artifact_ids: string[]; warnings: string[]; reused_chunks?: number };
+  result?: {
+    document_ids?: string[];
+    artifact_ids?: string[];
+    warnings?: string[];
+    reused_chunks?: number;
+    ocr_summary?: Partial<OCRPreviewSummary>;
+  };
   id: string;
   document_id?: string;
   file_name: string;
   document_type: string;
-  status: 'pending' | 'parsing' | 'chunking' | 'embedding' | 'indexing' | 'completed' | 'failed';
+  status: 'pending' | 'parsing' | 'awaiting_review' | 'chunking' | 'embedding' | 'indexing' | 'completed' | 'failed' | 'cancelled';
   progress: number;
   current_step: string;
   total_chunks: number;
   embedded_chunks: number;
   error_message?: string;
+  ocr_preview?: OCRPreviewSummary | null;
   created_at: string;
 }
 
@@ -154,6 +317,14 @@ export interface DocumentAST {
   document_id: string;
   title: string;
   ast_tree: ASTNode;
+}
+
+export interface EmbeddingModelOption {
+  model: string;
+  label: string;
+  dimensions: number;
+  max_tokens: number;
+  collection: string;
 }
 
 export interface AdminConfigValues {
@@ -165,6 +336,7 @@ export interface AdminConfigValues {
   qdrant_url: string;
   qdrant_collection: string;
   llm_provider: LLMProvider;
+  llm_reasoning: LLMReasoning;
   gemini_model: string;
   openrouter_model: string;
   openrouter_base_url: string;
@@ -228,6 +400,8 @@ export interface AdminConfig extends AdminConfigValues {
   dataset_id: string;
   vector_db: string;
   available_collections: Record<string, string>;
+  /** Benchmarked embedding models, each with the collection indexed by it. */
+  embedding_catalog?: EmbeddingModelOption[];
   sources: Record<ConfigField, ConfigSource>;
   environment_values: Partial<AdminConfigValues>;
   environment_sources: Record<ConfigField, 'environment' | 'default'>;
@@ -254,6 +428,7 @@ export interface ConfigCheckResult {
 }
 
 export type LLMProvider = 'gemini' | 'openai' | 'anthropic' | 'openrouter' | 'groq' | 'qwen' | 'local';
+export type LLMReasoning = 'default' | 'off' | 'low' | 'medium' | 'high';
 export interface LLMProfileInput {
   name: string;
   mode: 'cloud' | 'local';
@@ -263,6 +438,7 @@ export interface LLMProfileInput {
   local_runtime: 'ollama' | 'lmstudio' | 'compatible';
   api_key_source: 'custom' | 'environment' | 'none';
   api_key?: string;
+  reasoning: LLMReasoning;
   profile_id?: string;
   copy_key_from?: string;
   config_version?: number;
@@ -323,10 +499,14 @@ export interface SystemStats {
   total_articles?: number | null;
   total_clauses?: number | null;
   total_points?: number | null;
+  total_demuc?: number | null;
+  total_pdf_docs?: number | null;
   vector_db_status: string;
   graph_db_status: string;
   redis_status: string;
   active_sessions_count: number | null;
+  /** A service probe is running in the background; the statuses update when it ends. */
+  refreshing?: boolean;
 }
 
 
@@ -352,6 +532,15 @@ export interface AppendixItem {
   text?: string;
   files: FileReference[];
   article_ids?: { document_id: string; article_number: string }[];
+  /** Form codes listed in the appendix, e.g. "01/PLV". */
+  forms?: string[];
+  /** Forms whose boundaries were found; only these can be previewed or downloaded alone (detail only). */
+  form_sections?: AppendixFormSection[];
+}
+export interface AppendixFormSection {
+  code: string;
+  /** Empty when the form has no recognizable name. */
+  title: string;
 }
 export interface AppendixList {
   total: number;
@@ -390,8 +579,23 @@ export interface RetrievalResult {
   embedding: { model: string; backend: string; dimensions: number };
   collection: string;
   vector_hits: RetrievedChunk[];
-  graph: { status: string; paths: GraphPath[]; provenance: GraphPath[]; cypher: string; parameters: Record<string, unknown> };
-  appendices: (Partial<AppendixItem> & { appendix_id: string; chunks: RetrievedChunk[]; retrieved_via: string[]; eligible_for_retrieval: boolean })[];
+  graph: {
+    status: string;
+    paths: GraphPath[];
+    provenance: GraphPath[];
+    cypher: string;
+    parameters: Record<string, unknown>;
+    error_type?: string;
+    error_code?: string;
+    error_hint?: string;
+  };
+  appendices: (Partial<AppendixItem> & {
+    appendix_id: string;
+    chunks: RetrievedChunk[];
+    retrieved_via: string[];
+    vector_score?: number | null;
+    eligible_for_retrieval: boolean;
+  })[];
   appendix_fetch_status: string;
   timings_ms: Record<string, number>;
   warnings: string[];
@@ -415,5 +619,7 @@ export interface ASTNode {
   article_number?: string | null;
   clause_number?: string | null;
   point_number?: string | null;
+  /** Source document number of a Phap dien article ("45/2019/QH14"). */
+  document_number?: string | null;
   children?: ASTNode[];
 }

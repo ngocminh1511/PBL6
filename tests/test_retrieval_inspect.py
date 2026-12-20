@@ -5,14 +5,23 @@ from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
-from neo4j.exceptions import ServiceUnavailable
+from neo4j.exceptions import (
+    AuthError,
+    ClientError,
+    DatabaseUnavailable,
+    Forbidden,
+    ReadServiceUnavailable,
+    RoutingServiceUnavailable,
+    ServiceUnavailable,
+    TokenExpired,
+)
 from qdrant_client import QdrantClient
 from qdrant_client.models import Distance, PointStruct, VectorParams
 
 from src.backend.app.main import create_app
 from labor_rag.appendices.runtime import AppendixCatalog
 from labor_rag.ingest.chunk_schema import point_id
-from labor_rag.retrieval.inspect import APPENDIX_PATHS, RetrievalInspector
+from labor_rag.retrieval.inspect import APPENDIX_PATHS, RetrievalInspector, classify_graph_error
 
 
 class Graph:
@@ -139,3 +148,92 @@ def test_qdrant_failure_reports_stage_without_secrets(setup_inspector):
     assert response.status_code == 503
     assert 'vector_search' in response.json()['detail']
     assert 'private-api-key' not in response.text
+
+
+def test_form_query_finds_usable_forms_via_metadata_even_when_neo4j_unavailable(setup_inspector):
+    inspector, _, graph, _ = setup_inspector
+    inspector.catalog.items['circular:pl1'].update(
+        title='Mẫu văn bản đề nghị sử dụng người chưa đủ 13 tuổi',
+        forms=['01'],
+        text='Mẫu số 01 văn bản đề nghị sử dụng người chưa đủ 13 tuổi',
+        document_number='09/2020/TT-BLĐTBXH',
+    )
+    inspector.catalog.items['circular:pl9'] = {
+        'appendix_id': 'circular:pl9', 'number': 'IX', 'document_id': 'circular',
+        'document_number': '09/2020/TT-BLĐTBXH', 'title': 'Mẫu văn bản đề nghị chưa rà soát',
+        'kind': 'form', 'forms': ['09'], 'text': 'Mẫu đề nghị chưa rà soát',
+        'review_status': 'needs_review', 'still_valid': True, 'artifact_ids': [],
+    }
+    graph.unavailable = True
+    result = inspector.inspect('Cho tôi mẫu văn bản đề nghị sử dụng người chưa đủ 13 tuổi', top_k=1)
+    assert result['graph']['status'] == 'unavailable'
+    assert result['graph']['paths'] == []
+    assert result['appendix_fetch_status'] == 'skipped'
+    ids = [a['appendix_id'] for a in result['appendices']]
+    assert ids == ['circular:pl1']
+    assert result['appendices'][0]['retrieved_via'] == ['metadata']
+    assert result['appendices'][0]['chunks'] == []
+
+
+def test_form_matched_by_ontology_and_metadata_is_deduplicated(setup_inspector):
+    inspector, _, _, _ = setup_inspector
+    inspector.catalog.items['circular:pl1'].update(
+        title='Mẫu văn bản đề nghị',
+        forms=['01'],
+        text='Mẫu số 01 văn bản đề nghị',
+        document_number='09/2020/TT-BLĐTBXH',
+    )
+    result = inspector.inspect('Cho tôi mẫu văn bản đề nghị', top_k=1)
+    matches = [a for a in result['appendices'] if a['appendix_id'] == 'circular:pl1']
+    assert len(matches) == 1
+    assert matches[0]['retrieved_via'] == ['ontology', 'metadata']
+
+
+@pytest.mark.parametrize('exc,expected_code,hint_fragment', [
+    (ServiceUnavailable('bolt://secret-host:7687'), 'service_unavailable', 'AuraDB'),
+    (RoutingServiceUnavailable('bolt://secret-routing'), 'service_unavailable', 'AuraDB'),
+    (ReadServiceUnavailable('bolt://secret-read'), 'service_unavailable', 'AuraDB'),
+    (DatabaseUnavailable('secret-db-down'), 'service_unavailable', 'AuraDB'),
+    (AuthError('bad-password-secret'), 'authentication', 'xác thực'),
+    (TokenExpired('secret-token'), 'authentication', 'xác thực'),
+    (ClientError('secret-db-error'), 'query_error', 'database'),
+    (Forbidden('secret-forbidden'), 'query_error', 'database'),
+    (TimeoutError('secret-timeout'), 'timeout', 'thời gian'),
+    (RuntimeError('secret-generic'), 'unavailable', 'Neo4j'),
+])
+def test_classify_graph_error_returns_safe_code_and_hint(exc, expected_code, hint_fragment):
+    code, hint = classify_graph_error(exc)
+    assert code == expected_code
+    assert hint_fragment.lower() in hint.lower()
+    assert 'secret' not in hint
+
+
+def test_metadata_form_results_preserve_find_relevance_order(setup_inspector):
+    inspector, _, graph, _ = setup_inspector
+    inspector.catalog.items.pop('circular:pl1', None)
+    inspector.catalog.items['a-early:pl1'] = {
+        'appendix_id': 'a-early:pl1', 'number': 'I', 'document_id': 'a-early',
+        'document_number': '01/2020/TT-BLĐTBXH', 'title': 'Mẫu báo cáo chung',
+        'kind': 'form', 'forms': ['01'], 'text': 'Mẫu báo cáo chung',
+        'review_status': 'reviewed', 'still_valid': True, 'artifact_ids': [],
+    }
+    inspector.catalog.items['z-exact:pl2'] = {
+        'appendix_id': 'z-exact:pl2', 'number': 'II', 'document_id': 'z-exact',
+        'document_number': '09/2020/TT-BLĐTBXH', 'title': 'Mẫu số 02 báo cáo tai nạn',
+        'kind': 'form', 'forms': ['02'], 'text': 'Mẫu số 02 báo cáo tai nạn',
+        'review_status': 'reviewed', 'still_valid': True, 'artifact_ids': [],
+    }
+    graph.unavailable = True
+    result = inspector.inspect('Cho tôi mẫu số 02 báo cáo tai nạn', top_k=1)
+    ids = [a['appendix_id'] for a in result['appendices']]
+    assert ids[0] == 'z-exact:pl2'
+
+
+def test_graph_failure_exposes_safe_diagnostic_fields(setup_inspector):
+    inspector, _, graph, _ = setup_inspector
+    graph.unavailable = True
+    result = inspector.inspect('query', top_k=1)
+    assert result['graph']['error_type'] == 'ServiceUnavailable'
+    assert result['graph']['error_code'] == 'service_unavailable'
+    assert 'AuraDB' in result['graph']['error_hint']
+    assert 'must-not-leak' not in json.dumps(result)

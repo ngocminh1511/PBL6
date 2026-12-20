@@ -27,7 +27,9 @@ from labor_rag.ocr.cleaner import (
     remove_page_numbers,
     split_footnotes,
 )
-from labor_rag.ocr.engine import _cut_wide, _find_lines, _line_pieces
+from labor_rag.ocr.engine import (
+    _clean_ocr_piece, _cut_wide, _deskew_image, _find_lines, _ink_mask, _line_pieces, _margin_lines, _restore_quotes, _side_specks,
+)
 from labor_rag.ocr.export import export_document
 from labor_rag.ocr.normalize import full_normalize, replace_special_chars
 from labor_rag.ocr.quality import cer, quality_report, wer
@@ -91,15 +93,22 @@ def test_legal_ocr_preprocessing_and_embedded_headings():
     raw = (
         "Quy định về hợp đông và tiêu chuâ lao động, châm dứt quan hệ lao động.\n"
         "ít nhất bằng 02 tháng tiền lương Thuận đời Điều 42, Nghĩa vị của người sử dụng lao động trong trường hợp\n"
-        "theo quy định tại Điều 35 của Bộ luật này."
+        "Điều 14. Hình thức hợp đồng lao động - 1. Hợp đồng lao động phải được giao kết bằng văn bản. 2. Hai bên có thể thỏa thuận.\n"
+        "quyền liều 32/ Trưởng hợp người sử dụng lao động không được thực hiện\n"
+        "theo quy định tại Điều 35 và khoản 2. Người lao động phải tuân thủ từ ngày 1.1.2021."
     )
     processed = preprocess_legal_text(raw)
     assert "hợp đồng" in processed
     assert "tiêu chuẩn" in processed
     assert "chấm dứt" in processed
     assert "\nĐiều 42, Nghĩa vị" in processed
-    # Cross reference line should NOT be split into a new heading
+    assert "Điều 14. Hình thức hợp đồng lao động\n1. Hợp đồng lao động" in processed
+    assert "\n2. Hai bên có thể thỏa thuận." in processed
+    assert "Điều 37. Trường hợp người sử dụng lao động" in processed
+    # Cross reference line and dates should NOT be split into new headings/clauses
     assert "theo quy định tại Điều 35" in processed
+    assert "\n2. Người lao động phải tuân thủ" not in processed
+    assert "1.1.2021" in processed
 
 
 # --- structure ------------------------------------------------
@@ -111,14 +120,20 @@ def test_parse_line_levels():
         "Chương I. NHỮNG QUY ĐỊNH CHUNG": StructureLevel.CHAPTER,
         "CHƯƠNG XIV": StructureLevel.CHAPTER,
         "Mục 1. Quy định chung": StructureLevel.SECTION,
+        "Muc4 QUY ĐỊNH": StructureLevel.SECTION,
         "Điều 220. Quy định cuối": StructureLevel.ARTICLE,
         "25. Nội dung khoản 25": StructureLevel.CLAUSE,
+        "-1. Người lao động hưởng lương hưu": StructureLevel.CLAUSE,
+        "2/ Trường hợp khác": StructureLevel.CLAUSE,
+        "3.Không có khoảng trắng": StructureLevel.CLAUSE,
+        "1.5 triệu đồng": StructureLevel.TEXT,
         "đ) Điểm đ rất hay bị bỏ qua": StructureLevel.POINT,
         "2019. Không phải khoản": StructureLevel.TEXT,
         "Điêu 25. Thời gian thử việc": StructureLevel.ARTICLE,  # OCR tone-mark error
         "4, Người có liên quan": StructureLevel.CLAUSE,
         "4, 5 và 6 tháng": StructureLevel.TEXT,
         "Đây là nội dung bình thường": StructureLevel.TEXT,
+        "điều 03 ước quốc tế": StructureLevel.TEXT,
     }
     for line, level in cases.items():
         assert parse_line(line).level == level, line
@@ -151,6 +166,20 @@ def test_document_id_falls_back_to_unknown_only_without_id():
 def test_section_without_chapter_keeps_articles():
     doc = parse_structure("Mục 1. Chung\nĐiều 1. A\n1. Nội dung.", document_id="x")
     assert [a.article_number for a in doc.articles] == ["Điều 1"]
+
+
+def test_appendix_prose_not_treated_as_appendix_section():
+    text = (
+        "Điều 22. Phụ lục hợp đồng lao động\n"
+        "1. Phụ lục hợp đồng lao động là bộ phận của hợp đồng lao động.\n"
+        "Phụ lục hợp đồng lao động quy định chi tiết một số điều khoản.\n"
+        "Điều 23. Hiệu lực của hợp đồng lao động\n"
+        "Hợp đồng có hiệu lực từ ngày giao kết.\n"
+        "PHỤ LỤC I\nMẫu số 01"
+    )
+    doc = parse_structure(text, document_id="x")
+    assert [a.article_number for a in doc.iter_articles()] == ["Điều 22", "Điều 23"]
+    assert doc.appendices == ["PHỤ LỤC I", "Mẫu số 01"]
 
 
 def test_metadata():
@@ -236,6 +265,41 @@ def test_cut_wide_prefers_word_gaps():
     pieces = _cut_wide(0, 1000, has_ink, max_width=500)
     assert pieces[0] == (0, 390)
     assert all(b - a <= 500 for a, b in pieces) and pieces[-1][1] == 1000
+
+
+def test_deskew_separates_tilted_lines():
+    from PIL import Image, ImageDraw
+
+    # Synthetic white page with 12 rows of glyph-like strokes tilted by 2.2 degrees.
+    img = Image.new("RGB", (1200, 1000), (255, 255, 255))
+    draw = ImageDraw.Draw(img)
+    for y in range(100, 820, 60):
+        for x in range(120, 1080, 14):
+            draw.rectangle((x, y, x + 6, y + 32), fill=(0, 0, 0))
+    tilted = img.rotate(2.2, fillcolor=(255, 255, 255))
+    before = _find_lines(_ink_mask(tilted))
+    deskewed = _deskew_image(tilted)
+    after = _find_lines(_ink_mask(deskewed))
+    assert len(before) < 12
+    assert len(after) == 12
+
+
+def test_majority_merged_tall_bands_still_split():
+    # 2 single lines (50px) and 4 two-line merged bands (116px) so median is 116px.
+    ink = np.zeros((1000, 800), dtype=bool)
+    for top in (40, 130):
+        ink[top:top + 50, 100:700] = True
+    for top in (240, 400, 560, 720):
+        ink[top:top + 56, 100:700] = True
+        ink[top + 56:top + 60, 350:360] = True  # thin diacritic bridge
+        ink[top + 60:top + 116, 100:700] = True
+    lines = _find_lines(ink)
+    assert len(lines) == 10
+
+
+def test_clean_ocr_piece_collapses_repetition_loops():
+    assert _clean_ocr_piece("  thời thời thời thời thời thời  ") == "thời"
+    assert _clean_ocr_piece("quy định tại Điều 35") == "quy định tại Điều 35"
 
 
 # --- quality --------------------------------------------------
@@ -356,7 +420,7 @@ def test_van_ban_hop_nhat_metadata():
 
 
 def test_van_ban_hop_nhat_metadata_ocr_diacritics():
-    # docs/Luat_lao_dong.pdf as VietOCR read it: "sô" for "số", "kê" for "kể".
+    # docs/van_ban_nguon/bo_luat_lao_dong_2019_vbhn_scan.pdf as VietOCR read it: "sô" for "số", "kê" for "kể".
     page = VBHN_PAGE.replace("Lao động số 45", "Lao động sô 45").replace(
         "nghệ số số 71", "nghệ sô sô 71").replace("nghiệp số 124", "nghiệp sô 124").replace("kể từ", "kê từ")
     metadata = extract_metadata(page, "BỘ LUẬT LAO ĐỘNG")
@@ -399,3 +463,85 @@ if __name__ == "__main__":
             print(f"FAIL {name}: {type(e).__name__}: {e}")
     print(f"\n{len(tests) - failed}/{len(tests)} passed")
     sys.exit(1 if failed else 0)
+
+
+def test_page_number_and_specks_in_the_margin_are_not_recognised():
+    """Boxes measured on page 82 of a scanned Labour Code (2488 x 3492 px at 300 DPI)."""
+    W, H = 2488, 3492
+    lines = [(192, 202), (220, 231), (334, 396), (423, 482), (3300, 3340)]
+    pieces = [[(1263, 1306)], [(1263, 1309)], [(459, 1022), (1022, 1620), (1620, 2218)],
+              [(457, 922), (922, 1517)], [(1220, 1270)]]
+    assert _margin_lines(lines, pieces, W, H) == {0, 1, 4}  # number, speck above it, footer number
+    # Page 40: a speck far right on the number's line does not make it a body line.
+    lines = [(176, 190), (301, 350), (397, 457)]
+    pieces = [[(1259, 1307), (2343, 2360)], [(456, 1140), (1140, 1249), (1968, 2012)], [(461, 1355), (1355, 2177)]]
+    assert _margin_lines(lines, pieces, W, H) == {0}
+
+
+def test_a_short_heading_at_the_top_of_a_page_is_kept():
+    W, H = 2488, 3492
+    # "Chương II" (13% wide) right above the body, and a narrow "Điều 5." close to the next line.
+    lines = [(200, 260), (300, 350), (380, 440)]
+    pieces = [[(1080, 1400)], [(456, 600)], [(456, 2100)]]
+    assert _margin_lines(lines, pieces, W, H) == set()
+
+
+def test_curly_quotes_read_as_question_marks_are_restored():
+    assert _restore_quotes("?Điều 32. Những tranh chấp về lao động") == '"Điều 32. Những tranh chấp về lao động'
+    assert _restore_quotes("b) Đủ 20 năm đóng bảo hiểm xã hội trở lên.?") == 'b) Đủ 20 năm đóng bảo hiểm xã hội trở lên."'
+    assert _restore_quotes("Có được hưởng không?") == "Có được hưởng không?"
+
+
+def test_specks_beside_the_text_block_are_dropped_but_indented_text_is_kept():
+    """Page 82: dust left of the bold title line was read as "1 lao động ..."."""
+    W = 2488
+    body = [[(459, 1022), (1022, 1620), (1620, 2218)], [(342, 1260), (1260, 1791), (1791, 2230)],
+            [(466, 1017), (1017, 1569), (1569, 2225)], [(460, 1576), (1576, 2262)]]
+    title = [(87, 168), (342, 863), (863, 1651)]
+    clause = [(460, 520), (530, 1800)]  # "1." at the indent stays
+    kept = _side_specks(body + [title, clause, [(2343, 2360)]], W)
+    assert kept[4] == title[1:] and kept[5] == clause and kept[6] == []
+
+
+AMENDING = """Điều 219. Sửa đổi, bổ sung một số điều của luật có liên quan
+1. Sửa đổi, bổ sung Điều 32 của Bộ luật Tố tụng dân sự như sau:
+a) Sửa đổi, bổ sung tên điều, khoản 1 như sau:
+"
+Điều 32. Những tranh chấp về lao động thuộc thẩm quyền của Tòa án
+1. Tranh chấp lao động cá nhân phải thông qua thủ tục hòa giải:
+a) Về xử lý kỷ luật lao động theo hình thức sa thải;
+1b. Tranh chấp lao động tập thể về quyền.";
+b) Bãi bỏ khoản 2 Điều 32.
+Điều 220. Hiệu lực thi hành
+1. Bộ luật này có hiệu lực từ ngày 01 tháng 01 năm 2021."""
+
+
+def test_quoted_wording_of_an_amended_document_opens_no_khoan_or_diem():
+    doc = parse_structure(AMENDING)
+    articles = list(doc.iter_articles())
+    assert [a.article_number for a in articles] == ["Điều 219", "Điều 220"]
+    clause = articles[0].clauses
+    assert [c.clause_number for c in clause] == ["Khoản 1"]
+    assert [p.point_label for p in clause[0].points] == ["a", "b"]
+    quoted = clause[0].points[0].text
+    assert "Điều 32. Những tranh chấp" in quoted and "\n1b. Tranh chấp lao động tập thể" in quoted
+    assert clause[0].points[1].text == "Bãi bỏ khoản 2 Điều 32."
+
+
+def test_stray_quote_marks_from_ocr_do_not_swallow_articles():
+    text = """Điều 197. Giải quyết tranh chấp
+1. Các bên có quyền yêu cầu hội đồng trọng tài lao động giải quyết FA "Ng""
+2. Hội đồng trọng tài ra quyết định.
+Điều 198. Quyền đình công
+1. Người lao động có quyền đình công.
+b) Đủ 20 năm đóng bảo hiểm xã hội trở lên." """
+    doc = parse_structure(text)
+    assert [a.article_number for a in doc.iter_articles()] == ["Điều 197", "Điều 198"]
+    assert [c.clause_number for c in next(doc.iter_articles()).clauses] == ["Khoản 1", "Khoản 2"]
+
+
+def test_document_number_issuer_misread_by_ocr():
+    from labor_rag.ocr.structure import extract_metadata
+    assert extract_metadata("QUỐC HỘI\nLuật số: 74/2025/OH15\nLUẬT VIỆC LÀM").so_hieu == "74/2025/QH15"
+    assert extract_metadata("Luật số: 74/2025/0H15").so_hieu == "74/2025/QH15"
+    assert extract_metadata("Số: 145/2020/NĐ-CP").so_hieu == "145/2020/NĐ-CP"

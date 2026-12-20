@@ -15,3 +15,4 @@ data/uploads
 data/interim/ingestion
 notebooks
 docs/references
+*.pem
