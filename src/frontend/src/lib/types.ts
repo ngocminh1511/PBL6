@@ -337,6 +337,7 @@ export interface AdminConfigValues {
   qdrant_collection: string;
   llm_provider: LLMProvider;
   llm_reasoning: LLMReasoning;
+  llm_max_output_tokens: number;
   gemini_model: string;
   openrouter_model: string;
   openrouter_base_url: string;
@@ -439,6 +440,8 @@ export interface LLMProfileInput {
   api_key_source: 'custom' | 'environment' | 'none';
   api_key?: string;
   reasoning: LLMReasoning;
+  /** Answer budget of the final generation step; reasoning headroom is added by the backend. */
+  max_output_tokens: number;
   profile_id?: string;
   copy_key_from?: string;
   config_version?: number;

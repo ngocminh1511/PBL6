@@ -7,7 +7,7 @@ from urllib.parse import urlsplit, urlunsplit
 from labor_rag.llm_providers import CLOUD_API_PROVIDERS, base_url_field, model_field, secret_field
 
 GROUP_FIELDS = {
-    "llm": {"llm_provider", "llm_reasoning", "gemini_model", "gemini_api_key", "openai_model", "openai_api_key",
+    "llm": {"llm_provider", "llm_reasoning", "llm_max_output_tokens", "gemini_model", "gemini_api_key", "openai_model", "openai_api_key",
             "anthropic_model", "anthropic_api_key", "local_llm_base_url", "local_llm_model", "local_llm_api_key"},
     "embedding": {"embedding_model", "embedding_backend", "query_embedding_backend", "modal_app_name", "hf_token"},
     "qdrant": {"qdrant_url", "qdrant_api_key", "qdrant_collection", "qdrant_timeout", "collection_models"},

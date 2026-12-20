@@ -6,6 +6,7 @@ from labor_rag.llm_providers import CLOUD_API_PROVIDERS, base_url_field, model_f
 from fastapi import HTTPException
 from .configuration import GROUP_FIELDS, cipher
 
+DEFAULT_OUTPUT_TOKENS = 4000
 PROVIDERS = {"gemini", "openai", "anthropic", "local"} | CLOUD_API_PROVIDERS
 
 
@@ -15,7 +16,8 @@ def profile_from_settings(settings, *, identity="environment", source="environme
             "provider": provider, "model": getattr(settings, model_field(provider).upper()),
             "base_url": getattr(settings, base_url_field(provider).upper()) if base_url_field(provider) else "", "local_runtime": "compatible",
             "api_key_source": source, "api_key": getattr(settings, secret_field(provider).upper()) if source == "custom" else None,
-            "reasoning": settings.LLM_REASONING, "verification": None}
+            "reasoning": settings.LLM_REASONING, "max_output_tokens": settings.LLM_MAX_OUTPUT_TOKENS,
+            "verification": None}
 
 
 def encode_profiles(profiles, key):
@@ -60,7 +62,7 @@ class LLMProfiles:
         return profile.get("api_key") or ""
 
     def public(self, profile):
-        return {"reasoning": "default"} | {k: v for k, v in profile.items() if k not in {"api_key", "encrypted_api_key"}} | {
+        return {"reasoning": "default", "max_output_tokens": DEFAULT_OUTPUT_TOKENS} | {k: v for k, v in profile.items() if k not in {"api_key", "encrypted_api_key"}} | {
             "key_configured": bool(self.key(profile)), "read_only": profile["id"] == "environment"}
 
     def listing(self):
@@ -102,8 +104,9 @@ class LLMProfiles:
         if profile["id"] == "environment":
             return self.runtime.make_settings(values), values
         provider = profile["provider"]
-        # Profiles saved before reasoning levels existed keep the model default.
-        values.update(llm_provider=provider, llm_reasoning=profile.get("reasoning") or "default")
+        # Profiles saved before these fields existed keep the model default and the standard answer budget.
+        values.update(llm_provider=provider, llm_reasoning=profile.get("reasoning") or "default",
+                      llm_max_output_tokens=profile.get("max_output_tokens") or DEFAULT_OUTPUT_TOKENS)
         values[model_field(provider)] = profile["model"]
         # An environment-backed profile inherits only its provider's startup key.
         if profile["api_key_source"] != "environment":

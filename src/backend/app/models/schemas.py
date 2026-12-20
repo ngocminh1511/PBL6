@@ -400,6 +400,7 @@ class AdminConfigUpdate(BaseModel):
     qdrant_collection: Optional[str] = None
     llm_provider: Optional[LLMProvider] = None
     llm_reasoning: Optional[LLMReasoning] = None
+    llm_max_output_tokens: Optional[int] = Field(default=None, ge=256, le=32000)
     gemini_model: Optional[str] = None
     modal_app_name: Optional[str] = None
     gemini_api_key: Optional[str] = Field(default=None, repr=False)
@@ -473,6 +474,7 @@ class AdminConfigResponse(BaseModel):
     qdrant_collection: str
     llm_provider: str
     llm_reasoning: str
+    llm_max_output_tokens: int
     gemini_model: str
     modal_app_name: str
     neo4j_uri: str
@@ -550,6 +552,7 @@ class LLMProfileInput(BaseModel):
     api_key_source: Literal["custom", "environment", "none"] = "custom"
     api_key: Optional[str] = Field(default=None, repr=False)
     reasoning: LLMReasoning = "default"
+    max_output_tokens: int = Field(default=4000, ge=256, le=32000)
     profile_id: Optional[str] = None
     copy_key_from: Optional[str] = None
     activate: bool = False
@@ -565,6 +568,7 @@ class LLMProfileResponse(BaseModel):
     local_runtime: str
     api_key_source: str
     reasoning: str = "default"
+    max_output_tokens: int = 4000
     key_configured: bool
     read_only: bool = False
     verification: Optional[ConfigCheckResponse] = None

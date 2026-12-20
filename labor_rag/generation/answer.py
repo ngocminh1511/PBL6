@@ -38,4 +38,4 @@ def generate_answer(query: str, evidences: list[Evidence], *, context_notes: lis
     if context_notes:
         context += "\n\nGiới hạn nguồn dữ liệu:\n" + "\n".join(context_notes)
     user = f"Các điều luật liên quan:\n{context}\n\nCâu hỏi: {query}\n\nTrả lời:"
-    return complete(SYSTEM, user, max_tokens=1500)
+    return complete(SYSTEM, user)
