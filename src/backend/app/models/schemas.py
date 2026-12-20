@@ -653,5 +653,7 @@ class SystemStatsResponse(BaseModel):
     vector_db_status: str
     graph_db_status: str
     redis_status: str
+    embedding_status: str = "not_checked"
+    r2_status: str = "not_checked"
     active_sessions_count: Optional[int] = None
     refreshing: bool = False

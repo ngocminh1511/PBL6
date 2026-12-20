@@ -46,7 +46,7 @@ export function SettingsPanel({ variant = 'page', initialSection = 'llm', onSect
   useEffect(() => {
     let alive = true;
     api.getAdminConfig().then(value => { if (alive) setConfig(value); }).catch(e => { if (alive) setError(errorMessage(e)); });
-    loadStats();
+    loadStats(true);
     return () => { alive = false; statsRevision.current++; requests.current.invalidateAll(); };
   }, []);
 
@@ -213,10 +213,13 @@ export function SettingsPanel({ variant = 'page', initialSection = 'llm', onSect
   const group = configGroups.find(item => item.id === selected);
   const state = group && checks[group.id], result = state?.result;
   const statuses = [
-    ['PostgreSQL', config.postgres_status], ['Qdrant', stats?.vector_db_status], ['Neo4j', stats?.graph_db_status], ['Redis', stats?.redis_status],
+    ['PostgreSQL', config.postgres_status], ['Embedding', stats?.embedding_status],
+    ['Qdrant', stats?.vector_db_status], ['Neo4j', stats?.graph_db_status],
+    ['Lưu trữ file', stats?.r2_status], ['Redis', stats?.redis_status],
   ];
   const connections: Partial<Record<ConfigService, string>> = {
-    qdrant: stats?.vector_db_status, neo4j: stats?.graph_db_status, redis: stats?.redis_status,
+    embedding: stats?.embedding_status, qdrant: stats?.vector_db_status,
+    neo4j: stats?.graph_db_status, r2: stats?.r2_status, redis: stats?.redis_status,
   };
   const sectionTitle = selected === 'info' ? 'Thông tin hệ thống' : selected === 'postgres' ? 'PostgreSQL' : labels[selected];
   const sectionHint = selected === 'info' ? 'Các thiết lập khởi động được quản lý qua môi trường.'
@@ -299,11 +302,28 @@ export function SettingsPanel({ variant = 'page', initialSection = 'llm', onSect
       </div>
 
       {(group && selected !== 'llm' && selected !== 'info' || changed()) && <footer className="px-6 py-3 border-t border-ink/8 bg-paper flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
-        {group && selected !== 'llm' && selected !== 'info' ? <div aria-live="polite" className={'text-xs ' + (result?.status === 'passed' ? 'text-emerald-700' : state?.error || result?.status === 'failed' || result?.status === 'not_configured' ? 'text-red-600' : 'text-muted')}>
-          <p className="flex items-center gap-1.5">{state?.checking ? <Loader2 size={14} className="animate-spin" /> : result?.status === 'passed' ? <CheckCircle2 size={14} /> : state?.error ? <AlertCircle size={14} /> : null}
-            {state?.checking ? 'Đang kiểm tra…' : state?.error || result?.message || 'Chưa kiểm tra thay đổi'}</p>
-          {result && <p className="mt-1 text-[11px] text-muted">{new Date(result.checked_at).toLocaleString('vi-VN')} · {result.latency_ms} ms{result.details.dimensions ? ` · ${result.details.dimensions} chiều` : ''}</p>}
-        </div> : <span />}
+        {group && selected !== 'llm' && selected !== 'info' ? (() => {
+          const liveConnection = !changed(group.id) && !state ? connections[group.id] : undefined;
+          const autoProbing = !changed(group.id) && !state && !liveConnection && !!stats?.refreshing && own(connections, group.id);
+          const passedAuto = liveConnection === 'connected';
+          const failedAuto = liveConnection === 'unavailable';
+          const tone = result?.status === 'passed' || passedAuto ? 'text-emerald-700'
+            : state?.error || result?.status === 'failed' || result?.status === 'not_configured' || failedAuto ? 'text-red-600'
+            : 'text-muted';
+          return <div aria-live="polite" className={'text-xs ' + tone}>
+            <p className="flex items-center gap-1.5">
+              {state?.checking || autoProbing ? <Loader2 size={14} className="animate-spin" />
+                : result?.status === 'passed' || passedAuto ? <CheckCircle2 size={14} />
+                : state?.error || failedAuto ? <AlertCircle size={14} /> : null}
+              {state?.checking ? 'Đang kiểm tra…'
+                : autoProbing ? 'Đang tự kiểm tra kết nối…'
+                : state?.error || result?.message
+                  || (passedAuto ? 'Đã kết nối qua kiểm tra tự động.' : failedAuto ? 'Chưa kết nối được dịch vụ; bấm Kiểm tra để xem chi tiết.' : 'Chưa kiểm tra thay đổi')}
+            </p>
+            {result ? <p className="mt-1 text-[11px] text-muted">{new Date(result.checked_at).toLocaleString('vi-VN')} · {result.latency_ms} ms{result.details.dimensions ? ` · ${result.details.dimensions} chiều` : ''}</p>
+              : (passedAuto || failedAuto) && stats?.checked_at ? <p className="mt-1 text-[11px] text-muted">Kiểm tra tự động lúc {new Date(stats.checked_at).toLocaleString('vi-VN')}</p> : null}
+          </div>;
+        })() : <span />}
         <div className="flex flex-wrap gap-2 shrink-0 justify-end">
           {group && selected !== 'llm' && selected !== 'info' && <>
             <button type="button" className={adminButton} disabled={!!saving || state?.checking || !!config.configuration_error} onClick={() => check(group.id)}><CheckCircle2 size={15} />Kiểm tra</button>
