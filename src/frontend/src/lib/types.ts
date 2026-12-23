@@ -367,6 +367,11 @@ export interface AdminConfigValues {
   ocr_semantic_chunking: boolean;
   ocr_semantic_model: string;
   max_upload_bytes: number;
+  retrieval_top_k: number;
+  adaptive_score_ratio: number;
+  adaptive_min_score: number;
+  coupled_graph_decay: number;
+  rerank_top_n: number;
 }
 
 export interface AdminSecretValues {
@@ -386,7 +391,7 @@ export interface AdminSecretValues {
 }
 
 export type ConfigField = keyof (AdminConfigValues & AdminSecretValues);
-export type ConfigService = 'llm' | 'embedding' | 'qdrant' | 'neo4j' | 'r2' | 'redis' | 'ocr';
+export type ConfigService = 'llm' | 'retrieval' | 'embedding' | 'qdrant' | 'neo4j' | 'r2' | 'redis' | 'ocr';
 export type ConfigSource = 'saved' | 'environment' | 'default';
 export type AdminConfigUpdate = Partial<AdminConfigValues & AdminSecretValues> & {
   config_version?: number;

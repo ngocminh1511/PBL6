@@ -189,8 +189,8 @@ class ChatAskRequest(BaseModel):
     question: str = Field(min_length=1, max_length=4000)
     domain: Literal["all", "lao_dong"] = "all"
     retrieval_mode: Optional[RetrievalMode] = RetrievalMode.HYBRID
-    top_k: int = Field(default=8, ge=1, le=20)
-    rerank_top_n: int = Field(default=5, ge=1, le=20)
+    top_k: Optional[int] = Field(default=None, ge=1, le=20)
+    rerank_top_n: Optional[int] = Field(default=None, ge=1, le=20)
 
     @field_validator("question")
     @classmethod
@@ -441,6 +441,11 @@ class AdminConfigUpdate(BaseModel):
     ocr_semantic_chunking: Optional[bool] = None
     ocr_semantic_model: Optional[str] = None
     max_upload_bytes: Optional[int] = None
+    retrieval_top_k: Optional[int] = Field(default=None, ge=1, le=20)
+    adaptive_score_ratio: Optional[float] = Field(default=None, ge=0.0, le=1.0)
+    adaptive_min_score: Optional[float] = Field(default=None, ge=0.0, le=1.0)
+    coupled_graph_decay: Optional[float] = Field(default=None, ge=0.0, le=1.0)
+    rerank_top_n: Optional[int] = Field(default=None, ge=1, le=20)
 
 class EmbeddingModelOption(BaseModel):
     """A benchmarked embedding model and the collection indexed with it."""
@@ -497,6 +502,11 @@ class AdminConfigResponse(BaseModel):
     ocr_semantic_chunking: bool
     ocr_semantic_model: str
     max_upload_bytes: int
+    retrieval_top_k: int
+    adaptive_score_ratio: float
+    adaptive_min_score: float
+    coupled_graph_decay: float
+    rerank_top_n: int
     sources: Dict[str, Literal["saved", "environment", "default"]]
     secret_configured: Dict[str, bool]
     environment_values: Dict[str, Any]
@@ -513,7 +523,7 @@ class AdminConfigResponse(BaseModel):
     startup: Dict[str, Any]
 
 
-ConfigService = Literal["llm", "embedding", "qdrant", "neo4j", "r2", "redis", "ocr"]
+ConfigService = Literal["llm", "retrieval", "embedding", "qdrant", "neo4j", "r2", "redis", "ocr"]
 
 
 class ConfigCheckRequest(BaseModel):
