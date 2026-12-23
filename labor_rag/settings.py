@@ -48,6 +48,11 @@ class Settings(BaseSettings):
     NEO4J_PASSWORD: str = Field(default="", repr=False)
     NEO4J_DATABASE: str = "neo4j"
     DATASET_ID: str = "lao_dong_v5"
+    RETRIEVAL_TOP_K: int = Field(default=8, ge=1, le=20)
+    ADAPTIVE_SCORE_RATIO: float = Field(default=0.55, ge=0.0, le=1.0)
+    ADAPTIVE_MIN_SCORE: float = Field(default=0.30, ge=0.0, le=1.0)
+    COUPLED_GRAPH_DECAY: float = Field(default=0.92, ge=0.0, le=1.0)
+    RERANK_TOP_N: int = Field(default=5, ge=1, le=20)
     EMBEDDING_MODEL: str = "BAAI/bge-m3"
     EMBEDDING_BACKEND: Literal["local", "modal"] = "modal"
     QUERY_EMBEDDING_BACKEND: Literal["local", "modal"] | None = None

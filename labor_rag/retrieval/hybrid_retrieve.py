@@ -265,19 +265,26 @@ class HybridRetriever:
         self.neo4j = create_neo4j_driver(config.NEO4J_URI,
             auth=(config.NEO4J_USER, config.NEO4J_PASSWORD), connection_timeout=8,
             max_transaction_retry_time=2)
+        self.max_chunks = config.RETRIEVAL_TOP_K
+        self.adaptive_score_ratio = config.ADAPTIVE_SCORE_RATIO
+        self.adaptive_min_score = config.ADAPTIVE_MIN_SCORE
+        self.coupled_graph_decay = config.COUPLED_GRAPH_DECAY
         self.graph_warning: str | None = None
 
     def close(self) -> None:
         self.neo4j.close()
         self.qdrant.close()
 
-    def vector_search(self, query: str, top_k: int = DEFAULT_MAX_CHUNKS) -> list[Evidence]:
+    def vector_search(self, query: str, top_k: int | None = None) -> list[Evidence]:
         """Adaptive retrieval within at most top_k chunks, grouped by Dieu."""
+        limit = getattr(self, "max_chunks", DEFAULT_MAX_CHUNKS) if top_k is None else top_k
+        ratio = getattr(self, "adaptive_score_ratio", ADAPTIVE_SCORE_RATIO)
+        floor_min = getattr(self, "adaptive_min_score", ADAPTIVE_MIN_SCORE)
         vector = self.model.encode(query, normalize_embeddings=True).tolist()
         hits = self.qdrant.query_points(
-            collection_name=self.collection, query=vector, query_filter=in_force(), limit=top_k
+            collection_name=self.collection, query=vector, query_filter=in_force(), limit=limit
         ).points
-        selected = select_adaptive_hits(hits, max_chunks=top_k)
+        selected = select_adaptive_hits(hits, max_chunks=limit, min_ratio=ratio, min_score=floor_min)
         best: dict[str, Evidence] = {}
         for h in selected:  # sorted by score, so the first part seen is the best one
             key = article_id(h.payload["chunk_id"])
@@ -310,10 +317,11 @@ class HybridRetriever:
                 dataset_id=getattr(self, "dataset_id", DATASET_ID),
             )
             by_mapc: dict[str, Evidence] = {}
+            decay = getattr(self, "coupled_graph_decay", COUPLED_GRAPH_DECAY)
             for r in rows:
                 target_mapc = r["mapc"]
                 seed_score = (seed_scores or {}).get(r.get("seed_mapc"), 0.0)
-                coupled = round(seed_score * COUPLED_GRAPH_DECAY, 4) if seed_score > 0 else 0.0
+                coupled = round(seed_score * decay, 4) if seed_score > 0 else 0.0
                 existing = by_mapc.get(target_mapc)
                 if existing is None:
                     by_mapc[target_mapc] = Evidence(
@@ -388,9 +396,10 @@ class HybridRetriever:
                 continue
             evidence = referenced_evidence(row, payloads)
             if evidence:
+                decay = getattr(self, "coupled_graph_decay", COUPLED_GRAPH_DECAY)
                 seed_score = evidences[row["index"]].score
                 if seed_score > 0:
-                    evidence.score = round(seed_score * COUPLED_GRAPH_DECAY, 4)
+                    evidence.score = round(seed_score * decay, 4)
                 seen.add(key)
                 per_hit[row["index"]] = per_hit.get(row["index"], 0) + 1
                 found.append(evidence)
@@ -426,7 +435,7 @@ class HybridRetriever:
             amendment.change = change_text(row["actions"], row["scope"])
             evidences[row["index"]].amendments.append(amendment)
 
-    def retrieve(self, query: str, top_k: int = DEFAULT_MAX_CHUNKS, graph_limit_per_node: int = 3) -> list[Evidence]:
+    def retrieve(self, query: str, top_k: int | None = None, graph_limit_per_node: int = 3) -> list[Evidence]:
         vector_hits = self.vector_search(query, top_k=top_k)
         seed_mapcs = [e.mapc for e in vector_hits if e.mapc]
         seed_scores = {e.mapc: e.score for e in vector_hits if e.mapc}

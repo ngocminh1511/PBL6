@@ -28,7 +28,7 @@ class LaborLawChat:
     def close(self):
         self.retriever.close()
 
-    def ask(self, question, top_k=8, rerank_top_n=5):
+    def ask(self, question, top_k=None, rerank_top_n=None):
         result = self.pipeline.ask(question, history=self.history, top_k=top_k,
                                    rerank_top_n=rerank_top_n)
         self.history.extend([{"role": "user", "content": question},

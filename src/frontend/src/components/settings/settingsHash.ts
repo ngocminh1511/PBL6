@@ -1,6 +1,6 @@
 import type { SettingsSection } from './SettingsPanel';
 
-const SECTIONS: readonly string[] = ['llm', 'postgres', 'embedding', 'qdrant', 'neo4j', 'r2', 'redis', 'ocr', 'info'];
+const SECTIONS: readonly string[] = ['llm', 'retrieval', 'postgres', 'embedding', 'qdrant', 'neo4j', 'r2', 'redis', 'ocr', 'info'];
 
 /** `#settings` or `#settings/<section>` opens the settings dialog on any page. */
 export function parseSettingsHash(hash: string): { open: boolean; section: SettingsSection } {

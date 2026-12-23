@@ -31,7 +31,7 @@ class ChatPipeline:
         self.settings = settings
         self.llm = llm
 
-    def ask(self, question, *, history=None, top_k=8, rerank_top_n=5, mode="hybrid"):
+    def ask(self, question, *, history=None, top_k=None, rerank_top_n=None, mode="hybrid"):
         from labor_rag.generation.usage import collect_usage
         with collect_usage(reuse=True) as usage:
             result = self._ask(question, history=history, top_k=top_k,
@@ -39,7 +39,7 @@ class ChatPipeline:
             result["token_usage"] = usage.snapshot()
             return result
 
-    def _ask(self, question, *, history=None, top_k=8, rerank_top_n=5, mode="hybrid"):
+    def _ask(self, question, *, history=None, top_k=None, rerank_top_n=None, mode="hybrid"):
         # These imports are deliberately absent from the retrieval-only HTTP path.
         from labor_rag.generation.llm_client import use_settings
         from labor_rag.generation.answer import generate_answer
@@ -79,22 +79,25 @@ class ChatPipeline:
 
             query = run("query_rewrite", lambda: rewrite_query(history, question)) if history else question
 
+            effective_top_k = getattr(self.settings, "RETRIEVAL_TOP_K", 8) if top_k is None else top_k
+            effective_rerank_n = getattr(self.settings, "RERANK_TOP_N", 5) if rerank_top_n is None else rerank_top_n
+
             def retrieve():
                 if mode == "vector_only":
-                    items = self.retriever.vector_search(query, top_k=top_k)
+                    items = self.retriever.vector_search(query, top_k=effective_top_k)
                     self.retriever.attach_amendments(items)
                     return items
                 if mode == "graph_only":
                     seeds = self.retriever.vector_search(query, top_k=2)
-                    items = self.retriever.graph_expand([e.mapc for e in seeds if e.mapc], limit_per_node=top_k)
+                    items = self.retriever.graph_expand([e.mapc for e in seeds if e.mapc], limit_per_node=effective_top_k)
                     self.retriever.hydrate_from_qdrant(items)
-                    items = [e for e in items if e.text][:top_k]
+                    items = [e for e in items if e.text][:effective_top_k]
                     self.retriever.attach_amendments(items)
                     return items
-                return self.retriever.retrieve(query, top_k=top_k)
+                return self.retriever.retrieve(query, top_k=effective_top_k)
 
             raw = run("retrieval", retrieve)
-            picked = run("rerank", lambda: rerank(query, raw, top_n=rerank_top_n))
+            picked = run("rerank", lambda: rerank(query, raw, top_n=effective_rerank_n))
             # augment() stores output on its instance; a request-local shallow copy
             # shares only the read-only corpus and never another request's output.
             catalog = copy(self.catalog)

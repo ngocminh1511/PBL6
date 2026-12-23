@@ -109,8 +109,9 @@ class RetrievalInspector:
                 result["view_url"] += "?chunk_id=" + quote(item.chunk_id, safe="")
         return result
 
-    def inspect(self, question: str, top_k: int = 8):
+    def inspect(self, question: str, top_k: int | None = None):
         started, timings, warnings = perf_counter(), {}, []
+        effective_top_k = getattr(self.settings, "RETRIEVAL_TOP_K", 8) if top_k is None else top_k
 
         def run(stage, action):
             before = perf_counter()
@@ -125,7 +126,7 @@ class RetrievalInspector:
         vector = encoded.tolist() if hasattr(encoded, "tolist") else list(encoded)
         points = run("vector_search", lambda: self.retriever.qdrant.query_points(
             collection_name=self.retriever.collection, query=vector, query_filter=in_force(),
-            limit=top_k, with_payload=True, with_vectors=False).points)
+            limit=effective_top_k, with_payload=True, with_vectors=False).points)
         vector_hits = [self.evidence(p.payload, "qdrant:vector", p.score, rank)
                        for rank, p in enumerate(points, 1)]
         seeds = [{"chunk_id": hit["chunk_id"], "document_id": hit["document_id"],
