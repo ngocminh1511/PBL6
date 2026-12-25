@@ -9,6 +9,7 @@ from labor_rag.llm_providers import CLOUD_API_PROVIDERS, base_url_field, model_f
 GROUP_FIELDS = {
     "llm": {"llm_provider", "llm_reasoning", "llm_max_output_tokens", "gemini_model", "gemini_api_key", "openai_model", "openai_api_key",
             "anthropic_model", "anthropic_api_key", "local_llm_base_url", "local_llm_model", "local_llm_api_key"},
+    "retrieval": {"retrieval_top_k", "adaptive_score_ratio", "adaptive_min_score", "coupled_graph_decay", "rerank_top_n"},
     "embedding": {"embedding_model", "embedding_backend", "query_embedding_backend", "modal_app_name", "hf_token"},
     "qdrant": {"qdrant_url", "qdrant_api_key", "qdrant_collection", "qdrant_timeout", "collection_models"},
     "neo4j": {"neo4j_uri", "neo4j_user", "neo4j_password", "neo4j_database"},
@@ -145,6 +146,7 @@ def check_service(service, config, backends=None):
         llm_required.append(endpoint_field.upper())
     required = {
         "llm": llm_required,
+        "retrieval": [],
         "embedding": ["EMBEDDING_MODEL"], "qdrant": ["QDRANT_URL", "QDRANT_COLLECTION"],
         "neo4j": ["NEO4J_URI", "NEO4J_USER", "NEO4J_DATABASE"],
         "r2": ["OBJECT_STORAGE_ENDPOINT_URL", "OBJECT_STORAGE_BUCKET", "OBJECT_STORAGE_ACCESS_KEY_ID", "OBJECT_STORAGE_SECRET_ACCESS_KEY"],
@@ -211,6 +213,14 @@ def _check(service, config, backends=None):
             if not client.ping():
                 raise ValueError("Redis ping failed")
         return {}
+    if service == "retrieval":
+        return {
+            "retrieval_top_k": config.RETRIEVAL_TOP_K,
+            "adaptive_score_ratio": config.ADAPTIVE_SCORE_RATIO,
+            "adaptive_min_score": config.ADAPTIVE_MIN_SCORE,
+            "coupled_graph_decay": config.COUPLED_GRAPH_DECAY,
+            "rerank_top_n": config.RERANK_TOP_N,
+        }
     return check_ocr(config)
 
 

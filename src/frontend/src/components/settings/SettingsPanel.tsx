@@ -1,23 +1,23 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Sparkles, Network, Database, GitBranch, FolderOpen, Layers, ScanText, Info, Settings2, RotateCcw, Save, CheckCircle2, Loader2, ChevronDown, AlertCircle, Search, X } from 'lucide-react';
+import { Sparkles, SlidersHorizontal, Network, Database, GitBranch, FolderOpen, Layers, ScanText, Info, Settings2, RotateCcw, Save, CheckCircle2, Loader2, ChevronDown, AlertCircle, Search, X } from 'lucide-react';
 import { api, errorMessage } from '../../lib/api';
 import type { AdminConfig, AdminConfigValues, AdminSecretValues, ConfigField, ConfigService, SystemStats } from '../../lib/types';
-import { buildConfigUpdate, configGroups, createConfigRequestTracker, isConfigVerified, ConfigCheckState, ConfigDraft, ConfigFieldSpec } from '../../lib/admin-config';
+import { applyGroupDefaults, buildConfigUpdate, configGroups, createConfigRequestTracker, isConfigVerified, ConfigCheckState, ConfigDraft, ConfigFieldSpec, ConfigGroup } from '../../lib/admin-config';
 import { LLMProfilesManager } from '../admin/LLMProfilesManager';
 import { PostgresSettings } from '../admin/PostgresSettings';
 import { adminInput, adminButton, adminPrimary } from '../admin/ui';
 import styles from './settings.module.css';
 
-const icons = { llm: Sparkles, embedding: Network, qdrant: Database, neo4j: GitBranch, r2: FolderOpen, redis: Layers, ocr: ScanText };
-const labels = { llm: 'Mô hình LLM', embedding: 'Embedding', qdrant: 'Qdrant', neo4j: 'Neo4j', r2: 'Lưu trữ file', redis: 'Redis cache', ocr: 'OCR và upload' };
+const icons = { llm: Sparkles, retrieval: SlidersHorizontal, embedding: Network, qdrant: Database, neo4j: GitBranch, r2: FolderOpen, redis: Layers, ocr: ScanText };
+const labels = { llm: 'Mô hình LLM', retrieval: 'Truy hồi & Rerank', embedding: 'Embedding', qdrant: 'Qdrant', neo4j: 'Neo4j', r2: 'Lưu trữ file', redis: 'Redis cache', ocr: 'OCR và upload' };
 const own = (object: object, key: string) => Object.prototype.hasOwnProperty.call(object, key);
 
 export type SettingsSection = ConfigService | 'postgres' | 'info';
 type Section = SettingsSection;
 
-export const SETTINGS_SECTIONS: SettingsSection[] = ['llm', 'postgres', 'embedding', 'qdrant', 'neo4j', 'r2', 'redis', 'ocr', 'info'];
+export const SETTINGS_SECTIONS: SettingsSection[] = ['llm', 'retrieval', 'postgres', 'embedding', 'qdrant', 'neo4j', 'r2', 'redis', 'ocr', 'info'];
 
 interface SettingsPanelProps {
   /** `modal` fills its dialog; `page` draws its own card for the /admin route. */
@@ -91,6 +91,18 @@ export function SettingsPanel({ variant = 'page', initialSection = 'llm', onSect
     invalidate(field);
     setDraft(previous => { const next = { ...previous }; delete next[field]; return next; });
     setResets(previous => previous.includes(field) ? previous : [...previous, field]);
+  }
+
+  function resetGroupDefaults(targetGroup: ConfigGroup) {
+    if (!config || !targetGroup.defaults) return;
+    for (const key of Object.keys(targetGroup.defaults) as ConfigField[]) invalidate(key);
+    const next = applyGroupDefaults(targetGroup, config as unknown as Partial<Record<ConfigField, unknown>>, draft, resets);
+    setDraft(next.draft);
+    setResets(next.resets);
+    setError('');
+    setMessage(next.needsSave
+      ? 'Đã điền bộ thông số mặc định; bấm "Lưu thay đổi" để áp dụng.'
+      : 'Đã đưa các thông số về giá trị mặc định.');
   }
 
   function value(field: ConfigField): ConfigDraft[ConfigField] {
@@ -172,7 +184,7 @@ export function SettingsPanel({ variant = 'page', initialSection = 'llm', onSect
     } else {
       const display = field.kind === 'secret' ? String(draft[field.key] ?? '') : field.kind === 'number' && raw !== '' ? Number(raw) / (field.scale || 1) : String(raw ?? '');
       control = <><input id={id} className={adminInput} type={field.kind === 'secret' ? 'password' : field.kind === 'number' ? 'number' : 'text'} value={display}
-        min={field.min} step={field.kind === 'number' ? 1 : undefined} autoComplete={field.kind === 'secret' ? 'new-password' : 'off'} disabled={!!saving}
+        min={field.min} max={field.max} step={field.kind === 'number' ? (field.step ?? 1) : undefined} autoComplete={field.kind === 'secret' ? 'new-password' : 'off'} disabled={!!saving}
         list={field.key === 'qdrant_collection' ? 'registered-collections' : field.key === 'embedding_model' ? 'embedding-models' : undefined}
         placeholder={field.kind === 'secret' ? secretStatus : undefined} onChange={e => change(field.key, field.kind === 'number' ? e.target.value === '' ? '' : Number(e.target.value) * (field.scale || 1) : field.kind === 'secret' && !e.target.value ? undefined : e.target.value)} />
         {field.optionalAuth && <label className="inline-flex items-center gap-2 text-xs text-slate-400 mt-1"><input type="checkbox" className="accent-secondary" disabled={!!saving} checked={own(draft, field.key) && draft[field.key] === ''} onChange={e => change(field.key, e.target.checked ? '' : undefined)} />Không dùng xác thực</label>}
@@ -225,7 +237,7 @@ export function SettingsPanel({ variant = 'page', initialSection = 'llm', onSect
   const sectionHint = selected === 'info' ? 'Các thiết lập khởi động được quản lý qua môi trường.'
     : selected === 'postgres' ? 'Cơ sở dữ liệu lưu phiên hỏi đáp, cấu hình và tác vụ.' : group?.hint;
   const navGroups: Array<{ title: string; items: Section[] }> = [
-    { title: 'Trợ lý', items: ['llm'] },
+    { title: 'Trợ lý', items: ['llm', 'retrieval'] },
     { title: 'Dữ liệu & chỉ mục', items: ['postgres', 'embedding', 'qdrant', 'neo4j', 'r2', 'redis'] },
     { title: 'Xử lý tài liệu', items: ['ocr'] },
   ];
@@ -326,6 +338,7 @@ export function SettingsPanel({ variant = 'page', initialSection = 'llm', onSect
         })() : <span />}
         <div className="flex flex-wrap gap-2 shrink-0 justify-end">
           {group && selected !== 'llm' && selected !== 'info' && <>
+            {group.defaults && <button type="button" className={adminButton} disabled={!!saving || Object.entries(group.defaults).every(([key, defVal]) => value(key as ConfigField) === defVal)} onClick={() => resetGroupDefaults(group)}><RotateCcw size={15} />Đặt lại mặc định</button>}
             <button type="button" className={adminButton} disabled={!!saving || state?.checking || !!config.configuration_error} onClick={() => check(group.id)}><CheckCircle2 size={15} />Kiểm tra</button>
             <button type="button" className={adminPrimary} disabled={!!saving || !config.can_save || !changed(group.id)} onClick={() => save(group.id)}>{saving === group.id ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />}{saving === group.id ? 'Đang lưu…' : 'Lưu thay đổi'}</button>
           </>}

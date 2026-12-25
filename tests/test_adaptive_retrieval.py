@@ -171,3 +171,63 @@ def test_filter_cited_evidence_keeps_amended_base_article():
     answer = "Áp dụng theo Điều 1 Nghị định số 70/2023/NĐ-CP."
     assert verify_citations(answer, [base, other])["all_verified"]
     assert filter_cited_evidence(answer, [base, other]) == [base]
+
+
+def test_settings_drive_retriever_thresholds_and_chat_pipeline_defaults(tmp_path, monkeypatch):
+    import labor_rag.generation.answer as generation
+    import labor_rag.generation.intent as intent
+    import labor_rag.retrieval.rerank as ranking
+
+    cfg = Settings(
+        _env_file=None,
+        DATABASE_URL="sqlite://",
+        REDIS_ENABLED=False,
+        UPLOAD_DIR=tmp_path / "u",
+        INTERIM_DIR=tmp_path / "i",
+        GEMINI_API_KEY="k",
+        QDRANT_URL="http://localhost:6333",
+        NEO4J_URI="bolt://localhost:7687",
+        RETRIEVAL_TOP_K=6,
+        ADAPTIVE_SCORE_RATIO=0.65,
+        ADAPTIVE_MIN_SCORE=0.35,
+        COUPLED_GRAPH_DECAY=0.85,
+        RERANK_TOP_N=2,
+    )
+    seen = {}
+
+    class FakeQdrant:
+        def __init__(self, **kw): pass
+        def query_points(self, **kwargs):
+            seen["qdrant_limit"] = kwargs["limit"]
+            return SimpleNamespace(points=[
+                make_point("45-2019-qh14:d25", 0.80, dieu="25"),
+                make_point("45-2019-qh14:d26", 0.60, dieu="26"),
+                make_point("45-2019-qh14:d24", 0.45, dieu="24"),  # below 0.80 * 0.65 = 0.52 -> pruned
+            ])
+        def close(self): pass
+
+    import labor_rag.retrieval.hybrid_retrieve as hr
+    monkeypatch.setattr(hr, "QdrantClient", FakeQdrant)
+    monkeypatch.setattr(hr, "create_neo4j_driver", lambda *a, **k: SimpleNamespace(close=lambda: None))
+    retriever = HybridRetriever(settings=cfg, model=SimpleNamespace(encode=lambda *a, **kw: SimpleNamespace(tolist=lambda: [0.1, 0.2])))
+    results = retriever.vector_search("thử việc")
+    assert seen["qdrant_limit"] == 6
+    assert [e.meta_dieu for e in results] == ["25", "26"]
+
+    class FakeSession:
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+        def run(self, query, **kwargs):
+            return [{"seed_mapc": "m1", "mapc": "m2", "ten": "Điều 2"}]
+
+    retriever.neo4j = SimpleNamespace(session=lambda **kw: FakeSession())
+    g_hits = retriever.graph_expand(["m1"], seed_scores={"m1": 0.8})
+    assert g_hits[0].score == round(0.8 * 0.85, 4)
+
+    monkeypatch.setattr(intent, "is_legal_query", lambda *a, **kw: True)
+    monkeypatch.setattr(ranking, "rerank", lambda q, items, **kw: seen.setdefault("rerank_top_n", kw.get("top_n")) and items[:kw["top_n"]] if False else (seen.__setitem__("rerank_top_n", kw.get("top_n")) or items[:1]))
+    monkeypatch.setattr(generation, "generate_answer", lambda q, items, **kw: "> Căn cứ: Điều 25 Bộ luật số 45/2019/QH14")
+    fake_retriever = SimpleNamespace(retrieve=lambda q, **kw: seen.__setitem__("retrieve_top_k", kw.get("top_k")) or results, graph_warning=None)
+    ChatPipeline(fake_retriever, AppendixCatalog(tmp_path), cfg).ask("Thử việc?")
+    assert seen["retrieve_top_k"] == 6
+    assert seen["rerank_top_n"] == 2
