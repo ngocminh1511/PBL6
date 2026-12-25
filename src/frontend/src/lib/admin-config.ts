@@ -124,6 +124,8 @@ export const configGroups: ConfigGroup[] = [
     ] },
   { id: 'ocr', title: 'OCR và tài liệu tải lên', icon: 'document_scanner',
     hint: 'Áp dụng cho lần xử lý tài liệu tiếp theo. Kiểm tra dependency, thiết bị và file model hiện có; không tải model trong bước kiểm tra.', fields: [
+      { key: 'ocr_backend', label: 'Nơi chạy OCR', kind: 'select', options: backends },
+      { key: 'ocr_modal_app_name', label: 'Ứng dụng OCR trên Modal đã triển khai' },
       { key: 'ocr_model', label: 'Model VietOCR', kind: 'select', options: [
         ['vgg_transformer', 'VGG Transformer'], ['vgg_seq2seq', 'VGG Seq2Seq']] },
       { key: 'ocr_device', label: 'Thiết bị OCR', kind: 'select', options: [

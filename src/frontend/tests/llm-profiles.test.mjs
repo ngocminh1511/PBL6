@@ -231,7 +231,7 @@ async function mountAdmin(overrides = {}) {
     collection_models: {}, embedding_model: 'test-model', embedding_backend: 'modal', query_embedding_backend: 'modal',
     modal_app_name: 'test-app', qdrant_url: 'https://vectors.example', qdrant_collection: 'legal', qdrant_timeout: 10,
     neo4j_uri: 'neo4j+s://graph.example', neo4j_user: 'user', neo4j_database: 'database',
-    ocr_model: 'vgg_transformer', ocr_device: '', ocr_dpi: 300, max_upload_bytes: 50 * 1024 * 1024,
+    ocr_backend: 'local', ocr_modal_app_name: 'test-ocr', ocr_model: 'vgg_transformer', ocr_device: '', ocr_dpi: 300, max_upload_bytes: 50 * 1024 * 1024,
     ocr_beamsearch: false, ocr_semantic_chunking: false,
     redis_enabled: true, startup: { cors_origins: [] },
     embedding_catalog: [

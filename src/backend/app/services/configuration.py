@@ -16,7 +16,7 @@ GROUP_FIELDS = {
     "r2": {"object_storage_provider", "object_storage_endpoint_url", "object_storage_region", "object_storage_bucket",
            "object_storage_prefix", "object_storage_access_key_id", "object_storage_secret_access_key"},
     "redis": {"redis_enabled", "redis_url", "embedding_cache_ttl", "session_cache_ttl"},
-    "ocr": {"ocr_model", "ocr_device", "ocr_dpi", "ocr_beamsearch", "ocr_semantic_chunking", "ocr_semantic_model", "max_upload_bytes"},
+    "ocr": {"ocr_backend", "ocr_modal_app_name", "ocr_model", "ocr_device", "ocr_dpi", "ocr_beamsearch", "ocr_semantic_chunking", "ocr_semantic_model", "max_upload_bytes"},
 }
 for provider in CLOUD_API_PROVIDERS:
     GROUP_FIELDS["llm"].update({model_field(provider), secret_field(provider), base_url_field(provider)})
@@ -225,6 +225,8 @@ def _check(service, config, backends=None):
 
 
 def check_ocr(config):
+    if config.OCR_BACKEND == "modal":
+        return check_modal_ocr(config)
     from pathlib import Path
     import yaml
     from labor_rag.config import VIETOCR_DIR
@@ -244,7 +246,25 @@ def check_ocr(config):
         merged.update(yaml.safe_load(path.read_text(encoding="utf-8")))
     if not (VIETOCR_DIR / Path(merged["weights"]).name).is_file():
         raise FileNotFoundError("OCR weights")
+    check_semantic_model(config)
+    return {"model": config.OCR_MODEL, "device": device, "dpi": config.OCR_DPI}
+
+
+def check_modal_ocr(config):
+    """The Modal app exists and this backend may call it; no page is sent and no GPU starts."""
+    from modal.exception import AuthError, NotFoundError
+    from labor_rag.ocr.remote import check_deployment
+    try:
+        check_deployment(config)
+    except AuthError:
+        raise DiagnosticFailure("authentication", "Backend chưa đăng nhập Modal; chạy 'modal setup' hoặc đặt MODAL_TOKEN_ID và MODAL_TOKEN_SECRET.") from None
+    except NotFoundError:
+        raise DiagnosticFailure("not_found", "Không tìm thấy ứng dụng OCR trên Modal; chạy 'modal deploy scripts/modal_ocr.py' hoặc kiểm tra tên ứng dụng.") from None
+    check_semantic_model(config)
+    return {"model": config.OCR_MODEL, "device": "modal", "dpi": config.OCR_DPI}
+
+
+def check_semantic_model(config):
     if config.OCR_SEMANTIC_CHUNKING:
         from sentence_transformers import SentenceTransformer
         SentenceTransformer(config.OCR_SEMANTIC_MODEL, token=config.HF_TOKEN or None, local_files_only=True)
-    return {"model": config.OCR_MODEL, "device": device, "dpi": config.OCR_DPI}

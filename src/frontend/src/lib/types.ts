@@ -361,6 +361,8 @@ export interface AdminConfigValues {
   object_storage_prefix: string;
   embedding_cache_ttl: number;
   session_cache_ttl: number;
+  ocr_backend: 'local' | 'modal';
+  ocr_modal_app_name: string;
   ocr_model: 'vgg_transformer' | 'vgg_seq2seq';
   ocr_device: '' | 'cpu' | 'cuda' | 'cuda:0';
   ocr_dpi: number;

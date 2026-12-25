@@ -16,7 +16,7 @@ page is therefore segmented first:
 5. page numbers and specks are dropped by layout (_margin_lines,
    _side_specks): VietOCR returns characters for any crop, so dust next to
    "40" comes out as "4U e" and no text filter can catch it
-6. pieces are recognised in one batch per page, on the original
+6. pieces are recognised in one batch per page (_recognise), on the original
    (non-binarised) crop with a white margin, and reassembled
    top-to-bottom, left-to-right
 
@@ -404,6 +404,71 @@ def _side_specks(pieces: list[list[tuple[int, int]]], width: int) -> list[list[t
     return [[(x0, x1) for x0, x1 in line if not speck(x0, x1)] for line in pieces]
 
 
+_MAX_DECODE_STEPS = 129  # as in vietocr.tool.translate.translate
+
+
+def _recognise(predictor, crops: list[Image.Image]) -> tuple[list[str], list[float]]:
+    """Texts and mean character probabilities of the crops of one page.
+
+    Predictor.predict_batch only batches crops of equal width. A page of 80
+    crops has about as many widths, so it runs the slow character-by-character
+    decoder dozens of times with a batch of one. Here only the image encoder
+    runs per width; the decoder runs once for the whole page, with the padding
+    of shorter crops masked out, which gives the same text.
+    """
+    if predictor.config["seq_modeling"] != "transformer":
+        with np.errstate(invalid="ignore"):  # a crop decoded to no characters: 0/0 = nan
+            return predictor.predict_batch(crops, return_prob=True)
+
+    import torch
+    from vietocr.tool.translate import process_input
+
+    dataset_cfg, model, device = predictor.config["dataset"], predictor.model, predictor.device
+    by_width: dict[int, list[tuple[int, torch.Tensor]]] = {}
+    for i, crop in enumerate(crops):
+        tensor = process_input(crop, dataset_cfg["image_height"], dataset_cfg["image_min_width"],
+                               dataset_cfg["image_max_width"])
+        by_width.setdefault(tensor.shape[-1], []).append((i, tensor))
+
+    model.eval()
+    transformer, vocab = model.transformer, predictor.vocab
+    tokens: list[list[int]] = [[] for _ in crops]
+    probs: list[list[float]] = [[] for _ in crops]
+    with torch.inference_mode():
+        encoded = [None] * len(crops)
+        for group in by_width.values():
+            memory = transformer.forward_encoder(model.cnn(torch.cat([t for _, t in group]).to(device)))
+            for column, (i, _) in enumerate(group):
+                encoded[i] = memory[:, column]
+        memory = torch.nn.utils.rnn.pad_sequence(encoded)  # (length, crop, features)
+        lengths = torch.tensor([len(m) for m in encoded], device=device)
+        padding = torch.arange(len(memory), device=device)[None, :] >= lengths[:, None]
+
+        alive = list(range(len(crops)))
+        target = torch.full((1, len(crops)), vocab.go, dtype=torch.long, device=device)
+        for _ in range(_MAX_DECODE_STEPS):
+            embedded = transformer.pos_enc(transformer.embed_tgt(target) * math.sqrt(transformer.d_model))
+            output = transformer.transformer.decoder(
+                embedded, memory, tgt_mask=transformer.gen_nopeek_mask(len(target)).to(device),
+                memory_key_padding_mask=padding,
+            )
+            best_prob, best = torch.softmax(transformer.fc(output[-1]), dim=-1).max(dim=-1)
+            for i, token, prob in zip(alive, best.tolist(), best_prob.tolist()):
+                tokens[i].append(token)
+                if token > vocab.mask_token:
+                    probs[i].append(prob)
+            target = torch.cat([target, best[None]])
+            unfinished = best != vocab.eos
+            if not unfinished.all():  # drop finished crops from the batch
+                keep = unfinished.nonzero().flatten()
+                if not len(keep):
+                    break
+                alive = [alive[k] for k in keep.tolist()]
+                target, memory, padding = target[:, keep], memory[:, keep], padding[keep]
+    return (vocab.batch_decode(tokens),
+            [sum(values) / len(values) if values else math.nan for values in probs])
+
+
 # VietOCR has no curly quotes in its vocabulary and reads them as "?":
 # “Điều 32. ...” comes out as ?Điều 32. ...? . A "?" opening a line before a
 # letter or closing one after punctuation is such a quote; a real question
@@ -448,9 +513,8 @@ def ocr_image(image: Image.Image) -> OCRPage:
     if not crops:
         return OCRPage(text="", line_count=0, confidence=0.0)
 
-    # A piece decoded to no characters gets probability 0/0 = nan; dropped below.
-    with np.errstate(invalid="ignore"):
-        texts, probs = predictor.predict_batch(crops, return_prob=True)
+    # A piece decoded to no characters gets probability nan; dropped below.
+    texts, probs = _recognise(predictor, crops)
 
     line_texts: list[list[str]] = [[] for _ in lines]
     kept_probs = []

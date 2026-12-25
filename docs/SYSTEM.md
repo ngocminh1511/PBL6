@@ -958,6 +958,21 @@ Image Docker của backend đã cài sẵn OCR bản CPU (`src/backend/Dockerfil
 Lần OCR đầu tiên tải config + weights (~150 MB) vào `data/models/vietocr/`; các lần sau chạy offline.
 Cấu hình qua `.env` (`OCR_DEVICE`, `OCR_MODEL`, `OCR_DPI`, …, xem `.env.example`).
 
+**OCR trên Modal (GPU).** Mặc định `OCR_BACKEND=local` chạy VietOCR trên máy backend. Để dùng GPU của Modal:
+
+```powershell
+modal setup                                                       # đăng nhập (một lần)
+modal deploy scripts/modal_ocr.py                                 # deploy; chạy lại khi sửa file này hoặc labor_rag/ocr
+modal run scripts/modal_ocr.py --pdf duong_dan_scan.pdf --pages 3 # (tùy chọn) đo thử vài trang
+```
+
+Sau đó đặt `OCR_BACKEND=modal` trong `.env` rồi khởi động lại backend, hoặc chọn **Nơi chạy OCR → Modal cloud** ở Cấu hình → OCR.
+Backend dùng tài khoản trong `MODAL_TOKEN_ID` / `MODAL_TOKEN_SECRET` của `.env`; để trống thì dùng profile Modal đang active trên máy.
+`modal deploy` không đọc `.env`, nên phải deploy bằng đúng tài khoản đó (`modal profile activate <tên>`).
+Chỉ các trang scan được gửi lên Modal (mỗi trang một PDF); trang có lớp text vẫn đọc trên máy. Modal chạy song song tối đa
+3 GPU T4 × 2 trang và trả kết quả theo đúng thứ tự trang. Lần đầu sau khi app nghỉ phải chờ khởi động container.
+Khi Modal lỗi, tác vụ báo lỗi chứ không tự chuyển về CPU. `OCR_DEVICE` chỉ áp dụng khi chạy local.
+
 Gọi từ app:
 
 ```python

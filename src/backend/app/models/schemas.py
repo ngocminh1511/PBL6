@@ -435,6 +435,8 @@ class AdminConfigUpdate(BaseModel):
     redis_url: Optional[str] = Field(default=None, repr=False)
     embedding_cache_ttl: Optional[int] = None
     session_cache_ttl: Optional[int] = None
+    ocr_backend: Optional[Literal["local", "modal"]] = None
+    ocr_modal_app_name: Optional[str] = None
     ocr_model: Optional[Literal["vgg_transformer", "vgg_seq2seq"]] = None
     ocr_device: Optional[Literal["", "cpu", "cuda", "cuda:0"]] = None
     ocr_dpi: Optional[int] = None
@@ -497,6 +499,8 @@ class AdminConfigResponse(BaseModel):
     object_storage_prefix: str
     embedding_cache_ttl: int
     session_cache_ttl: int
+    ocr_backend: str
+    ocr_modal_app_name: str
     ocr_model: str
     ocr_device: str
     ocr_dpi: int

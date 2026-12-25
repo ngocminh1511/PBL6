@@ -148,6 +148,8 @@ export function SettingsPanel({ variant = 'page', initialSection = 'llm', onSect
   function fieldControl(field: ConfigFieldSpec) {
     if (!config) return null;
     if (field.key === 'modal_app_name' && value('embedding_backend') !== 'modal' && value('query_embedding_backend') !== 'modal') return null;
+    if (field.key === 'ocr_modal_app_name' && value('ocr_backend') !== 'modal') return null;
+    if (field.key === 'ocr_device' && value('ocr_backend') === 'modal') return null;
     if (field.key === 'ocr_semantic_model' && !value('ocr_semantic_chunking')) return null;
     const raw = value(field.key), id = 'config-' + field.key;
     const pending = own(draft, field.key) || resets.includes(field.key);

@@ -47,7 +47,8 @@ class EmbeddingProvider:
             return result[0] if single else result
         if self.backend == "modal":
             import modal
-            embedder = modal.Cls.from_name(self.settings.MODAL_APP_NAME, "Embedder")(
+            from labor_rag.modal_client import modal_client
+            embedder = modal.Cls.from_name(self.settings.MODAL_APP_NAME, "Embedder", client=modal_client(self.settings))(
                 model_name=self.model_name,
             )
             response = embedder.embed.remote(values, 32768, batch_size)
