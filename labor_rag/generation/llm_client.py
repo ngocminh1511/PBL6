@@ -32,12 +32,35 @@ def _status(exc):
     return getattr(exc, "status_code", None) or getattr(exc, "code", None)
 
 
+def thinks_by_default(provider, model):
+    """Models that reason when no reasoning parameter is sent."""
+    model = (model or "").lower()
+    return (provider == "anthropic" or "gpt-oss" in model
+            or (provider == "gemini" and "gemini-2.5" not in model))
+
+
+def reasoning_allowance(provider, model, level):
+    """Output headroom added to the answer budget for reasoning tokens."""
+    if level == "default" and thinks_by_default(provider, model):
+        return REASONING_ALLOWANCE["medium"]
+    return REASONING_ALLOWANCE[level]
+
+
 def reasoning_request(provider, model, level):
     """Provider parameters for a reasoning level; empty when the model default applies."""
     model = (model or "").lower()
     if provider == "anthropic":
-        # Extended thinking is opt-in and needs its own budget contract; not enabled here.
-        return {}
+        if level == "default":
+            return {}
+        if level != "off":
+            return {"output_config": {"effort": level}}
+        if any(name in model for name in ("opus-5-5", "fable", "mythos")):
+            # Thinking cannot be disabled on these models; the lowest effort is the closest level.
+            return {"output_config": {"effort": "low"}}
+        if "sonnet-5-5" in model:
+            # Sonnet 5.5 rejects {"type": "disabled"}; between_tools is its thinking-off mode.
+            return {"thinking": {"type": "between_tools"}}
+        return {"thinking": {"type": "disabled"}}
     if provider == "gemini":
         if level == "default":
             # Preserve the earlier behaviour for 2.5 Flash, whose thinking can be disabled.
@@ -97,10 +120,12 @@ class LLMClient:
             self._client = OpenAI(**options)
         return self._client
 
-    def complete_with_usage(self, system, user, max_tokens=1024, reasoning=None):
-        """`max_tokens` is the answer budget; `reasoning` overrides the configured level."""
+    def complete_with_usage(self, system, user, max_tokens=None, reasoning=None):
+        """`max_tokens` is the answer budget (default LLM_MAX_OUTPUT_TOKENS); `reasoning` overrides the configured level."""
         from labor_rag.generation.usage import record_call
         level = reasoning or self.settings.LLM_REASONING
+        if max_tokens is None:
+            max_tokens = self.settings.LLM_MAX_OUTPUT_TOKENS
         with record_call(self.settings.LLM_PROVIDER, self.model) as call:
             result = self._complete(system, user, max_tokens, level, call)
         usage = {
@@ -110,7 +135,7 @@ class LLMClient:
         }
         return result, usage
 
-    def complete(self, system, user, max_tokens=1024, reasoning=None):
+    def complete(self, system, user, max_tokens=None, reasoning=None):
         """`max_tokens` is the answer budget; `reasoning` overrides the configured level."""
         result, _ = self.complete_with_usage(system, user, max_tokens=max_tokens, reasoning=reasoning)
         return result
@@ -120,7 +145,7 @@ class LLMClient:
             raise ValueError("Chưa chọn model LLM.")
         client = self.client()
         provider = self.settings.LLM_PROVIDER
-        limit = max_tokens + REASONING_ALLOWANCE[level]
+        limit = max_tokens + reasoning_allowance(provider, self.model, level)
         options = {} if self._reasoning_unsupported else reasoning_request(provider, self.model, level)
         try:
             result, truncated = self._request(client, provider, system, user, limit, options, call)
@@ -150,7 +175,7 @@ class LLMClient:
             return response.text, reason.endswith("MAX_TOKENS")
         if provider == "anthropic":
             response = client.messages.create(model=self.model, max_tokens=limit,
-                system=system, messages=[{"role": "user", "content": user}])
+                system=system, messages=[{"role": "user", "content": user}], **options)
             call.update(response_usage(response, provider))
             return ("".join(block.text for block in response.content if block.type == "text"),
                     getattr(response, "stop_reason", None) == "max_tokens")
@@ -203,7 +228,7 @@ def record_usage():
         _usage_log.reset(token)
 
 
-def _complete(config, system: str, user: str, max_tokens: int, reasoning: str | None = None) -> tuple[str, dict]:
+def _complete(config, system: str, user: str, max_tokens: int | None, reasoning: str | None = None) -> tuple[str, dict]:
     """The provider call; returns (text, {"model", "prompt", "completion"})."""
     client = _request_client.get()
     if client is not None and client.settings is config:
@@ -215,8 +240,9 @@ def _complete(config, system: str, user: str, max_tokens: int, reasoning: str | 
         client.close()
 
 
-def complete(system: str, user: str, max_tokens: int = 1024, reasoning: str | None = None) -> str:
-    """Short classification-style calls pass reasoning="off" so thinking cannot use their budget."""
+def complete(system: str, user: str, max_tokens: int | None = None, reasoning: str | None = None) -> str:
+    """Without `max_tokens` the call uses the profile's answer budget (LLM_MAX_OUTPUT_TOKENS).
+    Short classification-style calls pass reasoning="off" so thinking cannot use their budget."""
     config = _request_settings.get() or Settings()
     log = _usage_log.get()
     started = perf_counter()

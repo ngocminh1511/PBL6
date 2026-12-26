@@ -7,15 +7,16 @@ from urllib.parse import urlsplit, urlunsplit
 from labor_rag.llm_providers import CLOUD_API_PROVIDERS, base_url_field, model_field, secret_field
 
 GROUP_FIELDS = {
-    "llm": {"llm_provider", "llm_reasoning", "gemini_model", "gemini_api_key", "openai_model", "openai_api_key",
+    "llm": {"llm_provider", "llm_reasoning", "llm_max_output_tokens", "gemini_model", "gemini_api_key", "openai_model", "openai_api_key",
             "anthropic_model", "anthropic_api_key", "local_llm_base_url", "local_llm_model", "local_llm_api_key"},
+    "retrieval": {"retrieval_top_k", "adaptive_score_ratio", "adaptive_min_score", "coupled_graph_decay", "rerank_top_n"},
     "embedding": {"embedding_model", "embedding_backend", "query_embedding_backend", "modal_app_name", "hf_token"},
     "qdrant": {"qdrant_url", "qdrant_api_key", "qdrant_collection", "qdrant_timeout", "collection_models"},
     "neo4j": {"neo4j_uri", "neo4j_user", "neo4j_password", "neo4j_database"},
     "r2": {"object_storage_provider", "object_storage_endpoint_url", "object_storage_region", "object_storage_bucket",
            "object_storage_prefix", "object_storage_access_key_id", "object_storage_secret_access_key"},
     "redis": {"redis_enabled", "redis_url", "embedding_cache_ttl", "session_cache_ttl"},
-    "ocr": {"ocr_model", "ocr_device", "ocr_dpi", "ocr_beamsearch", "ocr_semantic_chunking", "ocr_semantic_model", "max_upload_bytes"},
+    "ocr": {"ocr_backend", "ocr_modal_app_name", "ocr_model", "ocr_device", "ocr_dpi", "ocr_beamsearch", "ocr_semantic_chunking", "ocr_semantic_model", "max_upload_bytes"},
 }
 for provider in CLOUD_API_PROVIDERS:
     GROUP_FIELDS["llm"].update({model_field(provider), secret_field(provider), base_url_field(provider)})
@@ -145,6 +146,7 @@ def check_service(service, config, backends=None):
         llm_required.append(endpoint_field.upper())
     required = {
         "llm": llm_required,
+        "retrieval": [],
         "embedding": ["EMBEDDING_MODEL"], "qdrant": ["QDRANT_URL", "QDRANT_COLLECTION"],
         "neo4j": ["NEO4J_URI", "NEO4J_USER", "NEO4J_DATABASE"],
         "r2": ["OBJECT_STORAGE_ENDPOINT_URL", "OBJECT_STORAGE_BUCKET", "OBJECT_STORAGE_ACCESS_KEY_ID", "OBJECT_STORAGE_SECRET_ACCESS_KEY"],
@@ -174,17 +176,11 @@ def _check(service, config, backends=None):
             client.complete("Connection test. Reply with OK only.", "OK", max_tokens=64, reasoning="off")
         return {"provider": config.LLM_PROVIDER, "model": client.model}
     if service == "embedding":
-        from labor_rag.services.embedding import EmbeddingProvider
-        vectors = {}
-        for backend in dict.fromkeys(backends or [config.EMBEDDING_BACKEND, config.query_backend]):
-            with closing(EmbeddingProvider(config, backend=backend)) as provider:
-                vector = provider.encode("Kiểm tra kết nối embedding")
-                if len(vector) == 0:
-                    raise ValueError("Empty embedding")
-                vectors[backend] = len(vector)
-        if len(set(vectors.values())) != 1:
-            raise DiagnosticFailure("dimensions", "Hai nguồn embedding trả về số chiều khác nhau; kiểm tra model trên local và Modal.")
-        return {"dimensions": next(iter(vectors.values())), "backends": vectors}
+        from labor_rag.services.embedding import EmbeddingDimensionError, probe_embedding
+        try:
+            return probe_embedding(config, backends=backends)
+        except EmbeddingDimensionError as exc:
+            raise DiagnosticFailure("dimensions", str(exc)) from None
     if service == "qdrant":
         from qdrant_client import QdrantClient
         with closing(QdrantClient(url=config.QDRANT_URL, api_key=config.QDRANT_API_KEY or None, timeout=10)) as client:
@@ -217,10 +213,20 @@ def _check(service, config, backends=None):
             if not client.ping():
                 raise ValueError("Redis ping failed")
         return {}
+    if service == "retrieval":
+        return {
+            "retrieval_top_k": config.RETRIEVAL_TOP_K,
+            "adaptive_score_ratio": config.ADAPTIVE_SCORE_RATIO,
+            "adaptive_min_score": config.ADAPTIVE_MIN_SCORE,
+            "coupled_graph_decay": config.COUPLED_GRAPH_DECAY,
+            "rerank_top_n": config.RERANK_TOP_N,
+        }
     return check_ocr(config)
 
 
 def check_ocr(config):
+    if config.OCR_BACKEND == "modal":
+        return check_modal_ocr(config)
     from pathlib import Path
     import yaml
     from labor_rag.config import VIETOCR_DIR
@@ -240,7 +246,25 @@ def check_ocr(config):
         merged.update(yaml.safe_load(path.read_text(encoding="utf-8")))
     if not (VIETOCR_DIR / Path(merged["weights"]).name).is_file():
         raise FileNotFoundError("OCR weights")
+    check_semantic_model(config)
+    return {"model": config.OCR_MODEL, "device": device, "dpi": config.OCR_DPI}
+
+
+def check_modal_ocr(config):
+    """The Modal app exists and this backend may call it; no page is sent and no GPU starts."""
+    from modal.exception import AuthError, NotFoundError
+    from labor_rag.ocr.remote import check_deployment
+    try:
+        check_deployment(config)
+    except AuthError:
+        raise DiagnosticFailure("authentication", "Backend chưa đăng nhập Modal; chạy 'modal setup' hoặc đặt MODAL_TOKEN_ID và MODAL_TOKEN_SECRET.") from None
+    except NotFoundError:
+        raise DiagnosticFailure("not_found", "Không tìm thấy ứng dụng OCR trên Modal; chạy 'modal deploy scripts/modal_ocr.py' hoặc kiểm tra tên ứng dụng.") from None
+    check_semantic_model(config)
+    return {"model": config.OCR_MODEL, "device": "modal", "dpi": config.OCR_DPI}
+
+
+def check_semantic_model(config):
     if config.OCR_SEMANTIC_CHUNKING:
         from sentence_transformers import SentenceTransformer
         SentenceTransformer(config.OCR_SEMANTIC_MODEL, token=config.HF_TOKEN or None, local_files_only=True)
-    return {"model": config.OCR_MODEL, "device": device, "dpi": config.OCR_DPI}

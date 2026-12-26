@@ -751,7 +751,22 @@ API không trả lại secret đã lưu; Redis URL được xem là secret vì c
 LLM local dùng `LLM_PROVIDER=local`, `LOCAL_LLM_BASE_URL` (ví dụ `http://127.0.0.1:11434/v1`), `LOCAL_LLM_MODEL`
 và API key tùy chọn. Server/model phải được chuẩn bị sẵn. Nút **Tải danh sách model** dùng thông tin đang nhập,
 vẫn cho nhập tên thủ công; danh sách không xác nhận quyền dùng miễn phí. Kiểm tra LLM sinh một phản hồi ngắn và dùng hạn mức API.
-Mỗi cấu hình LLM có **Mức suy luận** (`LLM_REASONING`: default/off/low/medium/high), được chuyển thành `thinking_level`/`thinking_budget` (Gemini) hoặc `reasoning_effort` (Groq, OpenAI-compatible). Với Anthropic, extended thinking chưa được bật nên giao diện ẩn mục này. Token suy luận tính vào giới hạn đầu ra nên backend cộng thêm khoảng dự phòng theo mức; phân loại ý định, đặt tên phiên, viết lại truy vấn, rerank và kiểm tra kết nối luôn dùng mức thấp nhất. Model từ chối tham số sẽ được gọi lại một lần không kèm tham số.
+Mỗi cấu hình LLM có **Mức suy luận** (`LLM_REASONING`: default/off/low/medium/high) và **Token đầu ra cho câu trả lời** (`LLM_MAX_OUTPUT_TOKENS`, mặc định 4000, từ 256 đến 32000). Trên giao diện, cả hai là thanh trượt; ô "Mặc định của model" đặt mức `default`. Mức suy luận được chuyển thành `thinking_level`/`thinking_budget` (Gemini), `reasoning_effort` (Groq, OpenAI-compatible) hoặc `output_config.effort` (Anthropic). Với Anthropic, mức "Tắt" gửi `thinking: {type: "disabled"}`; riêng Sonnet 5.5 gửi `between_tools`, còn Opus 5.5/Fable/Mythos không tắt được nên dùng effort `low`. Token suy luận tính vào giới hạn đầu ra, nên backend gửi `max_tokens` = token câu trả lời + dự phòng theo mức (off 256, low 1024, medium 2048, high 4096). Ở mức `default`, model tự suy luận theo mặc định (Anthropic, Gemini 3.x, GPT-OSS) được cộng mức medium; model khác không cộng. Token đầu ra chỉ áp dụng cho bước sinh câu trả lời. Các bước phân loại ý định, đặt tên phiên, viết lại truy vấn, rerank và kiểm tra kết nối giữ ngân sách nhỏ riêng và luôn dùng mức suy luận thấp nhất. Model từ chối tham số suy luận sẽ được gọi lại một lần không kèm tham số.
+
+Thông số các model đang dùng (đo ngày 20/12/2026; giới hạn lấy từ API của nhà cung cấp: Anthropic `models.retrieve`, Gemini
+`models.get`, Groq `GET /models`). Cột đo thật là token đầu ra khi trả lời cùng một câu hỏi về trợ cấp thôi việc với 5 điều luật làm
+bằng chứng, token câu trả lời đặt 4000; không lần nào bị cắt.
+
+| Cấu hình | Model | Ngữ cảnh / đầu vào tối đa | Đầu ra tối đa | Đầu vào thực tế | Đầu ra đo thật (mức suy luận) | Mức đề xuất |
+|---|---|---|---|---|---|---|
+| Claude | `claude-haiku-5-5` | 1.000.000 | 128.000 | ~7.400 | 1.949 (Tắt), 2.676 (Thấp, suy luận 1.326), 3.856 (Trung bình, suy luận 1.896) | Tắt hoặc Thấp, 4000 |
+| Groq - GPT 20B | `openai/gpt-oss-20b` | 131.072 (chung vào + ra) | 65.536 | ~3.900 | 670 (Thấp) | Thấp, 4000 |
+| Groq - qwen 3 - 27B | `qwen/qwen3.8-27b` | 131.072 (chung vào + ra) | 16.384 | ~3.750 | 1.787 (Tắt) | Tắt, 4000 |
+| Gemini | `gemini-3.6-flash` | 1.048.576 | 65.536 | — | chưa đo được: API trả 504 sau 60 giây, kể cả với câu hỏi ngắn | Thấp, 4000 |
+
+Claude đếm tiếng Việt tốn khoảng gấp đôi token so với các model khác (đầu vào ~7.400 so với ~3.800 cho cùng nội dung).
+Với `qwen3.8-27b`, tổng token câu trả lời và dự phòng suy luận không được vượt 16.384, nên giữ token câu trả lời dưới khoảng 12.000.
+Groq gói miễn phí giới hạn token mỗi phút; gặp lỗi 429 thì giảm token câu trả lời.
 Các địa chỉ local được truy cập từ **máy chạy backend**. R2 kiểm tra bucket chỉ đọc; đổi bucket không di chuyển file cũ.
 Kiểm tra OCR cần dependency và file model đã có; đổi OCR chỉ áp dụng cho tài liệu xử lý tiếp theo.
 
@@ -942,6 +957,21 @@ pip install torchvision==0.29.1 --index-url https://download.pytorch.org/whl/cu1
 Image Docker của backend đã cài sẵn OCR bản CPU (`src/backend/Dockerfile`).
 Lần OCR đầu tiên tải config + weights (~150 MB) vào `data/models/vietocr/`; các lần sau chạy offline.
 Cấu hình qua `.env` (`OCR_DEVICE`, `OCR_MODEL`, `OCR_DPI`, …, xem `.env.example`).
+
+**OCR trên Modal (GPU).** Mặc định `OCR_BACKEND=local` chạy VietOCR trên máy backend. Để dùng GPU của Modal:
+
+```powershell
+modal setup                                                       # đăng nhập (một lần)
+modal deploy scripts/modal_ocr.py                                 # deploy; chạy lại khi sửa file này hoặc labor_rag/ocr
+modal run scripts/modal_ocr.py --pdf duong_dan_scan.pdf --pages 3 # (tùy chọn) đo thử vài trang
+```
+
+Sau đó đặt `OCR_BACKEND=modal` trong `.env` rồi khởi động lại backend, hoặc chọn **Nơi chạy OCR → Modal cloud** ở Cấu hình → OCR.
+Backend dùng tài khoản trong `MODAL_TOKEN_ID` / `MODAL_TOKEN_SECRET` của `.env`; để trống thì dùng profile Modal đang active trên máy.
+`modal deploy` không đọc `.env`, nên phải deploy bằng đúng tài khoản đó (`modal profile activate <tên>`).
+Chỉ các trang scan được gửi lên Modal (mỗi trang một PDF); trang có lớp text vẫn đọc trên máy. Modal chạy song song tối đa
+3 GPU T4 × 2 trang và trả kết quả theo đúng thứ tự trang. Lần đầu sau khi app nghỉ phải chờ khởi động container.
+Khi Modal lỗi, tác vụ báo lỗi chứ không tự chuyển về CPU. `OCR_DEVICE` chỉ áp dụng khi chạy local.
 
 Gọi từ app:
 

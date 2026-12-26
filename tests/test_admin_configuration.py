@@ -412,3 +412,102 @@ def test_health_monitor_serves_last_probe_and_drops_it_after_a_configuration_cha
         assert monitor.snapshot()["version"] == 2 and calls.count(True) == 2
     finally:
         monitor.close()
+
+
+def test_system_stats_exposes_embedding_and_r2_probe_statuses(setup, monkeypatch):
+    from src.backend.app.services import health
+    import neo4j
+    import qdrant_client
+
+    class OkSession:
+        def __enter__(self): return self
+        def __exit__(self, *args): return False
+        def run(self, *args, **kwargs):
+            return SimpleNamespace(single=lambda: {"nodes": 1, "edges": 2})
+
+    class OkDriver:
+        def __enter__(self): return self
+        def __exit__(self, *args): return False
+        def verify_connectivity(self): return None
+        def session(self, **kwargs): return OkSession()
+
+    class OkQdrant:
+        def __init__(self, **kwargs): pass
+        def get_collection(self, name):
+            return SimpleNamespace(points_count=5, config=SimpleNamespace(params=SimpleNamespace(vectors=SimpleNamespace(size=3))))
+        def close(self): pass
+
+    monkeypatch.setattr(neo4j.GraphDatabase, "driver", staticmethod(lambda *a, **k: OkDriver()))
+    monkeypatch.setattr(qdrant_client, "QdrantClient", OkQdrant)
+    from labor_rag.services.embedding import EmbeddingProvider
+    monkeypatch.setattr(EmbeddingProvider, "encode", lambda self, text, **kw: [0.1, 0.2, 0.3])
+    settings, _, directory = setup
+    fake_store = SimpleNamespace(check_bucket=lambda: {"bucket": "ok"}, close=lambda: None)
+    app = create_app(AppendixCatalog(directory / "catalog"), settings=settings, storage_factory=lambda: fake_store)
+    with TestClient(app) as client:
+        app.state.runtime.health.pending.result(timeout=5)
+        res = client.get("/api/admin/system-stats")
+        assert res.status_code == 200
+        body = res.json()
+        assert body["embedding_status"] == "connected"
+        assert body["r2_status"] == "connected"
+        assert body["vector_db_status"] == "connected"
+        assert body["graph_db_status"] == "connected"
+
+    monkeypatch.setattr(EmbeddingProvider, "encode", lambda self, text, **kw: (_ for _ in ()).throw(RuntimeError("offline")))
+    bad_store = SimpleNamespace(check_bucket=lambda: (_ for _ in ()).throw(RuntimeError("offline")), close=lambda: None)
+    app_down = create_app(AppendixCatalog(directory / "catalog"), settings=settings, storage_factory=lambda: bad_store)
+    with TestClient(app_down):
+        probed = health.health_status(app_down.state.runtime, probe=True)
+        assert probed["embedding"]["connection"] == "unavailable"
+        assert probed["storage"]["r2"]["connection"] == "unavailable"
+
+
+def test_retrieval_and_rerank_parameters_can_be_checked_saved_and_reloaded(setup):
+    settings, database, directory = setup
+    app = application((settings, database, directory))
+    with TestClient(app) as client:
+        initial = client.get("/api/admin/config").json()
+        assert (initial["retrieval_top_k"], initial["adaptive_score_ratio"],
+                initial["adaptive_min_score"], initial["coupled_graph_decay"],
+                initial["rerank_top_n"]) == (8, 0.55, 0.30, 0.92, 5)
+
+        checked = client.post("/api/admin/config/check", json={
+            "service": "retrieval",
+            "overrides": {
+                "retrieval_top_k": 10,
+                "adaptive_score_ratio": 0.6,
+                "adaptive_min_score": 0.25,
+                "coupled_graph_decay": 0.9,
+                "rerank_top_n": 3,
+            },
+        })
+        assert checked.status_code == 200
+        assert checked.json()["status"] == "passed"
+
+        bad = client.put("/api/admin/config", json={"adaptive_score_ratio": 1.5})
+        assert bad.status_code == 422
+
+        saved = client.put("/api/admin/config", json={
+            "config_version": initial["config_version"],
+            "retrieval_top_k": 10,
+            "adaptive_score_ratio": 0.6,
+            "adaptive_min_score": 0.25,
+            "coupled_graph_decay": 0.9,
+            "rerank_top_n": 3,
+        })
+        assert saved.status_code == 200
+        body = saved.json()
+        assert (body["retrieval_top_k"], body["adaptive_score_ratio"],
+                body["adaptive_min_score"], body["coupled_graph_decay"],
+                body["rerank_top_n"]) == (10, 0.6, 0.25, 0.9, 3)
+        assert body["sources"]["retrieval_top_k"] == "saved"
+        assert app.state.runtime.retriever().max_chunks == 10
+        assert app.state.runtime.retriever().coupled_graph_decay == 0.9
+        assert app.state.runtime.chat().settings.RERANK_TOP_N == 3
+
+    with TestClient(application((settings, database, directory))) as reloaded:
+        cfg = reloaded.get("/api/admin/config").json()
+        assert (cfg["retrieval_top_k"], cfg["adaptive_score_ratio"],
+                cfg["adaptive_min_score"], cfg["coupled_graph_decay"],
+                cfg["rerank_top_n"]) == (10, 0.6, 0.25, 0.9, 3)

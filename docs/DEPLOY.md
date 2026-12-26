@@ -57,9 +57,18 @@ curl -s -o /dev/null -w '%{http_code}\n' https://api.openai.com/v1/models -H 'Au
 đổi region của máy đã tạo; muốn chuyển phải tạo máy mới. Region còn hết loại máy nào thì xem ở **See all sizes**
 hoặc `az vm list-skus --location <region> --all -o table` trong Cloud Shell.
 
-RAM thực tế khi chạy khoảng 3–4 GB (backend có torch ~1–1,5 GB, VietOCR khi đang OCR thêm ~1–2 GB, frontend ~0,3 GB).
-Model `bge-m3` không chạy trên máy ảo vì embedding câu hỏi dùng Modal (`EMBEDDING_BACKEND=modal`). Máy 4 GB (`B2s`)
-vẫn chạy được nếu có swap; Azure cho đổi size sau bằng **Size → Resize**.
+Embedding chạy local trên máy ảo: đặt `EMBEDDING_BACKEND=local` và `QUERY_EMBEDDING_BACKEND=local` trong `.env`.
+Cấu hình lưu trong PostgreSQL cũng có thể chọn local, nhưng mặc định của code là `modal`, nên nếu thiếu hai dòng này mà cấu hình
+đã lưu bị mất thì tìm kiếm sẽ lỗi khi Modal app chưa được deploy. Model `bge-m3` (~4,3 GB) được tải một lần vào volume
+`ocr_models` (`/app/data/models/huggingface`). Sau mỗi lần backend khởi động lại, câu hỏi đầu tiên chậm thêm vài chục giây
+để nạp model vào RAM.
+
+OCR mặc định chạy bằng CPU của máy ảo. Để chuyển sang GPU trên Modal: deploy `scripts/modal_ocr.py` (SYSTEM.md, mục 18), rồi thêm vào
+`.env` trên máy chủ `OCR_BACKEND=modal`, `MODAL_TOKEN_ID` và `MODAL_TOKEN_SECRET` (tạo token ở trang Settings của Modal) và chạy lại
+`docker compose -f docker-compose.prod.yml up -d --build`.
+
+RAM thực tế khi chạy khoảng 5–7 GB: backend có torch ~1–1,5 GB, `bge-m3` ~2–3 GB, VietOCR khi đang OCR thêm ~1–2 GB,
+frontend ~0,3 GB. Vì vậy nên dùng máy 8 GB kèm swap; Azure cho đổi size sau bằng **Size → Resize**.
 
 Sau khi tạo máy, vào **Public IP address** của máy → **Configuration**:
 

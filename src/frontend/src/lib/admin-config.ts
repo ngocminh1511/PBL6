@@ -19,6 +19,8 @@ export interface ConfigFieldSpec {
   hint?: string;
   scale?: number;
   min?: number;
+  max?: number;
+  step?: number;
 }
 
 export interface ConfigGroup {
@@ -27,6 +29,7 @@ export interface ConfigGroup {
   icon: string;
   hint: string;
   fields: ConfigFieldSpec[];
+  defaults?: ConfigDraft;
 }
 
 const backends: [string, string][] = [['modal', 'Modal cloud'], ['local', 'Local · CPU/GPU']];
@@ -56,6 +59,27 @@ export const configGroups: ConfigGroup[] = [
       { key: 'local_llm_base_url', label: 'Endpoint local (gồm /v1)', provider: 'local', hint: 'Địa chỉ được truy cập từ máy chạy backend.' },
       { key: 'local_llm_model', label: 'Model local đã cài', provider: 'local' },
       { key: 'local_llm_api_key', label: 'API key local (nếu có)', kind: 'secret', provider: 'local', optionalAuth: true },
+    ] },
+  { id: 'retrieval', title: 'Truy hồi & Rerank', icon: 'tune',
+    hint: 'Điều chỉnh số đoạn luật tìm kiếm và mức lọc trước khi tổng hợp câu trả lời. Áp dụng ngay cho lượt hỏi đáp tiếp theo.',
+    defaults: {
+      retrieval_top_k: 8,
+      adaptive_score_ratio: 0.55,
+      adaptive_min_score: 0.3,
+      coupled_graph_decay: 0.92,
+      rerank_top_n: 5,
+    },
+    fields: [
+      { key: 'retrieval_top_k', label: 'Số chunk tối đa khi truy hồi (max_chunks)', kind: 'number', min: 1, max: 20, step: 1,
+        hint: 'Số đoạn luật tối đa lấy ở bước tìm kiếm đầu (mặc định 8, từ 1–20).' },
+      { key: 'adaptive_score_ratio', label: 'Tỷ lệ cắt ngưỡng so với Top-1 (min_ratio)', kind: 'number', min: 0, max: 1, step: 0.01,
+        hint: 'Loại đoạn có điểm thấp hơn tỷ lệ này so với kết quả cao nhất (mặc định 0.55).' },
+      { key: 'adaptive_min_score', label: 'Ngưỡng điểm Cosine tối thiểu (min_score)', kind: 'number', min: 0, max: 1, step: 0.01,
+        hint: 'Mức điểm tối thiểu để giữ lại một đoạn luật (mặc định 0.30).' },
+      { key: 'coupled_graph_decay', label: 'Hệ số suy giảm điểm đồ thị Neo4j (decay)', kind: 'number', min: 0, max: 1, step: 0.01,
+        hint: 'Hệ số giảm điểm cho các Điều liên quan được mở rộng từ Neo4j (mặc định 0.92).' },
+      { key: 'rerank_top_n', label: 'Số Điều tối đa sau Rerank (top_n)', kind: 'number', min: 1, max: 20, step: 1,
+        hint: 'Số Điều tối đa giữ lại sau bước chọn lọc để trả lời (mặc định 5, từ 1–20).' },
     ] },
   { id: 'embedding', title: 'Embedding và nguồn tính toán', icon: 'hub',
     hint: 'Model phải khớp với collection đã lập chỉ mục. Kiểm tra tạo vector thử; khi lưu sẽ đối chiếu collection liên quan.', fields: [
@@ -100,6 +124,8 @@ export const configGroups: ConfigGroup[] = [
     ] },
   { id: 'ocr', title: 'OCR và tài liệu tải lên', icon: 'document_scanner',
     hint: 'Áp dụng cho lần xử lý tài liệu tiếp theo. Kiểm tra dependency, thiết bị và file model hiện có; không tải model trong bước kiểm tra.', fields: [
+      { key: 'ocr_backend', label: 'Nơi chạy OCR', kind: 'select', options: backends },
+      { key: 'ocr_modal_app_name', label: 'Ứng dụng OCR trên Modal đã triển khai' },
       { key: 'ocr_model', label: 'Model VietOCR', kind: 'select', options: [
         ['vgg_transformer', 'VGG Transformer'], ['vgg_seq2seq', 'VGG Seq2Seq']] },
       { key: 'ocr_device', label: 'Thiết bị OCR', kind: 'select', options: [
@@ -113,6 +139,26 @@ export const configGroups: ConfigGroup[] = [
 ];
 
 export type ConfigDraft = Partial<Record<ConfigField, string | number | boolean | Record<string, string>>>;
+
+export function applyGroupDefaults(
+  group: ConfigGroup,
+  current: Partial<Record<ConfigField, unknown>>,
+  draft: ConfigDraft,
+  resets: ConfigField[],
+): { draft: ConfigDraft; resets: ConfigField[]; needsSave: boolean } {
+  const defaults = group.defaults || {};
+  const nextDraft: ConfigDraft = { ...draft };
+  const defaultKeys = Object.keys(defaults) as ConfigField[];
+  const nextResets = resets.filter(key => !defaultKeys.includes(key));
+  for (const key of defaultKeys) {
+    const defVal = defaults[key];
+    if (current[key] === defVal) delete nextDraft[key];
+    else nextDraft[key] = defVal;
+  }
+  const groupFieldKeys = group.fields.map(field => field.key);
+  const needsSave = [...Object.keys(nextDraft), ...nextResets].some(key => groupFieldKeys.includes(key as ConfigField));
+  return { draft: nextDraft, resets: nextResets, needsSave };
+}
 
 export function buildConfigUpdate(version: number, draft: ConfigDraft, resets: ConfigField[], service?: ConfigService): AdminConfigUpdate {
   const fields = service ? configGroups.find(group => group.id === service)!.fields.map(field => field.key) : undefined;

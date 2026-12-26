@@ -231,7 +231,7 @@ async function mountAdmin(overrides = {}) {
     collection_models: {}, embedding_model: 'test-model', embedding_backend: 'modal', query_embedding_backend: 'modal',
     modal_app_name: 'test-app', qdrant_url: 'https://vectors.example', qdrant_collection: 'legal', qdrant_timeout: 10,
     neo4j_uri: 'neo4j+s://graph.example', neo4j_user: 'user', neo4j_database: 'database',
-    ocr_model: 'vgg_transformer', ocr_device: '', ocr_dpi: 300, max_upload_bytes: 50 * 1024 * 1024,
+    ocr_backend: 'local', ocr_modal_app_name: 'test-ocr', ocr_model: 'vgg_transformer', ocr_device: '', ocr_dpi: 300, max_upload_bytes: 50 * 1024 * 1024,
     ocr_beamsearch: false, ocr_semantic_chunking: false,
     redis_enabled: true, startup: { cors_origins: [] },
     embedding_catalog: [
@@ -352,4 +352,29 @@ test('choosing a benchmarked embedding model switches to the collection indexed 
   await fill(document.getElementById('config-embedding_model'), 'test-model');
   await click(navButton('Qdrant'));
   assert.equal(document.getElementById('config-qdrant_collection').value, 'legal', 'the collection follows the model back');
+});
+
+test('entering admin automatically refreshes stats and shows ticks for live embedding and R2', async () => {
+  const refreshCalls = [];
+  await mountAdmin({
+    getSystemStats: async refresh => {
+      refreshCalls.push(refresh);
+      return {
+        checked_at: new Date().toISOString(),
+        vector_db_status: 'connected',
+        graph_db_status: 'connected',
+        redis_status: 'connected',
+        embedding_status: 'connected',
+        r2_status: 'connected',
+        refreshing: false,
+      };
+    },
+  });
+  assert.equal(refreshCalls[0], true);
+  assert.equal(verified('Embedding'), true);
+  assert.equal(verified('Lưu trữ file'), true);
+  await click(navButton('Lưu trữ file'));
+  assert.ok(document.body.textContent.includes('Đã kết nối qua kiểm tra tự động.'));
+  await fill(document.getElementById('config-object_storage_bucket'), 'other-bucket');
+  assert.equal(verified('Lưu trữ file'), false);
 });

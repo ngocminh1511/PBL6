@@ -2,15 +2,17 @@
 
 PDF pages with a text layer are read by PyMuPDF; scanned pages are rendered
 at OCR_DPI and read by VietOCR. Images (photos, scans, screenshots,
-multi-page TIFF) always go through OCR.
+multi-page TIFF) always go through OCR. OCR runs on this machine, or on Modal
+when OCR_BACKEND=modal (remote.py).
 """
 from __future__ import annotations
 
 import io
 import logging
+from contextlib import closing
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable
+from typing import Callable, Iterator
 
 import pymupdf
 from PIL import Image, ImageOps, ImageSequence
@@ -18,7 +20,7 @@ from PIL import Image, ImageOps, ImageSequence
 from labor_rag.ocr import settings
 from labor_rag.ocr.classifier import PageType, classify_document
 from labor_rag.ocr.cleaner import clean_and_merge
-from labor_rag.ocr.engine import ocr_image
+from labor_rag.ocr.engine import OCRPage, ocr_image
 from labor_rag.ocr.pdf_text import extract_page_text
 from labor_rag.ocr.quality import quality_report
 
@@ -97,6 +99,43 @@ def render_page(page: pymupdf.Page, dpi: int | None = None) -> Image.Image:
     return Image.frombytes("RGB", (pixmap.width, pixmap.height), pixmap.samples)
 
 
+def single_page_pdf(doc: pymupdf.Document, page_number: int) -> bytes:
+    """One page as its own PDF: far smaller to send than the rendered image."""
+    with pymupdf.open() as single:
+        single.insert_pdf(doc, from_page=page_number, to_page=page_number, links=False)
+        # A signature field references the whole source document; drawing it into
+        # the page keeps its look and lets garbage collection drop the rest.
+        single.bake()
+        return single.tobytes(garbage=3)
+
+
+def _ocr_pdf_pages(doc: pymupdf.Document, page_numbers: list[int]) -> Iterator[OCRPage]:
+    if settings.OCR_BACKEND == "modal":
+        from labor_rag.ocr.remote import ocr_pages
+
+        # Split up front: Modal reads its inputs from another thread, and
+        # PyMuPDF documents must stay on one.
+        yield from ocr_pages([single_page_pdf(doc, n) for n in page_numbers])
+        return
+    for n in page_numbers:
+        yield ocr_image(render_page(doc[n]))
+
+
+def _ocr_images(images: list[Image.Image]) -> Iterator[OCRPage]:
+    if settings.OCR_BACKEND == "modal":
+        from labor_rag.ocr.remote import ocr_pages
+
+        payloads = []
+        for image in images:
+            buffer = io.BytesIO()
+            _prepare_image(image).save(buffer, "PNG")
+            payloads.append(buffer.getvalue())
+        yield from ocr_pages(payloads)
+        return
+    for image in images:
+        yield ocr_image(_prepare_image(image))
+
+
 def _prepare_image(image: Image.Image) -> Image.Image:
     image = ImageOps.exif_transpose(image).convert("RGB")  # phone photos carry rotation in EXIF
     if image.width < _MIN_IMAGE_WIDTH:
@@ -126,24 +165,29 @@ def _extract_pdf(
     result = ExtractionResult(source_name=name, pages=[])
 
     done = 0
-    for c in classes:
-        page = doc[c.page_number]
-        if c.page_type is PageType.TEXT:
-            if n_scanned == 0 and (c.page_number == 0 or (c.page_number + 1) % 5 == 0 or c.page_number + 1 == total_pages):
-                _report(progress, f"Đọc trang {c.page_number + 1}/{total_pages}", 100 * (c.page_number + 1) / max(total_pages, 1))
-            page_text = PageText(c.page_number, extract_page_text(page), "text")
-        elif c.page_type is PageType.EMPTY:
-            page_text = PageText(c.page_number, "", "empty")
-        elif not use_ocr:
-            page_text = PageText(c.page_number, "", "skipped")
-        else:
-            _report(progress, f"OCR trang {c.page_number + 1}/{total_pages}", 100 * done / n_scanned)
-            ocr = ocr_image(render_page(page))
-            page_text = PageText(c.page_number, ocr.text, "ocr", ocr.confidence)
-            done += 1
-        result.pages.append(page_text)
-        if page_callback:
-            page_callback(page_text, total_pages)
+    where = " (Modal GPU)" if settings.OCR_BACKEND == "modal" else ""
+    scanned = [c.page_number for c in classes if c.page_type is PageType.SCANNED]
+    # closing(): a progress callback that raises to cancel also ends the remote job.
+    with closing(_ocr_pdf_pages(doc, scanned)) as ocr_results:
+        for c in classes:
+            page = doc[c.page_number]
+            if c.page_type is PageType.TEXT:
+                if n_scanned == 0 and (c.page_number == 0 or (c.page_number + 1) % 5 == 0 or c.page_number + 1 == total_pages):
+                    _report(progress, f"Đọc trang {c.page_number + 1}/{total_pages}", 100 * (c.page_number + 1) / max(total_pages, 1))
+                page_text = PageText(c.page_number, extract_page_text(page), "text")
+            elif c.page_type is PageType.EMPTY:
+                page_text = PageText(c.page_number, "", "empty")
+            elif not use_ocr:
+                page_text = PageText(c.page_number, "", "skipped")
+            else:
+                _report(progress, f"OCR trang {c.page_number + 1}/{total_pages}{where}", 100 * done / n_scanned)
+                ocr = next(ocr_results)
+                page_text = PageText(c.page_number, ocr.text, "ocr", ocr.confidence)
+                done += 1
+            result.pages.append(page_text)
+            if page_callback:
+                page_callback(page_text, total_pages)
+        next(ocr_results, None)  # let the remote job finish normally instead of closing it early
 
     if n_scanned and not use_ocr:
         result.warnings.append(f"Skipped {n_scanned} scanned page(s): OCR is off")
@@ -160,13 +204,15 @@ def _extract_image(
 ) -> ExtractionResult:
     frames = [frame.copy() for frame in ImageSequence.Iterator(image)]  # multi-page TIFF
     result = ExtractionResult(source_name=name, pages=[])
-    for i, frame in enumerate(frames):
-        _report(progress, f"OCR ảnh {i + 1}/{len(frames)}", 100 * i / len(frames))
-        ocr = ocr_image(_prepare_image(frame))
-        page_text = PageText(i, ocr.text, "ocr", ocr.confidence)
-        result.pages.append(page_text)
-        if page_callback:
-            page_callback(page_text, len(frames))
+    with closing(_ocr_images(frames)) as ocr_results:
+        for i in range(len(frames)):
+            _report(progress, f"OCR ảnh {i + 1}/{len(frames)}", 100 * i / len(frames))
+            ocr = next(ocr_results)
+            page_text = PageText(i, ocr.text, "ocr", ocr.confidence)
+            result.pages.append(page_text)
+            if page_callback:
+                page_callback(page_text, len(frames))
+        next(ocr_results, None)  # let the remote job finish normally instead of closing it early
     _report(progress, "OCR xong", 100)
     return result
 

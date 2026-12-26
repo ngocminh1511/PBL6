@@ -337,6 +337,7 @@ export interface AdminConfigValues {
   qdrant_collection: string;
   llm_provider: LLMProvider;
   llm_reasoning: LLMReasoning;
+  llm_max_output_tokens: number;
   gemini_model: string;
   openrouter_model: string;
   openrouter_base_url: string;
@@ -360,6 +361,8 @@ export interface AdminConfigValues {
   object_storage_prefix: string;
   embedding_cache_ttl: number;
   session_cache_ttl: number;
+  ocr_backend: 'local' | 'modal';
+  ocr_modal_app_name: string;
   ocr_model: 'vgg_transformer' | 'vgg_seq2seq';
   ocr_device: '' | 'cpu' | 'cuda' | 'cuda:0';
   ocr_dpi: number;
@@ -367,6 +370,11 @@ export interface AdminConfigValues {
   ocr_semantic_chunking: boolean;
   ocr_semantic_model: string;
   max_upload_bytes: number;
+  retrieval_top_k: number;
+  adaptive_score_ratio: number;
+  adaptive_min_score: number;
+  coupled_graph_decay: number;
+  rerank_top_n: number;
 }
 
 export interface AdminSecretValues {
@@ -386,7 +394,7 @@ export interface AdminSecretValues {
 }
 
 export type ConfigField = keyof (AdminConfigValues & AdminSecretValues);
-export type ConfigService = 'llm' | 'embedding' | 'qdrant' | 'neo4j' | 'r2' | 'redis' | 'ocr';
+export type ConfigService = 'llm' | 'retrieval' | 'embedding' | 'qdrant' | 'neo4j' | 'r2' | 'redis' | 'ocr';
 export type ConfigSource = 'saved' | 'environment' | 'default';
 export type AdminConfigUpdate = Partial<AdminConfigValues & AdminSecretValues> & {
   config_version?: number;
@@ -439,6 +447,8 @@ export interface LLMProfileInput {
   api_key_source: 'custom' | 'environment' | 'none';
   api_key?: string;
   reasoning: LLMReasoning;
+  /** Answer budget of the final generation step; reasoning headroom is added by the backend. */
+  max_output_tokens: number;
   profile_id?: string;
   copy_key_from?: string;
   config_version?: number;
@@ -504,6 +514,8 @@ export interface SystemStats {
   vector_db_status: string;
   graph_db_status: string;
   redis_status: string;
+  embedding_status?: string;
+  r2_status?: string;
   active_sessions_count: number | null;
   /** A service probe is running in the background; the statuses update when it ends. */
   refreshing?: boolean;

@@ -189,8 +189,8 @@ class ChatAskRequest(BaseModel):
     question: str = Field(min_length=1, max_length=4000)
     domain: Literal["all", "lao_dong"] = "all"
     retrieval_mode: Optional[RetrievalMode] = RetrievalMode.HYBRID
-    top_k: int = Field(default=8, ge=1, le=20)
-    rerank_top_n: int = Field(default=5, ge=1, le=20)
+    top_k: Optional[int] = Field(default=None, ge=1, le=20)
+    rerank_top_n: Optional[int] = Field(default=None, ge=1, le=20)
 
     @field_validator("question")
     @classmethod
@@ -400,6 +400,7 @@ class AdminConfigUpdate(BaseModel):
     qdrant_collection: Optional[str] = None
     llm_provider: Optional[LLMProvider] = None
     llm_reasoning: Optional[LLMReasoning] = None
+    llm_max_output_tokens: Optional[int] = Field(default=None, ge=256, le=32000)
     gemini_model: Optional[str] = None
     modal_app_name: Optional[str] = None
     gemini_api_key: Optional[str] = Field(default=None, repr=False)
@@ -434,6 +435,8 @@ class AdminConfigUpdate(BaseModel):
     redis_url: Optional[str] = Field(default=None, repr=False)
     embedding_cache_ttl: Optional[int] = None
     session_cache_ttl: Optional[int] = None
+    ocr_backend: Optional[Literal["local", "modal"]] = None
+    ocr_modal_app_name: Optional[str] = None
     ocr_model: Optional[Literal["vgg_transformer", "vgg_seq2seq"]] = None
     ocr_device: Optional[Literal["", "cpu", "cuda", "cuda:0"]] = None
     ocr_dpi: Optional[int] = None
@@ -441,6 +444,11 @@ class AdminConfigUpdate(BaseModel):
     ocr_semantic_chunking: Optional[bool] = None
     ocr_semantic_model: Optional[str] = None
     max_upload_bytes: Optional[int] = None
+    retrieval_top_k: Optional[int] = Field(default=None, ge=1, le=20)
+    adaptive_score_ratio: Optional[float] = Field(default=None, ge=0.0, le=1.0)
+    adaptive_min_score: Optional[float] = Field(default=None, ge=0.0, le=1.0)
+    coupled_graph_decay: Optional[float] = Field(default=None, ge=0.0, le=1.0)
+    rerank_top_n: Optional[int] = Field(default=None, ge=1, le=20)
 
 class EmbeddingModelOption(BaseModel):
     """A benchmarked embedding model and the collection indexed with it."""
@@ -473,6 +481,7 @@ class AdminConfigResponse(BaseModel):
     qdrant_collection: str
     llm_provider: str
     llm_reasoning: str
+    llm_max_output_tokens: int
     gemini_model: str
     modal_app_name: str
     neo4j_uri: str
@@ -490,6 +499,8 @@ class AdminConfigResponse(BaseModel):
     object_storage_prefix: str
     embedding_cache_ttl: int
     session_cache_ttl: int
+    ocr_backend: str
+    ocr_modal_app_name: str
     ocr_model: str
     ocr_device: str
     ocr_dpi: int
@@ -497,6 +508,11 @@ class AdminConfigResponse(BaseModel):
     ocr_semantic_chunking: bool
     ocr_semantic_model: str
     max_upload_bytes: int
+    retrieval_top_k: int
+    adaptive_score_ratio: float
+    adaptive_min_score: float
+    coupled_graph_decay: float
+    rerank_top_n: int
     sources: Dict[str, Literal["saved", "environment", "default"]]
     secret_configured: Dict[str, bool]
     environment_values: Dict[str, Any]
@@ -513,7 +529,7 @@ class AdminConfigResponse(BaseModel):
     startup: Dict[str, Any]
 
 
-ConfigService = Literal["llm", "embedding", "qdrant", "neo4j", "r2", "redis", "ocr"]
+ConfigService = Literal["llm", "retrieval", "embedding", "qdrant", "neo4j", "r2", "redis", "ocr"]
 
 
 class ConfigCheckRequest(BaseModel):
@@ -550,6 +566,7 @@ class LLMProfileInput(BaseModel):
     api_key_source: Literal["custom", "environment", "none"] = "custom"
     api_key: Optional[str] = Field(default=None, repr=False)
     reasoning: LLMReasoning = "default"
+    max_output_tokens: int = Field(default=4000, ge=256, le=32000)
     profile_id: Optional[str] = None
     copy_key_from: Optional[str] = None
     activate: bool = False
@@ -565,6 +582,7 @@ class LLMProfileResponse(BaseModel):
     local_runtime: str
     api_key_source: str
     reasoning: str = "default"
+    max_output_tokens: int = 4000
     key_configured: bool
     read_only: bool = False
     verification: Optional[ConfigCheckResponse] = None
@@ -653,5 +671,7 @@ class SystemStatsResponse(BaseModel):
     vector_db_status: str
     graph_db_status: str
     redis_status: str
+    embedding_status: str = "not_checked"
+    r2_status: str = "not_checked"
     active_sessions_count: Optional[int] = None
     refreshing: bool = False

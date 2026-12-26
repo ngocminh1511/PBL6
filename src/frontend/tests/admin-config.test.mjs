@@ -11,7 +11,7 @@ const compiled = ts.transpileModule(source, {
 }).outputText;
 const context = { exports: {} };
 runInNewContext(compiled, context);
-const { buildConfigUpdate, createConfigRequestTracker, isConfigVerified } = context.exports;
+const { applyGroupDefaults, buildConfigUpdate, configGroups, createConfigRequestTracker, isConfigVerified } = context.exports;
 const plain = value => JSON.parse(JSON.stringify(value));
 
 test('saving one group excludes credentials and resets from other groups', () => {
@@ -67,4 +67,72 @@ test('only a successful current check or live connection earns a verification ti
     { result: { status: 'failed' } }, { result: { status: 'disabled' } }, { result: { status: 'not_configured' } }]) {
     assert.equal(isConfigVerified(state, 'connected'), false, 'old live status cannot override an edit or failed check');
   }
+});
+
+test('retrieval settings group exposes all 5 top-k and rerank parameters with decimal steps', () => {
+  const group = configGroups.find(g => g.id === 'retrieval');
+  assert.ok(group, 'retrieval group should exist');
+  const keys = group.fields.map(f => f.key);
+  assert.deepEqual(plain(keys), [
+    'retrieval_top_k',
+    'adaptive_score_ratio',
+    'adaptive_min_score',
+    'coupled_graph_decay',
+    'rerank_top_n',
+  ]);
+  const ratioField = group.fields.find(f => f.key === 'adaptive_score_ratio');
+  assert.equal(ratioField.step, 0.01);
+  assert.equal(ratioField.min, 0);
+  assert.equal(ratioField.max, 1);
+
+  const payload = buildConfigUpdate(
+    4,
+    { retrieval_top_k: 10, adaptive_score_ratio: 0.6, llm_provider: 'gemini' },
+    ['coupled_graph_decay', 'neo4j_uri'],
+    'retrieval',
+  );
+  assert.deepEqual(plain(payload), {
+    retrieval_top_k: 10,
+    adaptive_score_ratio: 0.6,
+    reset_fields: ['coupled_graph_decay'],
+    config_version: 4,
+  });
+});
+
+test('applyGroupDefaults restores retrieval defaults whether saved config differs or only draft changed', () => {
+  const group = configGroups.find(g => g.id === 'retrieval');
+  assert.deepEqual(plain(group.defaults), {
+    retrieval_top_k: 8,
+    adaptive_score_ratio: 0.55,
+    adaptive_min_score: 0.3,
+    coupled_graph_decay: 0.92,
+    rerank_top_n: 5,
+  });
+
+  // Saved config has customized values -> defaults are queued in draft for saving.
+  const fromSavedOverride = applyGroupDefaults(
+    group,
+    { retrieval_top_k: 14, adaptive_score_ratio: 0.7, adaptive_min_score: 0.3, coupled_graph_decay: 0.85, rerank_top_n: 3 },
+    { qdrant_url: 'http://localhost:6333' },
+    ['retrieval_top_k', 'neo4j_uri'],
+  );
+  assert.equal(fromSavedOverride.needsSave, true);
+  assert.deepEqual(plain(fromSavedOverride.resets), ['neo4j_uri']);
+  assert.deepEqual(plain(fromSavedOverride.draft), {
+    qdrant_url: 'http://localhost:6333',
+    retrieval_top_k: 8,
+    adaptive_score_ratio: 0.55,
+    coupled_graph_decay: 0.92,
+    rerank_top_n: 5,
+  });
+
+  // Saved config already equals defaults, only draft was modified -> draft resets cleanly.
+  const fromDraftOnly = applyGroupDefaults(
+    group,
+    { retrieval_top_k: 8, adaptive_score_ratio: 0.55, adaptive_min_score: 0.3, coupled_graph_decay: 0.92, rerank_top_n: 5 },
+    { retrieval_top_k: 12 },
+    [],
+  );
+  assert.equal(fromDraftOnly.needsSave, false);
+  assert.deepEqual(plain(fromDraftOnly.draft), {});
 });

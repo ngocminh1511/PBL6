@@ -14,8 +14,16 @@ const providerDocs: Partial<Record<LLMProvider, string>> = {
   groq: 'https://console.groq.com/docs/rate-limits', qwen: 'https://www.alibabacloud.com/help/en/model-studio/compatibility-of-openai-with-dashscope',
 };
 const reasoningLabels: Record<LLMReasoning, string> = { default: 'Mặc định của model', off: 'Tắt / tối thiểu', low: 'Thấp', medium: 'Trung bình', high: 'Cao' };
+const reasoningSteps: Exclude<LLMReasoning, 'default'>[] = ['off', 'low', 'medium', 'high'];
+// Mirrors REASONING_ALLOWANCE and reasoning_allowance() in labor_rag/generation/llm_client.py.
+const reasoningAllowance: Record<LLMReasoning, number> = { default: 0, off: 256, low: 1024, medium: 2048, high: 4096 };
+const thinksByDefault = (provider: LLMProvider, model: string) => provider === 'anthropic' || model.toLowerCase().includes('gpt-oss') || (provider === 'gemini' && !model.toLowerCase().includes('gemini-2.5'));
+const allowanceFor = (form: Pick<LLMProfileInput, 'provider' | 'model' | 'reasoning'>) =>
+  form.reasoning === 'default' && thinksByDefault(form.provider, form.model) ? reasoningAllowance.medium : reasoningAllowance[form.reasoning];
+const DEFAULT_OUTPUT_TOKENS = 4000;
+const formatTokens = (value: number) => value.toLocaleString('vi-VN');
 type ProfileForm = Omit<LLMProfileInput, 'mode'> & { mode: 'cloud' | 'local' | null; api_key: string };
-const emptyForm = (): ProfileForm => ({ name: '', mode: null, provider: 'gemini', model: '', base_url: '', local_runtime: 'ollama', api_key_source: 'custom', api_key: '', reasoning: 'default', activate: false });
+const emptyForm = (): ProfileForm => ({ name: '', mode: null, provider: 'gemini', model: '', base_url: '', local_runtime: 'ollama', api_key_source: 'custom', api_key: '', reasoning: 'default', max_output_tokens: DEFAULT_OUTPUT_TOKENS, activate: false });
 const needsEndpoint = (current: ProfileForm) => current.mode === 'local' || current.provider in cloudEndpoints;
 
 export function LLMProfilesManager({ config, onChanged, onVerificationChange }: { config: AdminConfig; onChanged: () => Promise<void>; onVerificationChange?: (verified: boolean) => void }) {
@@ -116,7 +124,7 @@ export function LLMProfilesManager({ config, onChanged, onVerificationChange }: 
     setCopySource(profile && duplicate && !profile.read_only ? profile : null);
     setForm(profile ? { name: duplicate || profile.read_only ? profile.name + ' · bản riêng' : profile.name,
       mode: profile.mode, provider: profile.provider, model: profile.model, base_url: profile.base_url,
-      local_runtime: profile.local_runtime, api_key_source: profile.api_key_source, api_key: '', reasoning: profile.reasoning ?? 'default', activate: false }
+      local_runtime: profile.local_runtime, api_key_source: profile.api_key_source, api_key: '', reasoning: profile.reasoning ?? 'default', max_output_tokens: profile.max_output_tokens ?? DEFAULT_OUTPUT_TOKENS, activate: false }
       : emptyForm());
   }
 
@@ -219,7 +227,7 @@ export function LLMProfilesManager({ config, onChanged, onVerificationChange }: 
             <div><p className="font-medium">{profile.name}</p><p className="text-xs text-slate-500 mt-0.5">{profile.mode === 'local' ? 'Local' : 'Cloud'} · {profile.mode === 'local' ? ({ ollama: 'Ollama', lmstudio: 'LM Studio', compatible: 'API tương thích' }[profile.local_runtime]) : providers[profile.provider]}</p></div>
           </div></td>
           <td className="px-3 py-4 max-w-[190px]"><p className="truncate" title={profile.model}>{profile.model || 'Chưa chọn model'}</p>
-            <p className="text-xs text-slate-400 mt-0.5">{profile.api_key_source === 'none' ? 'Không dùng key' : profile.key_configured ? profile.api_key_source === 'environment' ? 'Key từ môi trường' : 'Key riêng' : 'Chưa có key'}{profile.reasoning && profile.reasoning !== 'default' && profile.provider !== 'anthropic' ? ' · Suy luận: ' + reasoningLabels[profile.reasoning].toLowerCase() : ''}</p></td>
+            <p className="text-xs text-slate-400 mt-0.5">{profile.api_key_source === 'none' ? 'Không dùng key' : profile.key_configured ? profile.api_key_source === 'environment' ? 'Key từ môi trường' : 'Key riêng' : 'Chưa có key'}{profile.reasoning && profile.reasoning !== 'default' ? ' · Suy luận: ' + reasoningLabels[profile.reasoning].toLowerCase() : ''}{' · ' + formatTokens(profile.max_output_tokens ?? DEFAULT_OUTPUT_TOKENS) + ' token'}</p></td>
           <td className="px-3 py-4 whitespace-nowrap"><div className="flex flex-col items-start gap-1.5">
             {active && <span className="inline-flex gap-1 items-center rounded-full px-2 py-0.5 bg-secondary/10 text-secondary text-[11px] font-medium"><Circle size={7} fill="currentColor" />Đang sử dụng</span>}
             <span title={verification?.checked_at ? verification.message + ' · ' + new Date(verification.checked_at).toLocaleString('vi-VN') : undefined}
@@ -291,9 +299,34 @@ export function LLMProfilesManager({ config, onChanged, onVerificationChange }: 
               <div className="flex justify-between items-start gap-3 mt-1.5"><span className="text-xs text-slate-400">{modelsError || (models.length ? `${models.length} model do máy chủ cung cấp` : form.mode === 'local' ? 'Chạy server local để xem các model có sẵn.' : 'Nhập key rồi tải danh sách model.')}</span>
                 <button type="button" className="text-xs text-secondary hover:underline shrink-0" onClick={() => setManualModel(!manualModel)}>{manualModel ? 'Chọn từ danh sách' : 'Nhập thủ công'}</button></div>
             </div>
-            {form.provider !== 'anthropic' && <label className="block text-sm font-medium">Mức suy luận (thinking)<select className={adminInput + ' mt-1.5'} value={form.reasoning} onChange={e => update({ reasoning: e.target.value as LLMReasoning })}>
-              {Object.entries(reasoningLabels).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select>
-              <span className="block mt-1 text-xs font-normal text-slate-400">Token suy luận được tính vào giới hạn đầu ra. Mức cao trả lời kỹ hơn nhưng chậm và tốn quota hơn. Các bước ngắn (phân loại, đặt tên, viết lại truy vấn) luôn dùng mức thấp nhất.</span></label>}
+            <div className="space-y-4 rounded-xl border border-slate-200 p-4">
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <label htmlFor="llm-reasoning" className="text-sm font-medium">Mức suy luận (thinking)</label>
+                  <label className="inline-flex items-center gap-1.5 text-xs text-slate-500"><input type="checkbox" className="accent-secondary" checked={form.reasoning === 'default'}
+                    onChange={e => update({ reasoning: e.target.checked ? 'default' : 'low' })} />Mặc định của model</label>
+                </div>
+                <input id="llm-reasoning" type="range" min={0} max={reasoningSteps.length - 1} step={1} className="w-full mt-2 accent-secondary disabled:opacity-40"
+                  disabled={form.reasoning === 'default'} aria-valuetext={reasoningLabels[form.reasoning]}
+                  value={form.reasoning === 'default' ? 1 : reasoningSteps.indexOf(form.reasoning)}
+                  onChange={e => update({ reasoning: reasoningSteps[Number(e.target.value)] })} />
+                <div className={'grid grid-cols-4 text-[11px] mt-0.5 ' + (form.reasoning === 'default' ? 'text-slate-300' : 'text-slate-400')}>
+                  {reasoningSteps.map((step, index) => <span key={step} className={(index === 0 ? 'text-left' : index === reasoningSteps.length - 1 ? 'text-right' : 'text-center') + (form.reasoning === step ? ' text-secondary font-medium' : '')}>{reasoningLabels[step].replace(' / tối thiểu', '')}</span>)}
+                </div>
+              </div>
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <label htmlFor="llm-output-tokens" className="text-sm font-medium">Token đầu ra cho câu trả lời</label>
+                  <span className="text-xs font-medium text-secondary tabular-nums">{formatTokens(form.max_output_tokens)} token</span>
+                </div>
+                <input id="llm-output-tokens" type="range" min={1000} max={16000} step={500} className="w-full mt-2 accent-secondary"
+                  value={form.max_output_tokens} onChange={e => update({ max_output_tokens: Number(e.target.value) })} />
+                <div className="flex justify-between text-[11px] text-slate-400 mt-0.5"><span>1.000</span><span>16.000</span></div>
+              </div>
+              <p className="text-xs text-slate-400">Mỗi câu trả lời gửi tối đa <span className="font-medium text-slate-600 tabular-nums">{formatTokens(form.max_output_tokens + allowanceFor(form))}</span> token
+                {allowanceFor(form) ? ` (${formatTokens(form.max_output_tokens)} cho câu trả lời + ${formatTokens(allowanceFor(form))} dự phòng cho suy luận)` : ''}. Chỉ token thực sinh ra mới bị tính phí.
+                Mức suy luận cao trả lời kỹ hơn nhưng chậm và tốn quota hơn; các bước ngắn (phân loại, đặt tên, viết lại truy vấn) luôn dùng mức thấp nhất.</p>
+            </div>
             <label className="flex items-center gap-2 text-sm text-slate-600"><input type="checkbox" checked={!!form.activate} onChange={e => update({ activate: e.target.checked })} className="accent-secondary" />Sử dụng cấu hình này sau khi lưu</label>
             {form.mode === 'cloud' && <p className="text-xs text-slate-400">Model chạy trên cloud; không cần tải về máy. Kiểm tra sử dụng một lượt gọi API. <a className="text-secondary hover:underline" target="_blank" rel="noreferrer" href={providerDocs[form.provider]}>Hướng dẫn nhà cung cấp</a></p>}
           </fieldset>}

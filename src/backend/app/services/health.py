@@ -82,7 +82,7 @@ def health_status(runtime, *, probe=False):
         "postgres": {"connection": "connected" if runtime.database.available else "unavailable",
                      "error_type": runtime.database.error_type},
         "redis": {"connection": "unavailable" if runtime.configuration_error else runtime.cache().status},
-        "embedding": {"backend": config.query_backend, "model": config.EMBEDDING_MODEL},
+        "embedding": {"backend": config.query_backend, "model": config.EMBEDDING_MODEL, "connection": "not_checked"},
         "llm": {"provider": config.LLM_PROVIDER, "status": "not_probed"},
     }
     for key in ("neo4j", "qdrant"):
@@ -92,23 +92,35 @@ def health_status(runtime, *, probe=False):
     if runtime.configuration_error:
         for key in ("neo4j", "qdrant"):
             result[key]["connection"] = "unavailable"
+        result["storage"]["r2"]["connection"] = "unavailable"
+        result["embedding"]["connection"] = "unavailable"
         result["llm"]["status"] = "unavailable"
         return result
     if probe:
         from neo4j import GraphDatabase
         from qdrant_client import QdrantClient
-        for name, action in [
-            ("neo4j", lambda: _graph_probe(config, GraphDatabase)),
-            ("qdrant", lambda: _vector_probe(config, QdrantClient)),
-            ("storage", lambda: runtime.storage().check_bucket()),
-        ]:
-            target = result["storage"]["r2"] if name == "storage" else result[name]
-            try:
-                values = action()
-                target.update(connection="connected", **(values or {}))
-            except Exception as exc:
-                target.update(connection="unavailable", error_type=type(exc).__name__)
+        probes = [
+            ("neo4j", result["neo4j"], lambda: _graph_probe(config, GraphDatabase)),
+            ("qdrant", result["qdrant"], lambda: _vector_probe(config, QdrantClient)),
+            ("storage", result["storage"]["r2"], lambda: runtime.storage().check_bucket()),
+            ("embedding", result["embedding"], lambda: _embedding_probe(config)),
+        ]
+        def _run(action):
+            return action()
+        with ThreadPoolExecutor(max_workers=len(probes), thread_name_prefix="health-service") as pool:
+            futures = [(name, target, pool.submit(_run, action)) for name, target, action in probes]
+            for _, target, future in futures:
+                try:
+                    values = future.result()
+                    target.update(connection="connected", **(values or {}))
+                except Exception as exc:
+                    target.update(connection="unavailable", error_type=type(exc).__name__)
     return result
+
+
+def _embedding_probe(config):
+    from labor_rag.services.embedding import probe_embedding
+    return probe_embedding(config)
 
 
 def _graph_probe(config, graph):

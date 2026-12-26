@@ -48,13 +48,23 @@ class Settings(BaseSettings):
     NEO4J_PASSWORD: str = Field(default="", repr=False)
     NEO4J_DATABASE: str = "neo4j"
     DATASET_ID: str = "lao_dong_v5"
+    RETRIEVAL_TOP_K: int = Field(default=8, ge=1, le=20)
+    ADAPTIVE_SCORE_RATIO: float = Field(default=0.55, ge=0.0, le=1.0)
+    ADAPTIVE_MIN_SCORE: float = Field(default=0.30, ge=0.0, le=1.0)
+    COUPLED_GRAPH_DECAY: float = Field(default=0.92, ge=0.0, le=1.0)
+    RERANK_TOP_N: int = Field(default=5, ge=1, le=20)
     EMBEDDING_MODEL: str = "BAAI/bge-m3"
     EMBEDDING_BACKEND: Literal["local", "modal"] = "modal"
     QUERY_EMBEDDING_BACKEND: Literal["local", "modal"] | None = None
     MODAL_APP_NAME: str = "labor-rag-embed"
+    # Empty = the active `modal setup` profile of this machine.
+    MODAL_TOKEN_ID: str = Field(default="", repr=False)
+    MODAL_TOKEN_SECRET: str = Field(default="", repr=False)
     LLM_PROVIDER: Literal["gemini", "anthropic", "openai", "openrouter", "groq", "qwen", "local"] = "gemini"
     # Reasoning ("thinking") tokens count toward the output limit of every call.
     LLM_REASONING: Literal["default", "off", "low", "medium", "high"] = "default"
+    # Answer budget of the final generation step; reasoning headroom is added on top.
+    LLM_MAX_OUTPUT_TOKENS: int = Field(default=4000, ge=256, le=32000)
     GEMINI_API_KEY: str = Field(default="", repr=False)
     GEMINI_MODEL: str = "gemini-3.6-flash"
     ANTHROPIC_API_KEY: str = Field(default="", repr=False)
@@ -81,6 +91,9 @@ class Settings(BaseSettings):
     OBJECT_STORAGE_SECRET_ACCESS_KEY: str = Field(default="", repr=False, validation_alias=AliasChoices("OBJECT_STORAGE_SECRET_ACCESS_KEY", "R2_SECRET_ACCESS_KEY"))
     OBJECT_STORAGE_REGION: str = "auto"
     OBJECT_STORAGE_PREFIX: str = "appendices_v1"
+    # "modal" sends scanned pages to the app deployed from scripts/modal_ocr.py.
+    OCR_BACKEND: Literal["local", "modal"] = "local"
+    OCR_MODAL_APP_NAME: str = "labor-rag-ocr"
     OCR_MODEL: Literal["vgg_transformer", "vgg_seq2seq"] = "vgg_transformer"
     OCR_DEVICE: str = ""
     OCR_DPI: int = Field(default=300, ge=72, le=600)
@@ -102,6 +115,8 @@ class Settings(BaseSettings):
             raise ValueError("DATASET_ID must not be empty.")
         if self.EMBEDDING_CACHE_TTL <= 0 or self.SESSION_CACHE_TTL <= 0:
             raise ValueError("Cache TTL must be positive.")
+        if bool(self.MODAL_TOKEN_ID) != bool(self.MODAL_TOKEN_SECRET):
+            raise ValueError("MODAL_TOKEN_ID and MODAL_TOKEN_SECRET must be set together.")
         if self.OCR_DEVICE not in {"", "cpu", "cuda", "cuda:0"}:
             raise ValueError("OCR_DEVICE must be Auto, CPU or CUDA.")
         return self

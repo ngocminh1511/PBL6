@@ -1,0 +1,1281 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LexGraph VN – Báo cáo Cuối kỳ PBL6 (DUT)</title>
+  <style>
+    :root {
+      --navy: #0B3C75;
+      --dut-blue: #005BAA;
+      --cyan: #0284C7;
+      --amber: #D97706;
+      --dut-yellow: #FACC15;
+      --green: #059669;
+      --red: #DC2626;
+      --dark: #0F172A;
+      --text: #1E293B;
+      --muted: #475569;
+      --bg-soft: #F1F5F9;
+      --bg-blue: #E0F2FE;
+      --border: #CBD5E1;
+      --white: #FFFFFF;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%; height: 100%;
+      background: #091526;
+      font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+      color: var(--text);
+      overflow: hidden;
+      user-select: none;
+    }
+
+    /* Progress bar */
+    #progress-bar {
+      position: fixed; top: 0; left: 0; height: 4px; width: 0%;
+      background: linear-gradient(90deg, var(--dut-yellow), var(--cyan));
+      z-index: 1000; transition: width 0.35s cubic-bezier(.4,0,.2,1);
+    }
+
+    /* Stage */
+    #stage-wrap {
+      width: 100vw; height: 100vh;
+      display: flex; align-items: center; justify-content: center;
+      position: relative;
+    }
+    #stage {
+      width: 1280px; height: 720px;
+      position: relative;
+      transform-origin: center center;
+      box-shadow: 0 25px 70px rgba(0,0,0,0.55);
+      border-radius: 6px;
+      overflow: hidden;
+      background: var(--white);
+    }
+
+    /* Slides */
+    .slide {
+      position: absolute; inset: 0;
+      width: 1280px; height: 720px;
+      padding: 26px 46px 56px 46px;
+      display: flex; flex-direction: column;
+      opacity: 0; pointer-events: none;
+      transform: translateX(36px) scale(0.985);
+      transition: opacity 0.42s ease, transform 0.42s cubic-bezier(.22,1,.36,1);
+      background: var(--white);
+      overflow: hidden;
+    }
+    .slide.active {
+      opacity: 1; pointer-events: auto;
+      transform: translateX(0) scale(1);
+      z-index: 2;
+    }
+    .slide.prev {
+      opacity: 0;
+      transform: translateX(-36px) scale(0.985);
+    }
+
+    /* DUT Wave Footer for content slides */
+    .slide-content::before {
+      content: ""; position: absolute; top: 0; left: 0; right: 0; height: 7px;
+      background: linear-gradient(90deg, var(--navy), var(--dut-blue), var(--cyan));
+    }
+    .slide-content::after {
+      content: ""; position: absolute; bottom: 0; left: 0; right: 0; height: 42px;
+      background: linear-gradient(90deg, #FDE047 0%, #FACC15 65%, #EAB308 100%);
+      clip-path: polygon(0 48%, 35% 32%, 72% 45%, 100% 0%, 100% 100%, 0 100%);
+      z-index: 0;
+    }
+    .slide-footer {
+      position: absolute; bottom: 8px; left: 46px; right: 46px;
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 12px; color: var(--navy); font-weight: 600; z-index: 3;
+    }
+    .dut-badge {
+      background: var(--navy); color: var(--white);
+      padding: 3px 10px; border-radius: 4px; font-size: 11px; letter-spacing: 0.4px;
+    }
+
+    /* Cover & Section & Closing slides */
+    .slide-hero {
+      background: radial-gradient(circle at 82% 25%, #0E5CAD 0%, var(--navy) 55%, #06254A 100%);
+      color: var(--white);
+      justify-content: center;
+      padding: 60px 80px;
+    }
+    .slide-hero .hero-accent {
+      position: absolute; right: -80px; bottom: -80px; width: 460px; height: 460px;
+      border-radius: 50%;
+      border: 42px solid rgba(250, 204, 21, 0.18);
+      pointer-events: none;
+    }
+    .slide-hero .hero-bar {
+      position: absolute; right: 90px; top: 0; width: 22px; height: 220px;
+      background: var(--dut-yellow); border-radius: 0 0 12px 12px;
+    }
+    .hero-tag {
+      display: inline-block; padding: 6px 16px; border-radius: 999px;
+      background: rgba(250, 204, 21, 0.18); border: 1px solid var(--dut-yellow);
+      color: var(--dut-yellow); font-weight: 700; font-size: 14px; letter-spacing: 0.8px;
+      margin-bottom: 18px; width: fit-content;
+    }
+    .hero-title {
+      font-size: 44px; font-weight: 800; line-height: 1.18; margin-bottom: 14px;
+      max-width: 960px;
+    }
+    .hero-sub {
+      font-size: 24px; font-weight: 600; color: #BAE6FD; margin-bottom: 36px;
+    }
+    .team-grid {
+      display: grid; grid-template-columns: repeat(2, minmax(240px, 340px));
+      gap: 12px 28px; margin-top: 8px;
+      background: rgba(255,255,255,0.08); padding: 20px 26px; border-radius: 12px;
+      border-left: 5px solid var(--dut-yellow); width: fit-content;
+      backdrop-filter: blur(6px);
+    }
+    .team-item { font-size: 17px; font-weight: 600; }
+    .team-gvhd {
+      grid-column: 1 / -1; margin-top: 6px; padding-top: 10px;
+      border-top: 1px solid rgba(255,255,255,0.2);
+      color: var(--dut-yellow); font-size: 18px; font-weight: 700;
+    }
+
+    /* Section Header */
+    .slide-section {
+      background: linear-gradient(135deg, #06254A 0%, var(--navy) 60%, var(--dut-blue) 100%);
+      color: var(--white); justify-content: center; padding-left: 110px;
+    }
+    .section-num {
+      font-size: 22px; font-weight: 800; color: var(--dut-yellow);
+      letter-spacing: 2px; margin-bottom: 10px;
+    }
+    .section-title {
+      font-size: 50px; font-weight: 800; line-height: 1.15; max-width: 900px;
+      border-left: 8px solid var(--dut-yellow); padding-left: 26px;
+    }
+    .section-desc {
+      margin-top: 18px; padding-left: 34px; font-size: 19px; color: #CBD5E1; max-width: 780px;
+    }
+
+    /* Header */
+    .slide-header {
+      margin-bottom: 14px; padding-bottom: 8px;
+      border-bottom: 2px solid #E2E8F0;
+      display: flex; justify-content: space-between; align-items: flex-end;
+    }
+    .slide-header h2 { font-size: 26px; font-weight: 800; color: var(--navy); }
+    .slide-header p { font-size: 13.5px; color: var(--muted); margin-top: 2px; }
+    .part-pill {
+      font-size: 12px; font-weight: 700; color: var(--dut-blue);
+      background: var(--bg-blue); padding: 4px 12px; border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    /* Layouts & Cards */
+    .body-area { flex: 1; display: flex; flex-direction: column; gap: 14px; position: relative; z-index: 1; min-height: 0; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; flex: 1; min-height: 0; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; flex: 1; min-height: 0; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; flex: 1; min-height: 0; }
+    .grid-kpi { display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(2, 1fr); gap: 16px; flex: 1; }
+    .split-left { display: grid; grid-template-columns: 1.5fr 1fr; gap: 18px; flex: 1; min-height: 0; }
+    .split-right { display: grid; grid-template-columns: 1fr 1.45fr; gap: 18px; flex: 1; min-height: 0; }
+
+    .card {
+      background: var(--bg-soft); border: 1px solid var(--border);
+      border-top: 4px solid var(--dut-blue); border-radius: 10px;
+      padding: 15px 18px; display: flex; flex-direction: column; gap: 8px;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+    .card:hover { transform: translateY(-3px); box-shadow: 0 10px 22px rgba(11,60,117,0.10); }
+    .card.cyan { border-top-color: var(--cyan); }
+    .card.amber { border-top-color: var(--amber); }
+    .card.green { border-top-color: var(--green); }
+    .card.red { border-top-color: var(--red); }
+    .card.navy { border-top-color: var(--navy); }
+    .card h3 { font-size: 16px; font-weight: 700; color: var(--navy); }
+    .card ul { padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+    .card li { font-size: 13.5px; line-height: 1.42; color: var(--text); }
+    .card li strong { color: var(--navy); }
+
+    /* KPI Box */
+    .kpi {
+      background: var(--white); border: 2px solid var(--dut-blue); border-radius: 12px;
+      padding: 18px 14px; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; text-align: center;
+      box-shadow: 0 6px 16px rgba(0,91,170,0.08);
+      transition: transform 0.25s ease;
+    }
+    .kpi:hover { transform: scale(1.03); }
+    .kpi.green { border-color: var(--green); }
+    .kpi.amber { border-color: var(--amber); }
+    .kpi.cyan { border-color: var(--cyan); }
+    .kpi-val { font-size: 36px; font-weight: 800; color: var(--dut-blue); line-height: 1.1; }
+    .kpi.green .kpi-val { color: var(--green); }
+    .kpi.amber .kpi-val { color: var(--amber); }
+    .kpi.cyan .kpi-val { color: var(--cyan); }
+    .kpi-lbl { font-size: 14.5px; font-weight: 700; color: var(--dark); margin-top: 6px; }
+    .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    /* Badges */
+    .num-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 38px; height: 38px; border-radius: 8px;
+      background: var(--dut-blue); color: var(--white); font-weight: 800; font-size: 17px;
+      margin-bottom: 4px;
+    }
+
+    /* Table */
+    table.cmp { width: 100%; border-collapse: collapse; flex: 1; font-size: 13.5px; border-radius: 10px; overflow: hidden; }
+    table.cmp th { background: var(--navy); color: var(--white); padding: 12px 14px; text-align: left; font-size: 14.5px; }
+    table.cmp td { padding: 12px 14px; border-bottom: 1px solid var(--border); vertical-align: middle; line-height: 1.45; }
+    table.cmp tr:nth-child(even) td { background: var(--bg-soft); }
+    table.cmp td:first-child { font-weight: 700; color: var(--navy); width: 18%; }
+    table.cmp td:last-child { background: #EFF6FF; color: #0F172A; font-weight: 500; }
+
+    /* Figure box (click to zoom) */
+    .fig-box {
+      background: var(--white); border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      min-height: 0; position: relative; cursor: zoom-in;
+      transition: box-shadow 0.2s ease;
+    }
+    .fig-box:hover { box-shadow: 0 8px 24px rgba(0,0,0,0.12); }
+    .fig-box img { max-width: 100%; max-height: calc(100% - 26px); object-fit: contain; border-radius: 4px; }
+    .fig-cap { font-size: 12px; font-style: italic; color: var(--muted); margin-top: 6px; text-align: center; }
+    .zoom-hint {
+      position: absolute; top: 8px; right: 10px; font-size: 11px;
+      background: rgba(11,60,117,0.82); color: #fff; padding: 2px 8px; border-radius: 4px;
+      opacity: 0; transition: opacity 0.2s;
+    }
+    .fig-box:hover .zoom-hint { opacity: 1; }
+
+    /* Interactive Tabs & Code */
+    .tabs { display: flex; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+    .tab-btn {
+      padding: 6px 14px; border-radius: 6px; border: 1px solid var(--border);
+      background: var(--white); color: var(--navy); font-weight: 700; font-size: 12.5px;
+      cursor: pointer; transition: all 0.2s;
+    }
+    .tab-btn.active { background: var(--dut-blue); color: var(--white); border-color: var(--dut-blue); }
+    .tab-pane { display: none; flex: 1; min-height: 0; }
+    .tab-pane.active { display: flex; flex-direction: column; gap: 8px; }
+    pre.code-box {
+      background: #0F172A; color: #E2E8F0; padding: 12px 14px; border-radius: 8px;
+      font-family: Consolas, monospace; font-size: 11.5px; line-height: 1.45;
+      overflow: auto; user-select: text;
+    }
+    .hl { color: #FACC15; font-weight: 700; }
+
+    /* Stagger animation on active slide */
+    .slide.active .anim { animation: fadeUp 0.5s cubic-bezier(.22,1,.36,1) both; }
+    .slide.active .d1 { animation-delay: 0.06s; }
+    .slide.active .d2 { animation-delay: 0.14s; }
+    .slide.active .d3 { animation-delay: 0.22s; }
+    .slide.active .d4 { animation-delay: 0.30s; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Controls Dock */
+    #controls {
+      position: fixed; bottom: 16px; right: 20px; z-index: 900;
+      display: flex; align-items: center; gap: 8px;
+      background: rgba(15, 23, 42, 0.86); backdrop-filter: blur(8px);
+      padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.16);
+      color: #fff; font-size: 13px;
+    }
+    #controls button {
+      background: rgba(255,255,255,0.12); color: #fff; border: none;
+      padding: 5px 11px; border-radius: 999px; cursor: pointer; font-weight: 600; font-size: 12.5px;
+      transition: background 0.2s;
+    }
+    #controls button:hover { background: var(--dut-blue); }
+    #slide-counter { font-weight: 700; min-width: 54px; text-align: center; color: var(--dut-yellow); }
+
+    /* Overview Grid */
+    #grid-modal {
+      position: fixed; inset: 0; background: rgba(9,21,38,0.92); z-index: 1100;
+      display: none; flex-direction: column; padding: 28px 40px; overflow-y: auto;
+    }
+    #grid-modal.open { display: flex; }
+    .grid-header { display: flex; justify-content: space-between; align-items: center; color: #fff; margin-bottom: 18px; }
+    .grid-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+    .grid-thumb {
+      background: #1E293B; border: 2px solid #334155; border-radius: 8px;
+      padding: 12px; color: #E2E8F0; cursor: pointer; transition: all 0.2s;
+    }
+    .grid-thumb:hover, .grid-thumb.current { border-color: var(--dut-yellow); background: #0B3C75; }
+    .grid-thumb .g-num { font-size: 11px; font-weight: 800; color: var(--dut-yellow); margin-bottom: 4px; }
+    .grid-thumb .g-title { font-size: 13px; font-weight: 600; line-height: 1.35; }
+
+    /* Lightbox */
+    #lightbox {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.88); z-index: 1200;
+      display: none; align-items: center; justify-content: center; flex-direction: column; padding: 24px;
+      cursor: zoom-out;
+    }
+    #lightbox.open { display: flex; }
+    #lightbox img { max-width: 92vw; max-height: 84vh; border-radius: 6px; background: #fff; padding: 8px; }
+    #lightbox-cap { color: #E2E8F0; margin-top: 12px; font-size: 14px; font-style: italic; }
+
+    @media print {
+      body { background: #fff; overflow: visible; }
+      #controls, #progress-bar, #grid-modal, #lightbox { display: none !important; }
+      #stage-wrap { display: block; height: auto; }
+      #stage { transform: none !important; width: auto; height: auto; box-shadow: none; }
+      .slide { position: relative; opacity: 1 !important; transform: none !important; page-break-after: always; pointer-events: auto; }
+    }
+  </style>
+</head>
+<body>
+
+<div id="progress-bar"></div>
+
+<div id="stage-wrap">
+  <div id="stage">
+
+    <!-- SLIDE 1: COVER -->
+    <section class="slide slide-hero active" data-title="Trang bìa – LexGraph VN">
+      <div class="hero-bar"></div>
+      <div class="hero-accent"></div>
+      <div class="hero-tag anim d1">ĐỀ TÀI PBL6 – TRƯỜNG ĐẠI HỌC BÁCH KHOA, ĐH ĐÀ NẴNG</div>
+      <h1 class="hero-title anim d2">LexGraph VN: Hệ thống Hỏi đáp Pháp luật Lao động Việt Nam</h1>
+      <div class="hero-sub anim d3">Kết hợp Đồ thị Tri thức (Knowledge Graph), Ontology &amp; RAG</div>
+      <div class="team-grid anim d4">
+        <div class="team-item">• Nguyễn Văn Chương</div>
+        <div class="team-item">• Đoàn Ngọc Minh</div>
+        <div class="team-item">• Dương Quốc Bảo</div>
+        <div class="team-item">• Phạm Phú Kha</div>
+        <div class="team-gvhd">Giảng viên hướng dẫn: TS. Ninh Khánh Duy</div>
+      </div>
+    </section>
+
+    <!-- SLIDE 2: AGENDA -->
+    <section class="slide slide-content" data-title="Nội dung trình bày (Agenda)">
+      <div class="slide-header">
+        <div>
+          <h2>Nội dung Trình bày (Agenda)</h2>
+          <p>Lộ trình báo cáo gồm 4 phần trọng tâm từ bối cảnh đến thực nghiệm</p>
+        </div>
+        <span class="part-pill">MỞ ĐẦU</span>
+      </div>
+      <div class="body-area">
+        <div class="grid-4">
+          <div class="card anim d1">
+            <div class="num-badge">01</div>
+            <h3>Đặt vấn đề &amp; Bối cảnh</h3>
+            <ul>
+              <li>Đặc thù Bộ Pháp điển Lao động (Chủ đề 20).</li>
+              <li>5 thách thức của RAG thuần văn bản.</li>
+              <li>5 nguyên tắc thiết kế LexGraph VN.</li>
+            </ul>
+          </div>
+          <div class="card cyan anim d2">
+            <div class="num-badge" style="background:var(--cyan)">02</div>
+            <h3>Cơ sở lý thuyết &amp; Dữ liệu</h3>
+            <ul>
+              <li>Kết hợp Symbolic AI &amp; Neural AI.</li>
+              <li>So sánh Flat Vector RAG vs KG-RAG.</li>
+              <li>Quy mô dữ liệu đã chuẩn hóa &amp; kiểm chuẩn.</li>
+            </ul>
+          </div>
+          <div class="card navy anim d3">
+            <div class="num-badge" style="background:var(--navy)">03</div>
+            <h3>Kiến trúc, JSONL, Ontology &amp; Pipeline</h3>
+            <ul>
+              <li>Số hóa đa nguồn &amp; chuyển đổi JSONL.</li>
+              <li>Ontology 2 tầng &amp; kiểm định SHACL.</li>
+              <li>Finetuning BGE-M3 &amp; Pipeline 7 bước.</li>
+            </ul>
+          </div>
+          <div class="card green anim d4">
+            <div class="num-badge" style="background:var(--green)">04</div>
+            <h3>Thực nghiệm, Demo &amp; Kết luận</h3>
+            <ul>
+              <li>Đối chứng 3 mô hình trên 201 câu benchmark.</li>
+              <li>Đột phá Finetune v2 (Hit@10 = 100%).</li>
+              <li>Minh họa giao diện Web &amp; Neo4j.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>PBL6 – LexGraph VN | Nhóm SVTH: Chương, Minh, Bảo, Kha</span>
+        <span class="dut-badge">ĐH BÁCH KHOA - ĐHĐN</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 3: SECTION 1 -->
+    <section class="slide slide-section" data-title="Phần 1: Đặt vấn đề & Bối cảnh">
+      <div class="section-num anim d1">PHẦN 1</div>
+      <div class="section-title anim d2">ĐẶT VẤN ĐỀ &amp; MỤC TIÊU ĐỀ TÀI</div>
+      <div class="section-desc anim d3">Bối cảnh pháp luật lao động Việt Nam, hạn chế của RAG truyền thống và các nguyên tắc thiết kế cốt lõi.</div>
+    </section>
+
+    <!-- SLIDE 4: CONTEXT -->
+    <section class="slide slide-content" data-title="Bối cảnh Pháp luật & Bộ Pháp điển">
+      <div class="slide-header">
+        <div>
+          <h2>Bối cảnh Pháp luật Lao động &amp; Bộ Pháp điển</h2>
+          <p>Tính phân tầng pháp lý và 3 dị biệt kỹ thuật của dữ liệu Bộ Pháp điển điện tử (Chủ đề 20)</p>
+        </div>
+        <span class="part-pill">PHẦN 1 • BỐI CẢNH</span>
+      </div>
+      <div class="body-area">
+        <div class="grid-3">
+          <div class="card anim d1">
+            <h3>1. Mã định danh không đồng nhất</h3>
+            <ul>
+              <li><strong>Số thứ tự pháp điển:</strong> Chỉ mang tính sắp xếp tạm thời, thay đổi khi cập nhật.</li>
+              <li><strong>Lệch chỉ số Điều:</strong> Ở điều khoản sửa đổi, chữ số cuối trong mã pháp điển lệch so với số Điều văn bản gốc.</li>
+              <li><strong>Hệ quả:</strong> Không thể dùng mã pháp điển làm khóa chính lâu dài.</li>
+            </ul>
+          </div>
+          <div class="card cyan anim d2">
+            <h3>2. Sắp xếp tuyến tính gây nhiễu</h3>
+            <ul>
+              <li><strong>Phân tầng quy phạm:</strong> Bộ luật/Luật → Nghị định → Quyết định → Thông tư.</li>
+              <li><strong>Bất cập vị trí:</strong> Các điều "Phạm vi điều chỉnh", "Đối tượng áp dụng" bị gom thành cụm ở đầu chương.</li>
+              <li><strong>Hệ quả:</strong> Không thể suy diễn quan hệ hướng dẫn chỉ bằng thứ tự xuất hiện.</li>
+            </ul>
+          </div>
+          <div class="card amber anim d3">
+            <h3>3. Thiếu hụt Phụ lục ngoại tuyến</h3>
+            <ul>
+              <li><strong>Dữ liệu Chủ đề 20:</strong> Gồm 5 đề mục phân cấp; gói ngoại tuyến chỉ chứa liên kết phụ lục.</li>
+              <li><strong>Quy mô thiếu hụt:</strong> <strong>156 liên kết phụ lục</strong> (thuộc ~30 văn bản, gắn 121 Điều luật) thiếu nội dung.</li>
+              <li><strong>Giải pháp:</strong> Thu thập &amp; chuẩn hóa bổ sung từ Cổng VBQPPL quốc gia.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>PBL6 – LexGraph VN | Bộ Pháp điển Chủ đề 20 (Lao động)</span>
+        <span class="dut-badge">ĐH BÁCH KHOA - ĐHĐN</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 5: 5 CHALLENGES -->
+    <section class="slide slide-content" data-title="5 Thách thức của RAG thuần văn bản">
+      <div class="slide-header">
+        <div>
+          <h2>5 Thách thức của RAG Thuần Văn bản (Flat Vector RAG)</h2>
+          <p>Hạn chế khi cắt đoạn cố định và tìm kiếm tương đồng vector đơn thuần</p>
+        </div>
+        <span class="part-pill">PHẦN 1 • THÁCH THỨC</span>
+      </div>
+      <div class="body-area">
+        <div class="grid-2" style="grid-template-rows: auto auto auto;">
+          <div class="card anim d1">
+            <h3>1. Khoảng cách ngôn ngữ</h3>
+            <ul><li>Người dùng hỏi theo tình huống đời thường; luật dùng thuật ngữ pháp chế cô đọng.</li></ul>
+          </div>
+          <div class="card cyan anim d1">
+            <h3>2. Phân mảnh dẫn chiếu chéo</h3>
+            <ul><li>Câu hỏi thực tế đòi hỏi Luật gốc + Nghị định + Thông tư; vector thuần dễ bỏ sót văn bản hướng dẫn.</li></ul>
+          </div>
+          <div class="card amber anim d2">
+            <h3>3. Biến động hiệu lực thời gian</h3>
+            <ul><li>Quy định sửa đổi, bổ sung, bãi bỏ từng phần; tìm ngữ nghĩa dễ trả về điều luật hết hiệu lực.</li></ul>
+          </div>
+          <div class="card red anim d2">
+            <h3>4. Thất lạc Phụ lục &amp; Biểu mẫu</h3>
+            <ul><li>Danh mục nghề nặng nhọc, mẫu hợp đồng nằm trong bảng/tệp đính kèm tách rời thân điều luật.</li></ul>
+          </div>
+          <div class="card navy anim d3" style="grid-column: 1 / -1;">
+            <h3>5. Điều luật dài &amp; Rủi ro ảo giác trích dẫn</h3>
+            <ul><li>Cắt đoạn cơ học làm đứt gãy cấu trúc Khoản/Điểm; LLM dễ suy diễn sai hoặc bịa đặt số hiệu Điều/Văn bản khi trả lời.</li></ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>PBL6 – LexGraph VN | Phân tích hạn chế Flat Vector RAG</span>
+        <span class="dut-badge">ĐH BÁCH KHOA - ĐHĐN</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 6: 5 PRINCIPLES -->
+    <section class="slide slide-content" data-title="Mục tiêu & 5 Nguyên tắc thiết kế">
+      <div class="slide-header">
+        <div>
+          <h2>Mục tiêu Kỹ thuật &amp; 5 Nguyên tắc Thiết kế LexGraph VN</h2>
+          <p>Giải quyết đồng bộ thách thức pháp lý bằng kiến trúc lai có kiểm soát</p>
+        </div>
+        <span class="part-pill">PHẦN 1 • MỤC TIÊU</span>
+      </div>
+      <div class="body-area" style="gap: 10px;">
+        <div class="card anim d1" style="padding: 11px 16px;">
+          <h3>1. Định danh bất biến theo văn bản gốc</h3>
+          <ul><li>Khóa chuẩn <strong>(mã văn bản, số Điều)</strong>, phân biệt chính xác <strong>d</strong> và <strong>đ</strong>, độc lập hoàn toàn với mã Pháp điển tạm thời.</li></ul>
+        </div>
+        <div class="card cyan anim d1" style="padding: 11px 16px;">
+          <h3>2. Tách bạch Graph &amp; Vector</h3>
+          <ul><li><strong>Neo4j</strong> quản lý cấu trúc 6 cấp, dẫn chiếu và hiệu lực; <strong>Qdrant</strong> đảm nhiệm truy hồi ngữ nghĩa dày đặc.</li></ul>
+        </div>
+        <div class="card navy anim d2" style="padding: 11px 16px;">
+          <h3>3. Embedding tinh chỉnh + Graph có rào chắn</h3>
+          <ul><li><strong>BGE-M3 Fine-tuned</strong> tìm hạt giống chuẩn xác kết hợp mở rộng đồ thị <strong>≤ 2 bước</strong> và lọc hiệu lực nghiêm ngặt.</li></ul>
+        </div>
+        <div class="card green anim d2" style="padding: 11px 16px;">
+          <h3>4. Hậu kiểm trích dẫn tự động 100%</h3>
+          <ul><li>Đối chiếu 1-1 mọi số hiệu Điều, Khoản, Văn bản trong câu trả lời với tập bằng chứng đầu vào chống ảo giác.</li></ul>
+        </div>
+        <div class="card amber anim d3" style="padding: 11px 16px;">
+          <h3>5. Kiến trúc phần mềm phân tầng</h3>
+          <ul><li>Tách bạch tầng thuật toán (<code>labor_rag</code>), orchestration/API (FastAPI) và giao diện Web (Next.js).</li></ul>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>PBL6 – LexGraph VN | 5 Nguyên tắc cốt lõi</span>
+        <span class="dut-badge">ĐH BÁCH KHOA - ĐHĐN</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 7: SECTION 2 -->
+    <section class="slide slide-section" data-title="Phần 2: Cơ sở lý thuyết & Dữ liệu">
+      <div class="section-num anim d1">PHẦN 2</div>
+      <div class="section-title anim d2">CƠ SỞ LÝ THUYẾT &amp; QUY MÔ DỮ LIỆU</div>
+      <div class="section-desc anim d3">Sự kết hợp giữa Symbolic AI (Ontology + Knowledge Graph) và Neural AI (Embedding + LLM).</div>
+    </section>
+
+    <!-- SLIDE 8: COMPARISON TABLE -->
+    <section class="slide slide-content" data-title="Symbolic AI + Neural AI (So sánh)">
+      <div class="slide-header">
+        <div>
+          <h2>Ý tưởng Cốt lõi: Kết hợp Symbolic AI + Neural AI</h2>
+          <p>So sánh trực diện Flat Vector RAG truyền thống và kiến trúc KG-RAG + Ontology</p>
+        </div>
+        <span class="part-pill">PHẦN 2 • CƠ SỞ LÝ THUYẾT</span>
+      </div>
+      <div class="body-area">
+        <table class="cmp anim d1">
+          <thead>
+            <tr>
+              <th>Giai đoạn</th>
+              <th>RAG Truyền thống (Flat Vector RAG)</th>
+              <th>KG-RAG + Ontology (LexGraph VN)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>1. Biểu diễn &amp; Phân đoạn</td>
+              <td>Cắt đoạn cơ học theo độ dài cố định → đứt gãy cấu trúc Điều/Khoản/Điểm, mất ngữ cảnh cha.</td>
+              <td>Biểu diễn 2 tầng + Phụ lục: Giữ trọn cây 6 cấp, định danh bất biến theo văn bản gốc, lập chỉ mục riêng Phụ lục.</td>
+            </tr>
+            <tr>
+              <td>2. Cơ chế Truy hồi</td>
+              <td>Tìm kiếm vector thuần túy trên mô hình đa ngôn ngữ tổng quát.</td>
+              <td>Truy hồi lai có kiểm soát: BGE-M3 tinh chỉnh tìm hạt giống + lọc hiệu lực + Neo4j mở rộng dẫn chiếu (≤ 2 bước).</td>
+            </tr>
+            <tr>
+              <td>3. Ngữ cảnh &amp; Sinh trả lời</td>
+              <td>Đưa thẳng vào LLM, không kiểm tra hiệu lực, không hậu kiểm trích dẫn.</td>
+              <td>Adaptive Safe + LLM Rerank (Top-5) + ghép Phụ lục R2 + Hậu kiểm trích dẫn tự động 1-1 trước khi trả về.</td>
+            </tr>
+            <tr>
+              <td>Đánh giá hiệu quả</td>
+              <td>Dễ bỏ sót Nghị định/Thông tư, lấy nhầm luật hết hiệu lực, rủi ro ảo giác số Điều.</td>
+              <td>Thu hồi đủ chuỗi Luật → Nghị định → Thông tư → Phụ lục; đảm bảo hiệu lực hiện hành; minh bạch trích dẫn.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="slide-footer">
+        <span>PBL6 – LexGraph VN | So sánh kiến trúc</span>
+        <span class="dut-badge">ĐH BÁCH KHOA - ĐHĐN</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 9: DATA KPI -->
+    <section class="slide slide-content" data-title="Phạm vi & Quy mô dữ liệu">
+      <div class="slide-header">
+        <div>
+          <h2>Phạm vi &amp; Quy mô Dữ liệu Chuẩn hóa</h2>
+          <p>Hệ thống tri thức pháp luật lao động được số hóa, kiểm chuẩn SHACL và đóng gói đồng bộ</p>
+        </div>
+        <span class="part-pill">PHẦN 2 • QUY MÔ DỮ LIỆU</span>
+      </div>
+      <div class="body-area">
+        <div class="grid-kpi">
+          <div class="kpi anim d1"><div class="kpi-val" data-count="1407">1.407</div><div class="kpi-lbl">Điều luật Chủ đề 20</div><div class="kpi-sub">4 đề mục 20.2–20.5 (177 văn bản)</div></div>
+          <div class="kpi green anim d1"><div class="kpi-val" data-count="58215">58.215</div><div class="kpi-lbl">Bộ ba tri thức RDF</div><div class="kpi-sub">0 vi phạm kiểm chuẩn SHACL</div></div>
+          <div class="kpi cyan anim d2"><div class="kpi-val" data-count="11778">11.778</div><div class="kpi-lbl">Nút đồ thị Neo4j</div><div class="kpi-sub">Kèm 33.933 cạnh quan hệ liên kết</div></div>
+          <div class="kpi anim d2"><div class="kpi-val" data-count="1481">1.481</div><div class="kpi-lbl">Chunks chuẩn hóa</div><div class="kpi-sub">Độ dài trung vị 242 token (Qdrant)</div></div>
+          <div class="kpi amber anim d3"><div class="kpi-val" data-count="208">208</div><div class="kpi-lbl">Phụ lục pháp quy</div><div class="kpi-sub">38 văn bản + 98 vector phụ lục</div></div>
+          <div class="kpi anim d3"><div class="kpi-val">216/220</div><div class="kpi-lbl">Điều từ PDF Scan</div><div class="kpi-sub">OCR 86 trang BLLĐ 2019 (594 Khoản)</div></div>
+          <div class="kpi cyan anim d4"><div class="kpi-val" data-count="3196">3.196</div><div class="kpi-lbl">Câu hỏi Fine-tune</div><div class="kpi-sub">3.298 positive &amp; 31.907 hard neg</div></div>
+          <div class="kpi green anim d4"><div class="kpi-val" data-count="201">201</div><div class="kpi-lbl">Câu hỏi Benchmark</div><div class="kpi-sub">25 chủ đề (133 câu dẫn chiếu đa điều)</div></div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>PBL6 – LexGraph VN | Số liệu thống kê hệ thống</span>
+        <span class="dut-badge">ĐH BÁCH KHOA - ĐHĐN</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 10: SECTION 3 -->
+    <section class="slide slide-section" data-title="Phần 3: Kiến trúc, JSONL, Ontology & Pipeline">
+      <div class="section-num anim d1">PHẦN 3</div>
+      <div class="section-title anim d2">KIẾN TRÚC, JSONL, ONTOLOGY, FINETUNING &amp; PIPELINE</div>
+      <div class="section-desc anim d3">Chi tiết luồng xử lý dữ liệu ngoại tuyến, mô hình hóa tri thức, tinh chỉnh BGE-M3 và quy trình hỏi đáp 7 bước.</div>
+    </section>
+
+    <!-- SLIDE 11: OVERALL ARCHITECTURE -->
+    <section class="slide slide-content" data-title="Kiến trúc Tổng quan 3 Tầng">
+      <div class="slide-header">
+        <div>
+          <h2>Kiến trúc Tổng quan Hệ thống 3 Tầng (LexGraph VN)</h2>
+          <p>Phối hợp luồng nạp ngoại tuyến, luồng hỏi đáp trực tuyến và tầng ứng dụng Web</p>
+        </div>
+        <span class="part-pill">PHẦN 3 • KIẾN TRÚC</span>
+      </div>
+      <div class="body-area">
+        <div class="split-left">
+          <div class="fig-box anim d1" onclick="openZoom(this)">
+            <span class="zoom-hint">🔍 Nhấn để phóng to</span>
+            <img src="assets/fig_3.png" alt="Hình 1.1 Kiến trúc tổng quan" />
+            <div class="fig-cap">Hình 1.1. Kiến trúc tổng quan hệ thống hỏi đáp pháp luật lao động LexGraph VN</div>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            <div class="card anim d2">
+              <h3>1. Luồng Ngoại tuyến (Offline)</h3>
+              <ul><li>Thu thập HTML Pháp điển, PDF Scan (OCR) &amp; Phụ lục → chuẩn hóa JSONL + Ontology + SHACL → đồng bộ Qdrant, Neo4j, Cloudflare R2.</li></ul>
+            </div>
+            <div class="card cyan anim d3">
+              <h3>2. Luồng Trực tuyến (Online)</h3>
+              <ul><li>Phân loại &amp; viết lại câu hỏi → Truy hồi lai + Lọc hiệu lực → Mở rộng Neo4j → Adaptive Safe + Rerank + Phụ lục → Sinh &amp; Hậu kiểm.</li></ul>
+            </div>
+            <div class="card green anim d4">
+              <h3>3. Tầng Ứng dụng Web</h3>
+              <ul><li>Next.js UI + FastAPI + PostgreSQL/Redis, hiển thị trích dẫn xác thực &amp; nhật ký bằng chứng.</li></ul>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>PBL6 – LexGraph VN | Nhấn vào sơ đồ để phóng to</span>
+        <span class="dut-badge">ĐH BÁCH KHOA - ĐHĐN</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 12: MULTI-SOURCE & OCR -->
+    <section class="slide slide-content" data-title="Thu thập & Số hóa Đa nguồn (OCR)">
+      <div class="slide-header">
+        <div>
+          <h2>Luồng Ngoại tuyến (1): Thu thập &amp; Số hóa Đa nguồn</h2>
+          <p>Hợp nhất dữ liệu Bộ Pháp điển (HTML), tài liệu PDF Scan và kho Phụ lục pháp quy</p>
+        </div>
+        <span class="part-pill">PIPELINE OFFLINE • SỐ HÓA</span>
+      </div>
+      <div class="body-area">
+        <div class="split-right">
+          <div style="display:flex; flex-direction:column; gap:14px;">
+            <div class="card anim d1">
+              <h3>Nguồn 1: Bộ Pháp điển (HTML)</h3>
+              <ul>
+                <li><strong>Phạm vi:</strong> Chủ đề 20 (4 đề mục 20.2–20.5, gồm 1.407 Điều).</li>
+                <li><strong>Phân tách DOM:</strong> Xử lý dị biệt JS index &amp; thẻ HTML lồng nhau, nhận diện ghi chú sửa đổi – bổ sung.</li>
+              </ul>
+            </div>
+            <div class="card amber anim d2">
+              <h3>Nguồn 2: PDF Scan (OCR Lai) &amp; Phụ lục</h3>
+              <ul>
+                <li><strong>Số hóa lai:</strong> PyMuPDF cho PDF chữ; <strong>VietOCR</strong> (300 DPI, 5 bước tiền xử lý) cho bản scan.</li>
+                <li><strong>Kết quả OCR:</strong> 86 trang BLLĐ 2019 → <strong>216/220 Điều</strong>, 594 Khoản.</li>
+                <li><strong>Phụ lục:</strong> 38 văn bản + 4 nguồn sửa đổi; băm SHA-256 lưu trên R2.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="fig-box anim d3" onclick="openZoom(this)">
+            <span class="zoom-hint">🔍 Nhấn để phóng to</span>
+            <img src="assets/fig_7.png" alt="Hình 3.2 OCR và xử lý phụ lục" />
+            <div class="fig-cap">Hình 3.2. Sơ đồ thuật toán OCR văn bản PDF/ảnh và quy trình xử lý Phụ lục pháp quy</div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>PBL6 – LexGraph VN | Thu thập &amp; OCR</span>
+        <span class="dut-badge">ĐH BÁCH KHOA - ĐHĐN</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 13: JSONL PROCESSING (INTERACTIVE TABS) -->
+    <section class="slide slide-content" data-title="Xử lý Cấu trúc & Chuyển đổi JSONL">
+      <div class="slide-header">
+        <div>
+          <h2>Luồng Ngoại tuyến (2): Xử lý Cấu trúc &amp; Chuyển đổi về JSONL</h2>
+          <p>Phân tách cây 6 cấp, định danh bất biến, chunking cân bằng và xuất chuẩn JSON Lines (JSONL)</p>
+        </div>
+        <span class="part-pill">PIPELINE OFFLINE • JSONL</span>
+      </div>
+      <div class="body-area">
+        <div class="grid-4" style="flex: 0 0 auto;">
+          <div class="card anim d1" style="padding:11px 14px;">
+            <h3>01. Cây 6 cấp</h3>
+            <ul><li>Máy trạng thái hữu hạn khôi phục cây: Phần → Chương → Mục → Điều → Khoản → Điểm.</li></ul>
+          </div>
+          <div class="card cyan anim d2" style="padding:11px 14px;">
+            <h3>02. Định danh bất biến</h3>
+            <ul><li>Khóa <code>(doc_id, article_no)</code>, phân biệt d/đ; tách dẫn chiếu Điều vs Khoản/Điểm.</li></ul>
+          </div>
+          <div class="card navy anim d3" style="padding:11px 14px;">
+            <h3>03. Chunking cân bằng</h3>
+            <ul><li>1.407 Điều → <strong>1.481 chunks</strong> (chỉ 38 Điều &gt; 1.024 token được cắt cân bằng).</li></ul>
+          </div>
+          <div class="card green anim d4" style="padding:11px 14px;">
+            <h3>04. Xuất chuẩn JSONL</h3>
+            <ul><li>3 bộ JSONL: Kho Qdrant, Tập train Embedding &amp; <code>benchmark_questions_v3.jsonl</code>.</li></ul>
+          </div>
+        </div>
+        <div class="split-right" style="flex:1;">
+          <div class="card anim d2" style="padding:12px 14px;">
+            <div class="tabs">
+              <button class="tab-btn active" onclick="switchTab(this, 'jsonl-chunk')">Chunk JSONL (Qdrant)</button>
+              <button class="tab-btn" onclick="switchTab(this, 'jsonl-train')">Train JSONL (BGE-M3)</button>
+              <button class="tab-btn" onclick="switchTab(this, 'jsonl-bench')">Benchmark JSONL (v3)</button>
+            </div>
+            <div id="jsonl-chunk" class="tab-pane active">
+              <pre class="code-box">{
+  <span class="hl">"chunk_id"</span>: "45/2019/QH14::Dieu_98::0",
+  <span class="hl">"doc_code"</span>: "45/2019/QH14",
+  <span class="hl">"article"</span>: "Điều 98",
+  <span class="hl">"effective_status"</span>: "CON_HIEU_LUC",
+  <span class="hl">"references"</span>: ["145/2020/ND-CP::Dieu_55"],
+  <span class="hl">"text"</span>: "Tiền lương làm thêm giờ, làm việc vào ban đêm..."
+}</pre>
+            </div>
+            <div id="jsonl-train" class="tab-pane">
+              <pre class="code-box">{
+  <span class="hl">"query"</span>: "Làm thêm giờ vào ngày lễ được tính lương thế nào?",
+  <span class="hl">"positive"</span>: ["45/2019/QH14::Dieu_98", "145/2020/ND-CP::Dieu_55"],
+  <span class="hl">"hard_negatives"</span>: ["45/2019/QH14::Dieu_97", "45/2019/QH14::Dieu_107"]
+}</pre>
+            </div>
+            <div id="jsonl-bench" class="tab-pane">
+              <pre class="code-box">{
+  <span class="hl">"id"</span>: "Q_042",
+  <span class="hl">"style"</span>: "cross_reference_multi_article",
+  <span class="hl">"question"</span>: "Người lao động làm thêm ban đêm ngày Tết tính lương ra sao?",
+  <span class="hl">"gold_articles"</span>: ["45/2019/QH14::Dieu_98", "145/2020/ND-CP::Dieu_55", "145/2020/ND-CP::Dieu_56"]
+}</pre>
+            </div>
+          </div>
+          <div class="fig-box anim d3" onclick="openZoom(this)">
+            <span class="zoom-hint">🔍 Nhấn để phóng to</span>
+            <img src="assets/fig_6.png" alt="Hình 3.1 Sơ đồ phân tách và chunking" />
+            <div class="fig-cap">Hình 3.1. Sơ đồ thuật toán phân tách Bộ Pháp điển, trích xuất dẫn chiếu &amp; phân đoạn</div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>PBL6 – LexGraph VN | Nhấn các tab để xem cấu trúc JSONL thực tế</span>
+        <span class="dut-badge">ĐH BÁCH KHOA - ĐHĐN</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 14: ONTOLOGY & SHACL -->
+    <section class="slide slide-content" data-title="Ontology 2 Tầng & Kiểm định SHACL">
+      <div class="slide-header">
+        <div>
+          <h2>Luồng Ngoại tuyến (3): Ontology 2 Tầng &amp; Kiểm định SHACL</h2>
+          <p>Biểu diễn tri thức chuẩn W3C, kiểm định toàn vẹn dữ liệu và chuyển chiếu đồng bộ đa kho</p>
+        </div>
+        <span class="part-pill">PIPELINE OFFLINE • ONTOLOGY</span>
+      </div>
+      <div class="body-area">
+        <div class="split-left">
+          <div class="fig-box anim d1" onclick="openZoom(this)">
+            <span class="zoom-hint">🔍 Nhấn để phóng to</span>
+            <img src="assets/fig_5.png" alt="Hình 2.2 Mô hình Ontology 2 tầng" />
+            <div class="fig-cap">Hình 2.2. Mô hình Ontology pháp luật hai tầng và cơ chế ánh xạ liên tầng</div>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:14px;">
+            <div class="card anim d2">
+              <h3>Kiến trúc Ontology Pháp luật (v4)</h3>
+              <ul>
+                <li><strong>Quy mô lược đồ:</strong> <strong>96 lớp</strong> khái niệm, <strong>75 quan hệ</strong>, <strong>40 thuộc tính</strong> dữ liệu.</li>
+                <li><strong>Chuẩn W3C:</strong> Kế thừa <code>PROV-O</code> (truy xuất nguồn gốc) &amp; <code>OWL-Time</code> (khoảng hiệu lực).</li>
+                <li><strong>Ánh xạ 2 tầng:</strong> Tách biệt nhưng liên kết chặt <em>Văn bản nguồn</em> ↔ <em>Bộ Pháp điển</em>.</li>
+              </ul>
+            </div>
+            <div class="card green anim d3">
+              <h3>Kiểm định SHACL &amp; Đồng bộ Đa kho</h3>
+              <ul>
+                <li><strong>SHACL Validation:</strong> Kiểm định đóng toàn bộ <strong>58.215 bộ ba chính</strong> + 2.869 bộ ba phụ lục → <strong>0 vi phạm</strong>.</li>
+                <li><strong>Chiếu đồng bộ:</strong> RDF (nguồn chân lý) → <strong>Neo4j</strong> (Graph), <strong>Qdrant</strong> (Vector) &amp; <strong>Cloudflare R2</strong> (File gốc).</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>PBL6 – LexGraph VN | Ontology 2 tầng &amp; SHACL</span>
+        <span class="dut-badge">ĐH BÁCH KHOA - ĐHĐN</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 15: MODEL FINETUNING -->
+    <section class="slide slide-content" data-title="Finetuning Mô hình Embedding BGE-M3">
+      <div class="slide-header">
+        <div>
+          <h2>Finetuning Mô hình Embedding Chuyên miền Pháp luật</h2>
+          <p>Thu hẹp khoảng cách ngôn ngữ đời thường – văn phong quy phạm trên nền BAAI/bge-m3</p>
+        </div>
+        <span class="part-pill">FINETUNING • BGE-M3</span>
+      </div>
+      <div class="body-area">
+        <div class="grid-2" style="flex: 1;">
+          <div class="card anim d1">
+            <h3>1. Mô hình nền &amp; Dữ liệu Huấn luyện (JSONL)</h3>
+            <ul>
+              <li><strong>Lựa chọn <code>BAAI/bge-m3</code>:</strong> Vector <strong>1.024 chiều</strong>, cửa sổ ngữ cảnh <strong>8.192 token</strong> (không cắt cụt điều luật dài như MPNet 128 token).</li>
+              <li><strong>Tập dữ liệu JSONL:</strong> <strong>3.196</strong> câu hỏi thực tế, <strong>3.298</strong> mẫu tích cực (positive) và <strong>31.907</strong> mẫu âm khó (Hard Negatives).</li>
+              <li><strong>Độ phủ:</strong> 2.648 văn bản thuộc 35/45 chủ đề Bộ Pháp điển.</li>
+            </ul>
+          </div>
+          <div class="card cyan anim d2">
+            <h3>2. Chiến lược Huấn luyện (v1 vs v2)</h3>
+            <ul>
+              <li><strong>Finetune v1:</strong> Huấn luyện đối chiếu cơ bản trên tập cặp câu hỏi – điều luật.</li>
+              <li><strong>Finetune v2 (Tối ưu):</strong> Kết hợp hàm mất mát <code>MatryoshkaLoss</code> + <code>MultipleNegativesRankingLoss</code> cùng Hard Negatives.</li>
+              <li><strong>Kết quả học biểu diễn:</strong> Phân tách sắc nét các điều luật có từ ngữ gần giống nhau (VD: làm thêm giờ vs nghỉ phép).</li>
+            </ul>
+          </div>
+          <div class="card green anim d3" style="grid-column: 1 / -1;">
+            <h3>3. Tác động Thực tế của Finetuning kết hợp Knowledge Graph</h3>
+            <ul>
+              <li><strong>Tăng độ chính xác hạt giống:</strong> Trên phân nhóm 133 câu dẫn chiếu đa điều, <strong>Hit@1</strong> tăng từ <strong>81,20%</strong> (Base+KG) lên <strong>86,47%</strong> (Finetune v2+KG).</li>
+              <li><strong>Hiệu ứng "bình thông nhau" với Neo4j:</strong> Hạt giống Vector càng chuẩn xác thì bước mở rộng Đồ thị càng kéo đúng Nghị định/Thông tư hướng dẫn, đưa <strong>Hit@10 đạt 100,00%</strong>.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>PBL6 – LexGraph VN | Huấn luyện tinh chỉnh Embedding</span>
+        <span class="dut-badge">ĐH BÁCH KHOA - ĐHĐN</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 16: ONLINE PIPELINE OVERVIEW -->
+    <section class="slide slide-content" data-title="Tổng quan Luồng Trực tuyến (7 Bước)">
+      <div class="slide-header">
+        <div>
+          <h2>Tổng quan Luồng Hỏi đáp Trực tuyến (Online Pipeline)</h2>
+          <p>Quy trình 7 bước Hybrid KG-RAG từ câu hỏi người dùng đến câu trả lời có hậu kiểm</p>
+        </div>
+        <span class="part-pill">PIPELINE ONLINE • TỔNG QUAN</span>
+      </div>
+      <div class="body-area">
+        <div class="fig-box anim d1" style="flex:1;" onclick="openZoom(this)">
+          <span class="zoom-hint">🔍 Nhấn để phóng to</span>
+          <img src="assets/fig_9.png" alt="Hình 3.4 Luồng xử lý truy vấn trực tuyến" />
+          <div class="fig-cap">Hình 3.4. Kiến trúc tổng thể luồng xử lý truy vấn trực tuyến Hybrid KG-RAG</div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>PBL6 – LexGraph VN | Nhấn vào sơ đồ để phóng to</span>
+        <span class="dut-badge">ĐH BÁCH KHOA - ĐHĐN</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 17: STEP 1-2 -->
+    <section class="slide slide-content" data-title="Bước 1–2: Phân loại & Viết lại câu hỏi">
+      <div class="slide-header">
+        <div>
+          <h2>Luồng Trực tuyến (Bước 1–2): Phân loại Ý định &amp; Viết lại Câu hỏi</h2>
+          <p>Hiểu ngữ cảnh hội thoại nhiều lượt (Multi-turn) trước khi truy vấn tri thức</p>
+        </div>
+        <span class="part-pill">PIPELINE ONLINE • BƯỚC 1–2</span>
+      </div>
+      <div class="body-area">
+        <div class="grid-3">
+          <div class="card anim d1">
+            <h3>Bước 1: Đầu vào &amp; Lịch sử</h3>
+            <ul>
+              <li><strong>Câu hỏi tự nhiên:</strong> Tiếng Việt theo tình huống thực tế hoặc tra cứu trực tiếp.</li>
+              <li><strong>Lịch sử hội thoại:</strong> Theo dõi các lượt hỏi-đáp trước đó để giải quyết đại từ thay thế (<em>"vậy còn trường hợp đó thì sao?"</em>).</li>
+            </ul>
+          </div>
+          <div class="card cyan anim d2">
+            <h3>Bước 2a: Phân loại Ý định</h3>
+            <ul>
+              <li><strong>Tra cứu pháp luật:</strong> Kích hoạt đầy đủ luồng Hybrid KG-RAG.</li>
+              <li><strong>Giao tiếp / Ngoài phạm vi:</strong> Phản hồi lịch sự hoặc từ chối an toàn, không truy vấn lãng phí tài nguyên.</li>
+            </ul>
+          </div>
+          <div class="card green anim d3">
+            <h3>Bước 2b: Viết lại Câu hỏi Độc lập</h3>
+            <ul>
+              <li><strong>Query Rewriting:</strong> Tổng hợp câu hỏi hiện tại + lịch sử thành một câu hỏi độc lập, đầy đủ chủ thể pháp lý.</li>
+              <li><strong>Lợi ích:</strong> Giữ nguyên ý định truy vấn, tăng độ chính xác cho tầng tìm kiếm Vector.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>PBL6 – LexGraph VN | Tiền xử lý truy vấn trực tuyến</span>
+        <span class="dut-badge">ĐH BÁCH KHOA - ĐHĐN</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 18: STEP 3 -->
+    <section class="slide slide-content" data-title="Bước 3: Truy hồi Lai & Lọc Hiệu lực">
+      <div class="slide-header">
+        <div>
+          <h2>Luồng Trực tuyến (Bước 3): Truy hồi Lai &amp; Lọc Hiệu lực</h2>
+          <p>Tìm kiếm Vector dày đặc trên Qdrant kết hợp bộ lọc hiệu lực và ngưỡng an toàn</p>
+        </div>
+        <span class="part-pill">PIPELINE ONLINE • BƯỚC 3</span>
+      </div>
+      <div class="body-area">
+        <div class="grid-2">
+          <div class="card anim d1">
+            <h3>Tìm kiếm Vector (BGE-M3 Fine-tuned)</h3>
+            <ul>
+              <li><strong>Biểu diễn:</strong> Nhúng câu hỏi độc lập thành vector 1.024 chiều chuẩn hóa L2.</li>
+              <li><strong>Truy vấn Qdrant:</strong> Độ đo Cosine trên 1.481 chunks pháp lý để chọn tập hạt giống ban đầu.</li>
+            </ul>
+          </div>
+          <div class="card amber anim d2">
+            <h3>Lọc Hiệu lực Văn bản Nghiêm ngặt</h3>
+            <ul>
+              <li><strong>Mốc thời gian:</strong> Kiểm tra trạng thái còn hiệu lực tại ngày truy vấn hiện hành.</li>
+              <li><strong>Loại trừ rủi ro:</strong> Chặn văn bản đã hết hiệu lực hoặc bị thay thế toàn phần ngay từ tầng truy hồi.</li>
+            </ul>
+          </div>
+          <div class="card cyan anim d3" style="grid-column: 1 / -1;">
+            <h3>Giá trị của Ngưỡng Lọc Thô An toàn (0,55 vs 0,72)</h3>
+            <ul>
+              <li><strong>High-Recall Safe Filtering:</strong> Chỉ loại bỏ nhiễu rõ rệt ở phần đuôi với ngưỡng tương đối <strong>0,55 × top-1</strong> (thay vì ngưỡng chặt 0,72).</li>
+              <li><strong>Minh chứng thực tế (Ca C4 – Làm thêm giờ lễ, tết):</strong> Điều 98 BLLĐ 2019 đạt <code>0,7593</code>; Điều 55 NĐ 145/2020 đạt <code>0,5443</code> (71,7%). Ngưỡng 0,72 suýt loại nhầm Điều 55, còn ngưỡng <strong>0,55</strong> bảo toàn trọn vẹn để LLM chọn đúng cả 2 Điều.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>PBL6 – LexGraph VN | Truy hồi Vector &amp; Lọc hiệu lực</span>
+        <span class="dut-badge">ĐH BÁCH KHOA - ĐHĐN</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 19: STEP 4 -->
+    <section class="slide slide-content" data-title="Bước 4: Mở rộng Đồ thị Tri thức (Neo4j)">
+      <div class="slide-header">
+        <div>
+          <h2>Luồng Trực tuyến (Bước 4): Mở rộng Đồ thị Tri thức (Neo4j)</h2>
+          <p>Duyệt quan hệ dẫn chiếu có rào chắn và cơ chế tính điểm liên đới (Coupled Citation Scoring)</p>
+        </div>
+        <span class="part-pill">PIPELINE ONLINE • BƯỚC 4</span>
+      </div>
+      <div class="body-area">
+        <div class="split-left">
+          <div class="fig-box anim d1" onclick="openZoom(this)">
+            <span class="zoom-hint">🔍 Nhấn để phóng to</span>
+            <img src="assets/fig_4.png" alt="Hình 2.1 Quy trình truy hồi lai và mở rộng đồ thị" />
+            <div class="fig-cap">Hình 2.1. Quy trình truy hồi lai kết hợp Bi-Encoder, Mở rộng Đồ thị Tri thức và Tái xếp hạng</div>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:14px;">
+            <div class="card anim d2">
+              <h3>Mở rộng Đồ thị có Rào chắn</h3>
+              <ul>
+                <li><strong>Quan hệ duyệt:</strong> <code>REFERS_TO</code>, <code>CITES_COMPONENT</code>, quan hệ hướng dẫn &amp; sửa đổi/bổ sung.</li>
+                <li><strong>Rào chắn độ sâu:</strong> Giới hạn tối đa <strong>≤ 2 bước</strong> để tránh bùng nổ nhiễu; hỗ trợ trích đúng Khoản/Điểm đích.</li>
+              </ul>
+            </div>
+            <div class="card green anim d3">
+              <h3>Coupled Citation Scoring (γ = 0,92)</h3>
+              <ul>
+                <li><strong>Công thức:</strong> <code>s_expand = 0,92 × s_seed</code>.</li>
+                <li><strong>Ý nghĩa:</strong> Điều luật hướng dẫn (Nghị định/Thông tư) thừa kế điểm từ hạt giống, được kéo thẳng vào Top 3–5 thay vì chìm ở cuối.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>PBL6 – LexGraph VN | Mở rộng Đồ thị Tri thức Neo4j</span>
+        <span class="dut-badge">ĐH BÁCH KHOA - ĐHĐN</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 20: STEP 5-7 -->
+    <section class="slide slide-content" data-title="Bước 5–7: Adaptive Safe, Phụ lục & Hậu kiểm">
+      <div class="slide-header">
+        <div>
+          <h2>Luồng Trực tuyến (Bước 5–7): Adaptive Safe, Phụ lục &amp; Hậu kiểm</h2>
+          <p>Tinh lọc bằng chứng, ghép Phụ lục từ R2 và xác minh trích dẫn 1-1 chống ảo giác</p>
+        </div>
+        <span class="part-pill">PIPELINE ONLINE • BƯỚC 5–7</span>
+      </div>
+      <div class="body-area">
+        <div class="split-left">
+          <div class="fig-box anim d1" onclick="openZoom(this)">
+            <span class="zoom-hint">🔍 Nhấn để phóng to</span>
+            <img src="assets/fig_10.png" alt="Hình 3.5 Sinh câu trả lời và hậu kiểm trích dẫn" />
+            <div class="fig-cap">Hình 3.5. Quy trình sinh câu trả lời có căn cứ pháp lý và hậu kiểm trích dẫn</div>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            <div class="card anim d2">
+              <h3>5. Adaptive Safe &amp; LLM Rerank</h3>
+              <ul>
+                <li><strong>Adaptive Safe:</strong> Truy vấn tối đa 8 chunks (<strong>giảm 50%</strong> so với 16), co giãn 3–8 Điều (TB 7,59 Điều).</li>
+                <li><strong>Listwise Rerank:</strong> LLM chọn lọc tối đa Top-5 bằng chứng sát nhất.</li>
+              </ul>
+            </div>
+            <div class="card amber anim d3">
+              <h3>6. Bổ sung Phụ lục từ Cloudflare R2</h3>
+              <ul><li>Tự động đính kèm danh mục, bảng biểu &amp; đường dẫn tệp gốc (tô sáng tọa độ khối/hàng bảng).</li></ul>
+            </div>
+            <div class="card green anim d4">
+              <h3>7. Sinh &amp; Hậu kiểm Trích dẫn 1-1</h3>
+              <ul><li><strong>Citations All Verified:</strong> Đối chiếu mọi số hiệu Điều/Văn bản trong câu trả lời với bằng chứng; đẩy căn cứ thừa vào Nhật ký loại trừ.</li></ul>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>PBL6 – LexGraph VN | Hậu kiểm trích dẫn tự động</span>
+        <span class="dut-badge">ĐH BÁCH KHOA - ĐHĐN</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 21: RESULTS 1 -->
+    <section class="slide slide-content" data-title="Kết quả Thực nghiệm (1): Đối chứng Mô hình">
+      <div class="slide-header">
+        <div>
+          <h2>Kết quả Thực nghiệm (1): Đối chứng Mô hình &amp; Vai trò KG</h2>
+          <p>Đánh giá trên bộ benchmark 201 câu hỏi (25 chủ đề, 5 phong cách truy vấn)</p>
+        </div>
+        <span class="part-pill">PHẦN 4 • THỰC NGHIỆM</span>
+      </div>
+      <div class="body-area">
+        <div class="split-left">
+          <div class="fig-box anim d1" onclick="openZoom(this)">
+            <span class="zoom-hint">🔍 Nhấn để phóng to</span>
+            <img src="assets/fig_15.png" alt="Hình 4.5 So sánh 3 mô hình Embedding" />
+            <div class="fig-cap">Hình 4.5. So sánh hiệu năng 3 mô hình Embedding kết hợp Đồ thị Tri thức (201 câu)</div>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:14px;">
+            <div class="kpi anim d2" style="flex:1;"><div class="kpi-val">79,10%</div><div class="kpi-lbl">Hit@1 (BGE-M3 + KG)</div><div class="kpi-sub">Vượt BKAI (52,74%) &amp; MPNet (24,88%)</div></div>
+            <div class="kpi cyan anim d3" style="flex:1;"><div class="kpi-val">98,01%</div><div class="kpi-lbl">Hit@10 (BGE-M3 + KG)</div><div class="kpi-sub">MRR@10 = 0,8552 | NDCG@10 = 0,8484</div></div>
+            <div class="kpi green anim d4" style="flex:1;"><div class="kpi-val">+15,83%</div><div class="kpi-lbl">Tăng trưởng Recall@10 nhờ KG</div><div class="kpi-sub">Vector thuần 68,45% → +KG đạt 84,28%</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>PBL6 – LexGraph VN | Thực nghiệm đối chứng trên 201 câu</span>
+        <span class="dut-badge">ĐH BÁCH KHOA - ĐHĐN</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 22: RESULTS 2 -->
+    <section class="slide slide-content" data-title="Kết quả Thực nghiệm (2): Finetune v2 & Adaptive Safe">
+      <div class="slide-header">
+        <div>
+          <h2>Kết quả Thực nghiệm (2): Đột phá Finetune v2 &amp; Adaptive Safe</h2>
+          <p>Hiệu năng vượt trội trên phân nhóm 133 câu dẫn chiếu đa điều phức tạp</p>
+        </div>
+        <span class="part-pill">PHẦN 4 • THỰC NGHIỆM</span>
+      </div>
+      <div class="body-area">
+        <div class="split-left">
+          <div class="fig-box anim d1" onclick="openZoom(this)">
+            <span class="zoom-hint">🔍 Nhấn để phóng to</span>
+            <img src="assets/fig_16.png" alt="Hình 4.6 Base vs Finetune v1 vs Finetune v2" />
+            <div class="fig-cap">Hình 4.6. So sánh Base, Finetune v1 và Finetune v2 kết hợp Knowledge Graph</div>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:14px;">
+            <div class="kpi green anim d2" style="flex:1;"><div class="kpi-val">100,00%</div><div class="kpi-lbl">Hit@10 (133 câu đa điều)</div><div class="kpi-sub">Finetune v2 + KG thu hồi đủ mọi ca dẫn chiếu</div></div>
+            <div class="kpi anim d3" style="flex:1;"><div class="kpi-val">86,47%</div><div class="kpi-lbl">Hit@1 (133 câu đa điều)</div><div class="kpi-sub">NDCG@10 = 0,9218 | Recall@10 = 88,22%</div></div>
+            <div class="kpi amber anim d4" style="flex:1;"><div class="kpi-val">-50% Chunk</div><div class="kpi-lbl">Adaptive Safe (8 vs 16 chunks)</div><div class="kpi-sub">Bảo toàn 100% Hit@1 (68,16%) &amp; Hit@8 (94,53%)</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>PBL6 – LexGraph VN | Đánh giá Finetune v2 &amp; Adaptive Safe</span>
+        <span class="dut-badge">ĐH BÁCH KHOA - ĐHĐN</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 23: WEB UI DEMO -->
+    <section class="slide slide-content" data-title="Giao diện Hệ thống Web & Neo4j">
+      <div class="slide-header">
+        <div>
+          <h2>Giao diện Hệ thống Web &amp; Trực quan hóa Đồ thị</h2>
+          <p>Minh bạch bằng chứng pháp lý, đồ thị chứng cứ Neo4j và cây Bộ Pháp điển</p>
+        </div>
+        <span class="part-pill">PHẦN 4 • DEMO HỆ THỐNG</span>
+      </div>
+      <div class="body-area">
+        <div class="grid-2">
+          <div class="fig-box anim d1" onclick="openZoom(this)">
+            <span class="zoom-hint">🔍 Nhấn để phóng to</span>
+            <img src="assets/fig_11.png" alt="Hình 4.1 Giao diện hỏi đáp" />
+            <div class="fig-cap">Hình 4.1. Giao diện hỏi đáp kèm trích dẫn &amp; Nhật ký loại trừ</div>
+          </div>
+          <div class="fig-box anim d2" onclick="openZoom(this)">
+            <span class="zoom-hint">🔍 Nhấn để phóng to</span>
+            <img src="assets/fig_12.png" alt="Hình 4.2 Trực quan hóa Neo4j" />
+            <div class="fig-cap">Hình 4.2. Trực quan hóa Đồ thị Tri thức (Neo4j) &amp; đường dẫn chứng cứ</div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>PBL6 – LexGraph VN | Nhấn vào ảnh để phóng to giao diện</span>
+        <span class="dut-badge">ĐH BÁCH KHOA - ĐHĐN</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 24: CLOSING -->
+    <section class="slide slide-hero" data-title="Trân trọng cảm ơn">
+      <div class="hero-bar"></div>
+      <div class="hero-accent"></div>
+      <div class="hero-tag anim d1">KẾT THÚC BÀI TRÌNH BÀY</div>
+      <h1 class="hero-title anim d2" style="font-size: 60px; color: var(--dut-yellow);">TRÂN TRỌNG CẢM ƠN</h1>
+      <div class="hero-sub anim d3" style="font-size: 26px; color: #FFFFFF;">Kính mời Quý Thầy Cô trong Hội đồng đặt câu hỏi!</div>
+      <div class="team-grid anim d4">
+        <div class="team-item">Đề tài: LexGraph VN (KG-RAG + Ontology)</div>
+        <div class="team-item">GVHD: TS. Ninh Khánh Duy</div>
+        <div class="team-gvhd" style="color:#E2E8F0; font-size:15px;">SVTH: Nguyễn Văn Chương • Đoàn Ngọc Minh • Dương Quốc Bảo • Phạm Phú Kha</div>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<!-- Controls -->
+<div id="controls">
+  <button onclick="prevSlide()" title="Slide trước (←)">◀</button>
+  <span id="slide-counter">1 / 24</span>
+  <button onclick="nextSlide()" title="Slide sau (→ / Space)">▶</button>
+  <button onclick="toggleGrid()" title="Xem toàn bộ slide (G)">☰ Danh sách</button>
+  <button onclick="toggleFullscreen()" title="Toàn màn hình (F)">⛶</button>
+</div>
+
+<!-- Grid Overview Modal -->
+<div id="grid-modal">
+  <div class="grid-header">
+    <h2>Danh sách 24 Slide – LexGraph VN (Nhấn để chuyển nhanh)</h2>
+    <button onclick="toggleGrid()" style="padding:8px 16px; border-radius:6px; border:none; background:#DC2626; color:#fff; font-weight:700; cursor:pointer;">Đóng (Esc)</button>
+  </div>
+  <div class="grid-items" id="grid-items"></div>
+</div>
+
+<!-- Lightbox Zoom -->
+<div id="lightbox" onclick="closeZoom()">
+  <img id="lightbox-img" src="" alt="" />
+  <div id="lightbox-cap"></div>
+</div>
+
+<script>
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const total = slides.length;
+  let current = 0;
+
+  function scaleStage() {
+    const stage = document.getElementById('stage');
+    const sw = window.innerWidth / 1280;
+    const sh = window.innerHeight / 720;
+    const scale = Math.min(sw, sh) * 0.96;
+    stage.style.transform = `scale(${scale})`;
+  }
+  window.addEventListener('resize', scaleStage);
+  scaleStage();
+
+  function animateNumbers(slideEl) {
+    slideEl.querySelectorAll('[data-count]').forEach(el => {
+      const target = parseInt(el.getAttribute('data-count'), 10);
+      const duration = 650;
+      const start = performance.now();
+      function step(now) {
+        const p = Math.min((now - start) / duration, 1);
+        const val = Math.floor(target * (1 - Math.pow(1 - p, 3)));
+        el.textContent = val.toLocaleString('vi-VN');
+        if (p < 1) requestAnimationFrame(step);
+        else el.textContent = target.toLocaleString('vi-VN');
+      }
+      requestAnimationFrame(step);
+    });
+  }
+
+  function showSlide(idx) {
+    if (idx < 0 || idx >= total) return;
+    slides.forEach((s, i) => {
+      s.classList.remove('active', 'prev');
+      if (i === idx) s.classList.add('active');
+      else if (i < idx) s.classList.add('prev');
+    });
+    current = idx;
+    document.getElementById('slide-counter').textContent = `${current + 1} / ${total}`;
+    document.getElementById('progress-bar').style.width = `${((current + 1) / total) * 100}%`;
+    animateNumbers(slides[current]);
+    renderGrid();
+  }
+
+  function nextSlide() { if (current < total - 1) showSlide(current + 1); }
+  function prevSlide() { if (current > 0) showSlide(current - 1); }
+
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
+    else document.exitFullscreen().catch(() => {});
+  }
+
+  function renderGrid() {
+    const container = document.getElementById('grid-items');
+    container.innerHTML = '';
+    slides.forEach((s, i) => {
+      const div = document.createElement('div');
+      div.className = 'grid-thumb' + (i === current ? ' current' : '');
+      div.innerHTML = `<div class="g-num">SLIDE ${i + 1}</div><div class="g-title">${s.dataset.title || ''}</div>`;
+      div.onclick = () => { showSlide(i); toggleGrid(); };
+      container.appendChild(div);
+    });
+  }
+
+  function toggleGrid() {
+    const m = document.getElementById('grid-modal');
+    m.classList.toggle('open');
+  }
+
+  function openZoom(box) {
+    const img = box.querySelector('img');
+    const cap = box.querySelector('.fig-cap');
+    document.getElementById('lightbox-img').src = img.src;
+    document.getElementById('lightbox-cap').textContent = cap ? cap.textContent : '';
+    document.getElementById('lightbox').classList.add('open');
+  }
+  function closeZoom() {
+    document.getElementById('lightbox').classList.remove('open');
+  }
+
+  function switchTab(btn, paneId) {
+    const card = btn.closest('.card');
+    card.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    card.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(paneId).classList.add('active');
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      closeZoom();
+      document.getElementById('grid-modal').classList.remove('open');
+      return;
+    }
+    if (document.getElementById('lightbox').classList.contains('open') ||
+        document.getElementById('grid-modal').classList.contains('open')) return;
+    if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); nextSlide(); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); prevSlide(); }
+    else if (e.key === 'Home') showSlide(0);
+    else if (e.key === 'End') showSlide(total - 1);
+    else if (e.key.toLowerCase() === 'f') toggleFullscreen();
+    else if (e.key.toLowerCase() === 'g') toggleGrid();
+  });
+
+  showSlide(0);
+</script>
+</body>
+</html>

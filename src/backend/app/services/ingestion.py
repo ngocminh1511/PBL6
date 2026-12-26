@@ -17,6 +17,8 @@ def _describe_failure(exc: BaseException, last_status: str | None) -> str:
         if exc_name == "AuthError":
             return "Lỗi xác thực Modal (AuthError): Chưa đăng nhập hoặc thiếu MODAL_TOKEN_ID / MODAL_TOKEN_SECRET."
         if exc_name == "NotFoundError":
+            if last_status == "parsing":
+                return "Không tìm thấy ứng dụng OCR trên Modal (NotFoundError): Chưa deploy app hoặc sai OCR_MODAL_APP_NAME (chạy 'modal deploy scripts/modal_ocr.py')."
             return "Không tìm thấy ứng dụng Modal (NotFoundError): Chưa deploy app hoặc sai MODAL_APP_NAME (chạy 'modal deploy scripts/modal_embed.py')."
         return f"Lỗi dịch vụ GPU Modal ({exc_name}). Kiểm tra cấu hình Modal hoặc chuyển sang local."
     if module.startswith("neo4j"):
