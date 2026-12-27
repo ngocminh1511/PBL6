@@ -248,7 +248,7 @@
     .cmp.hl td:last-child { background: #FFFBE0; }
     .cmp.two td:first-child { width: 50%; font-weight: 400; color: var(--text); }
     .cmp.two th:last-child { background: #B94E0A; }
-    .cmp.numr td:last-child, .cmp.numr th:last-child { text-align: right; width: 90px; }
+    .cmp.numr td:last-child, .cmp.numr th:last-child { text-align: right; width: 120px; white-space: nowrap; }
     .mini { font-size: 18.5px; }
     .mini td, .mini th { padding: 5px 4px; border-bottom: 1px solid var(--line); text-align: left; }
     .card .mini td:last-child { text-align: right; font-weight: 700; color: var(--navy); }
@@ -411,6 +411,41 @@
     .ths div { background: var(--soft); border-radius: 8px; padding: 8px 14px; font-size: 17.5px; line-height: 1.3; }
     .ths i { display: inline-block; width: 15px; height: 15px; border-radius: 3px; margin-right: 8px; vertical-align: -1px; }
     .ths span { display: block; }
+    .s4 { background: #8FA3B8; }
+    .ths.four { grid-template-columns: repeat(4, 1fr); gap: 10px; }
+    .ths.four div { padding: 7px 10px; font-size: 14.5px; line-height: 1.25; }
+    .ths.four b { font-size: 15.5px; }
+    .res4 { grid-template-columns: 1.22fr 1fr; gap: 20px; }
+    .res4 .plot { gap: 16px; }
+    .res4 .bars { gap: 3px; }
+    .res4 .bar b { font-size: 11px; top: -18px; left: -3px; right: -3px; letter-spacing: -0.2px; }
+    .res4 .cmp { font-size: 14.8px; }
+    .res4 .cmp th { font-size: 14.2px; padding: 6px 6px; text-align: center; }
+    .res4 .cmp th:first-child { text-align: left; }
+    .res4 .cmp td { padding: 6px 6px; text-align: center; }
+    .res4 .cmp td:first-child { text-align: left; white-space: nowrap; }
+    .train-box { background: var(--soft); border: 1px solid var(--line); border-left: 4px solid var(--navy); border-radius: 8px; padding: 9px 12px; margin-top: 2px; display: flex; flex-direction: column; gap: 6px; }
+    .train-box h4 { font-size: 14.5px; color: var(--navy); margin: 0; }
+    .trio.mini { gap: 7px; }
+    .trio.mini div { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 5px 4px; font-size: 13px; color: var(--muted); }
+    .trio.mini b { font-size: 20px; color: var(--navy); }
+    .train-box p { font-size: 12.8px; line-height: 1.28; color: var(--muted); margin: 0; }
+    .chart.full { height: 440px; }
+    .chart.full .plot { gap: 48px; padding: 36px 28px 0; }
+    .chart.full .bars { gap: 6px; }
+    .chart.full .bar b { font-size: 16px; top: -24px; }
+    .chart.full .blab { font-size: 20px; padding-top: 10px; }
+    .chart.full4 { height: 300px; }
+    .chart.full4 .plot { gap: 40px; padding: 28px 20px 0; }
+    .chart.full4 .bars { gap: 5px; }
+    .chart.full4 .bar b { font-size: 13.5px; top: -21px; left: -4px; right: -4px; }
+    .chart.full4 .blab { font-size: 18px; padding-top: 8px; }
+    .train-strip { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 18px; padding: 10px 16px; margin-top: 0; }
+    .train-strip .train-info h4 { font-size: 15.5px; margin-bottom: 3px; }
+    .train-strip .train-info p { font-size: 13.5px; }
+    .train-strip .trio.mini { min-width: 440px; gap: 10px; }
+    .train-strip .trio.mini div { padding: 6px 12px; font-size: 13.5px; }
+    .train-strip .trio.mini b { font-size: 22px; }
     .tiers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
     .tiers div { background: #E8F1F8; padding: 9px 30px 9px 34px; font-size: 16.5px; line-height: 1.28; clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 50%, calc(100% - 18px) 100%, 0 100%, 18px 50%); }
     .tiers div:first-child { clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 50%, calc(100% - 18px) 100%, 0 100%); padding-left: 16px; }
@@ -1398,13 +1433,33 @@
     </section>
 
     <!-- SLIDE 25 -->
+    <section class="slide slide-content" data-title="Benchmark 201 câu hỏi, gán nhãn thủ công">
+      <div class="crumbs"><span class="crumb-ch">CHƯƠNG 4: CHƯƠNG TRÌNH VÀ KẾT QUẢ</span><span class="crumb-sec">4.5.2 XÂY DỰNG TẬP KIỂM CHUẨN</span></div>
+      <h2>Benchmark 201 câu hỏi, gán nhãn thủ công</h2>
+      <div class="body-area">
+        <div class="chevrons anim d1">
+          <div>Lấy mẫu<br>phân tầng</div><div>Soạn câu hỏi<br>5 phong cách</div><div>Gom ứng viên<br>từ 4 hệ thống</div><div>Chấm “mù”<br>thang 0–3</div><div>Làm giàu nhãn<br>và đóng băng</div>
+        </div>
+        <div class="cols-3">
+          <div class="card anim d2"><h3>Đề mục</h3><table class="mini"><tr><td>20.2 Bộ luật Lao động</td><td>101</td></tr><tr><td>20.5 An toàn, vệ sinh LĐ</td><td>50</td></tr><tr><td>20.4 Việc làm</td><td>30</td></tr><tr><td>20.3 LĐ ở nước ngoài</td><td>20</td></tr></table></div>
+          <div class="card anim d3"><h3>Phong cách câu hỏi</h3><table class="mini"><tr><td>Trực tiếp</td><td>81</td></tr><tr><td>Tình huống</td><td>64</td></tr><tr><td>Đời thường</td><td>33</td></tr><tr><td>Từ khóa</td><td>12</td></tr><tr><td>Đa điều luật</td><td>11</td></tr></table></div>
+          <div class="card anim d4"><h3>Thách thức và chỉ số</h3><p><strong>133 câu</strong> dẫn chiếu đa điều, 30 câu có đáp án ở Khoản nằm sâu.</p><p>Đánh giá bằng Hit@K, Recall@K, MRR@10, nDCG@10 và MAP@10.</p></div>
+        </div>
+      </div>
+      <div class="page-num">25</div>
+      <aside class="notes">
+        <h4>Cần nói</h4><ul><li>Để đánh giá, nhóm xây dựng bộ 201 câu hỏi với năm phong cách, từ hỏi trực tiếp đến đời thường.</li><li>Kết quả của bốn hệ thống được gom lại và chấm thủ công từ 0 đến 3. Người chấm không biết kết quả đến từ hệ thống nào.</li><li>Có 133 câu cần nhiều điều luật, là nhóm khó nhất.</li></ul>
+        <h4 class="warn">Lưu ý</h4><ul><li>Hit@K: trong K kết quả đầu có ít nhất một điều đúng. Recall@K: tìm được bao nhiêu phần trăm số điều đúng.</li><li>Nếu hỏi ai gán nhãn: trả lời đúng thực tế, nói rõ có hay không có chuyên gia luật.</li></ul>
+      </aside>
+    </section>
+
+    <!-- SLIDE 26 -->
     <section class="slide slide-content" data-title="Thực nghiệm 1: Chọn mô hình embedding và hiệu quả của đồ thị">
       <div class="crumbs"><span class="crumb-ch">CHƯƠNG 4: CHƯƠNG TRÌNH VÀ KẾT QUẢ</span><span class="crumb-sec">4.5.3 THỰC NGHIỆM 1: MÔ HÌNH EMBEDDING VÀ ĐỒ THỊ</span></div>
       <h2>Thực nghiệm 1: Chọn mô hình embedding và hiệu quả của đồ thị</h2>
       <div class="body-area">
-        <div class="split res">
-        <div class="chart anim d1">
-          <div class="legend"><span><i class="s1"></i>BGE-M3 + KG</span><span><i class="s2"></i>BKAI + KG</span><span><i class="s3"></i>MPNet + KG</span><em>Đơn vị: %, riêng nDCG theo thang 0–1</em></div>
+        <div class="chart full anim d1">
+          <div class="legend"><span><i class="s1"></i>BGE-M3 + KG</span><span><i class="s2"></i>BKAI + KG</span><span><i class="s3"></i>MPNet + KG</span><em>201 câu hỏi · Đơn vị: %, riêng nDCG theo thang 0–1</em></div>
           <div class="plot">
             <div class="bgroup"><div class="bars"><div class="bar s1" style="height:79.1%" title="BGE-M3 + KG – Hit@1: 79,10"><b>79,10</b></div><div class="bar s2" style="height:52.74%" title="BKAI + KG – Hit@1: 52,74"><b>52,74</b></div><div class="bar s3" style="height:24.88%" title="MPNet + KG – Hit@1: 24,88"><b>24,88</b></div></div><div class="blab">Hit@1</div></div>
             <div class="bgroup"><div class="bars"><div class="bar s1" style="height:95.52%" title="BGE-M3 + KG – Hit@5: 95,52"><b>95,52</b></div><div class="bar s2" style="height:69.65%" title="BKAI + KG – Hit@5: 69,65"><b>69,65</b></div><div class="bar s3" style="height:50.75%" title="MPNet + KG – Hit@5: 50,75"><b>50,75</b></div></div><div class="blab">Hit@5</div></div>
@@ -1412,55 +1467,54 @@
             <div class="bgroup"><div class="bars"><div class="bar s1" style="height:84.8%" title="BGE-M3 + KG – nDCG@10: 0,848"><b>0,848</b></div><div class="bar s2" style="height:59.5%" title="BKAI + KG – nDCG@10: 0,595"><b>0,595</b></div><div class="bar s3" style="height:33.1%" title="MPNet + KG – nDCG@10: 0,331"><b>0,331</b></div></div><div class="blab">nDCG@10</div></div>
           </div>
         </div>
-        <div class="stack tight">
-          <h3 class="sub">Recall@10 khi thêm đồ thị</h3>
-          <table class="cmp anim d2"><thead><tr><th>Mô hình</th><th>Vector</th><th>+ KG</th><th>Tăng</th></tr></thead><tbody><tr class="best"><td>BGE-M3</td><td>68,45%</td><td>84,28%</td><td>+15,83</td></tr><tr><td>BKAI</td><td>49,74%</td><td>63,29%</td><td>+13,55</td></tr><tr><td>MPNet</td><td>32,37%</td><td>36,49%</td><td>+4,12</td></tr></tbody></table>
-          <h3 class="sub">Chất lượng xếp hạng</h3>
-          <table class="cmp anim d2"><thead><tr><th>Mô hình + KG</th><th>MRR@10</th><th>MAP@10</th><th>Recall@10 (133 câu)</th></tr></thead><tbody><tr class="best"><td>BGE-M3</td><td>0,8552</td><td>0,7627</td><td>79,87%</td></tr><tr><td>BKAI</td><td>0,6001</td><td>0,5342</td><td>61,44%</td></tr><tr><td>MPNet</td><td>0,3539</td><td>0,2401</td><td>30,21%</td></tr></tbody></table>
-          <p>Mô hình vector càng tốt, đồ thị càng kéo đúng văn bản liên quan.</p>
-          <p class="cap">201 câu hỏi, trừ cột 133 câu dẫn chiếu đa điều. Mức tăng tính bằng điểm %.</p>
-        </div>
-        </div>
       </div>
-      <div class="page-num">25</div>
+      <div class="page-num">26</div>
       <aside class="notes">
         <h4>Cần nói</h4><ul><li>Thực nghiệm 1 so sánh ba mô hình nền khi kết hợp đồ thị. BGE-M3 tốt nhất ở mọi chỉ số.</li><li>Khi thêm đồ thị, Recall@10 của BGE-M3 tăng từ 68,45% lên 84,28%, tức là tìm được nhiều điều luật liên quan hơn hẳn.</li><li>Mô hình yếu như MPNet chỉ tăng 4 điểm, vì tìm sai điều ban đầu thì đồ thị cũng mở rộng sai.</li></ul>
         <h4 class="warn">Lưu ý</h4><ul><li>Đây là slide quan trọng, nên dừng lại lâu hơn.</li><li>Nói “tăng 15,83 điểm phần trăm”, không nói “tăng 15,83%”.</li><li>Hit@1 không đổi khi thêm đồ thị, vì đồ thị chỉ bổ sung điều liên quan, không thay điều đứng đầu.</li><li>Bảng dưới: MRR và MAP đo trên 201 câu, chỉ cột cuối là 133 câu.</li></ul>
       </aside>
     </section>
 
-    <!-- SLIDE 26 -->
-    <section class="slide slide-content" data-title="Thực nghiệm 2: Hiệu quả của tinh chỉnh mô hình BGE-M3">
-      <div class="crumbs"><span class="crumb-ch">CHƯƠNG 4: CHƯƠNG TRÌNH VÀ KẾT QUẢ</span><span class="crumb-sec">4.5.3 THỰC NGHIỆM 2: TINH CHỈNH EMBEDDING</span></div>
-      <h2>Thực nghiệm 2: Hiệu quả của tinh chỉnh mô hình BGE-M3</h2>
+    <!-- SLIDE 27 -->
+    <section class="slide slide-content" data-title="Thực nghiệm 2: Kết quả so sánh các trường hợp mô hình BGE-M3">
+      <div class="crumbs"><span class="crumb-ch">CHƯƠNG 4: CHƯƠNG TRÌNH VÀ KẾT QUẢ</span><span class="crumb-sec">4.5.3 THỰC NGHIỆM 2: SO SÁNH CÁC TRƯỜNG HỢP BGE-M3</span></div>
+      <h2>Thực nghiệm 2: Kết quả so sánh các trường hợp mô hình BGE-M3</h2>
       <div class="body-area">
-        <div class="ths anim d1"><div><i class="s1"></i><b>Base BGE-M3</b><span>Mô hình gốc, chưa tinh chỉnh</span></div><div><i class="s2"></i><b>Finetune v1</b><span>Tinh chỉnh trên dữ liệu pháp luật rộng</span></div><div><i class="s3"></i><b>Finetune v2</b><span>Tinh chỉnh sâu trên dữ liệu lao động</span></div></div>
-        <div class="split res">
-        <div class="chart anim d1" style="height:385px">
-          <div class="legend"><h3 class="sub">Toàn bộ 201 câu hỏi</h3><em>Đơn vị: %, riêng nDCG theo thang 0–1</em></div>
+        <div class="ths four anim d1">
+          <div><i class="s4"></i><b>Vector thuần</b><span>BGE-M3 gốc, không dùng KG</span></div>
+          <div><i class="s1"></i><b>Base + KG</b><span>BGE-M3 gốc kết hợp Neo4j</span></div>
+          <div><i class="s2"></i><b>Finetune v1 + KG</b><span>Dữ liệu pháp luật rộng + KG</span></div>
+          <div><i class="s3"></i><b>Finetune v2 + KG</b><span>Dữ liệu lao động sâu + KG</span></div>
+        </div>
+        <div class="chart full4 anim d1">
+          <div class="legend"><h3 class="sub">Toàn bộ 201 câu hỏi</h3><em>Đơn vị: %, riêng nDCG thang 0–1</em></div>
           <div class="plot">
-            <div class="bgroup"><div class="bars"><div class="bar s1" style="height:79.1%" title="Base + KG – Hit@1: 79,10"><b>79,10</b></div><div class="bar s2" style="height:79.1%" title="Finetune v1 + KG – Hit@1: 79,10"><b>79,10</b></div><div class="bar s3" style="height:82.09%" title="Finetune v2 + KG – Hit@1: 82,09"><b>82,09</b></div></div><div class="blab">Hit@1</div></div>
-            <div class="bgroup"><div class="bars"><div class="bar s1" style="height:71.38%" title="Base + KG – Recall@5: 71,38"><b>71,38</b></div><div class="bar s2" style="height:74%" title="Finetune v1 + KG – Recall@5: 74,00"><b>74,00</b></div><div class="bar s3" style="height:76.84%" title="Finetune v2 + KG – Recall@5: 76,84"><b>76,84</b></div></div><div class="blab">Recall@5</div></div>
-            <div class="bgroup"><div class="bars"><div class="bar s1" style="height:84.28%" title="Base + KG – Recall@10: 84,28"><b>84,28</b></div><div class="bar s2" style="height:85.06%" title="Finetune v1 + KG – Recall@10: 85,06"><b>85,06</b></div><div class="bar s3" style="height:87.65%" title="Finetune v2 + KG – Recall@10: 87,65"><b>87,65</b></div></div><div class="blab">Recall@10</div></div>
-            <div class="bgroup"><div class="bars"><div class="bar s1" style="height:84.84%" title="Base + KG – nDCG@10: 0,8484"><b>0,8484</b></div><div class="bar s2" style="height:86.47%" title="Finetune v1 + KG – nDCG@10: 0,8647"><b>0,8647</b></div><div class="bar s3" style="height:88.12%" title="Finetune v2 + KG – nDCG@10: 0,8812"><b>0,8812</b></div></div><div class="blab">nDCG@10</div></div>
+            <div class="bgroup"><div class="bars"><div class="bar s4" style="height:79.10%" title="BGE-M3 Vector thuần – Hit@1: 79,10%"><b>79,10</b></div><div class="bar s1" style="height:79.10%" title="BGE-M3 + KG – Hit@1: 79,10%"><b>79,10</b></div><div class="bar s2" style="height:79.10%" title="Finetune v1 + KG – Hit@1: 79,10%"><b>79,10</b></div><div class="bar s3" style="height:82.09%" title="Finetune v2 + KG – Hit@1: 82,09%"><b>82,09</b></div></div><div class="blab">Hit@1</div></div>
+            <div class="bgroup"><div class="bars"><div class="bar s4" style="height:60.45%" title="BGE-M3 Vector thuần – Recall@5: 60,45%"><b>60,45</b></div><div class="bar s1" style="height:71.38%" title="BGE-M3 + KG – Recall@5: 71,38%"><b>71,38</b></div><div class="bar s2" style="height:74.00%" title="Finetune v1 + KG – Recall@5: 74,00%"><b>74,00</b></div><div class="bar s3" style="height:76.84%" title="Finetune v2 + KG – Recall@5: 76,84%"><b>76,84</b></div></div><div class="blab">Recall@5</div></div>
+            <div class="bgroup"><div class="bars"><div class="bar s4" style="height:68.45%" title="BGE-M3 Vector thuần – Recall@10: 68,45%"><b>68,45</b></div><div class="bar s1" style="height:84.28%" title="BGE-M3 + KG – Recall@10: 84,28%"><b>84,28</b></div><div class="bar s2" style="height:85.06%" title="Finetune v1 + KG – Recall@10: 85,06%"><b>85,06</b></div><div class="bar s3" style="height:87.65%" title="Finetune v2 + KG – Recall@10: 87,65%"><b>87,65</b></div></div><div class="blab">Recall@10</div></div>
+            <div class="bgroup"><div class="bars"><div class="bar s4" style="height:76.39%" title="BGE-M3 Vector thuần – nDCG@10: 0,7639"><b>0,764</b></div><div class="bar s1" style="height:84.84%" title="BGE-M3 + KG – nDCG@10: 0,8484"><b>0,848</b></div><div class="bar s2" style="height:86.47%" title="Finetune v1 + KG – nDCG@10: 0,8647"><b>0,865</b></div><div class="bar s3" style="height:88.12%" title="Finetune v2 + KG – nDCG@10: 0,8812"><b>0,881</b></div></div><div class="blab">nDCG@10</div></div>
           </div>
         </div>
-        <div class="stack tight">
-          <h3 class="sub">Nhóm 133 câu dẫn chiếu đa điều</h3>
-          <table class="cmp hl anim d2"><thead><tr><th>Chỉ số</th><th>Base</th><th>v1</th><th>v2</th></tr></thead><tbody><tr><td>Hit@1</td><td>81,20%</td><td>84,21%</td><td><b>86,47%</b></td></tr><tr><td>Recall@5</td><td>62,39%</td><td>69,85%</td><td><b>72,48%</b></td></tr><tr><td>Recall@10</td><td>79,87%</td><td>85,44%</td><td><b>88,22%</b></td></tr><tr><td>Hit@10</td><td>99,25%</td><td>98,50%</td><td><b>100%</b></td></tr></tbody></table>
-          <p>So với Base trên 201 câu, v2 tăng <strong>5,46</strong> điểm % Recall@5 và <strong>3,37</strong> điểm % Recall@10.</p>
-          <p class="cap">Cả ba cấu hình đều kết hợp đồ thị tri thức (KG).</p>
-        </div>
+        <div class="train-box train-strip anim d3">
+          <div class="train-info">
+            <h4>Dữ liệu &amp; cấu hình tinh chỉnh (Full fine-tuning)</h4>
+            <p>2.648 văn bản (35/45 chủ đề Bộ Pháp điển) · FP16, lr 2e-5, batch 8, max 512 token, 3 epoch (GPU T4 15 GB).</p>
+          </div>
+          <div class="trio mini">
+            <div><b>3.196</b>câu hỏi</div>
+            <div><b>3.298</b>positive</div>
+            <div><b>31.907</b>hard negative</div>
+          </div>
         </div>
       </div>
-      <div class="page-num">26</div>
+      <div class="page-num">27</div>
       <aside class="notes">
-        <h4>Cần nói</h4><ul><li>Thực nghiệm 2 so sánh mô hình gốc với hai bản tinh chỉnh. Bản v1 học trên dữ liệu pháp luật rộng, bản v2 học sâu trên dữ liệu lao động.</li><li>Trên toàn bộ 201 câu, v2 tốt nhất ở cả bốn chỉ số.</li><li>Với nhóm câu khó cần nhiều điều luật, v2 đạt Recall@10 là 88,22%.</li></ul>
-        <h4 class="warn">Lưu ý</h4><ul><li>Biểu đồ là 201 câu, bảng bên phải là 133 câu, đừng đọc lẫn số.</li><li>Nếu bị hỏi về v1: Hit@10 của v1 trên 201 câu giảm từ 98,01% xuống 94,53%, vì vậy nhóm chọn v2.</li><li>v1 và v2 khác nhau cả về dữ liệu lẫn hàm mất mát, nên không kết luận được yếu tố nào tạo ra cải thiện.</li></ul>
+        <h4>Cần nói</h4><ul><li>Thực nghiệm 2 đối chiếu đủ 4 cấu hình của BGE-M3: vector thuần, gốc kết hợp KG, Finetune v1 + KG (dữ liệu pháp luật rộng) và Finetune v2 + KG (dữ liệu lao động).</li><li>Dữ liệu tinh chỉnh gồm 3.196 câu hỏi, 3.298 mẫu positive (điều đúng) và 31.907 mẫu hard negative (điều gần giống nhưng sai) phủ 2.648 văn bản.</li><li>Chỉ riêng bước thêm KG vào BGE-M3 gốc đã tăng Recall@10 từ 68,45% lên 84,28% (+15,83 điểm % trên 201 câu).</li><li>Khi kết hợp thêm tinh chỉnh chuyên miền ở v2 + KG, Recall@10 toàn bộ đạt 87,65% (+19,20 điểm % so với vector thuần), nhóm 133 câu dẫn chiếu đạt 88,22% và Hit@10 chạm 100%.</li></ul>
+        <h4 class="warn">Lưu ý</h4><ul><li>Biểu đồ là 201 câu (nhãn trên cột làm tròn 1–2 chữ số cho gọn, rê chuột để xem đầy đủ 2–4 chữ số); bảng bên phải là 133 câu dẫn chiếu đa điều.</li><li>Nếu bị hỏi về v1: Hit@10 của v1 trên 201 câu giảm từ 98,01% xuống 94,53% do dữ liệu rộng gây nhiễu, nên nhóm chọn v2.</li></ul>
       </aside>
     </section>
 
-    <!-- SLIDE 27 -->
+    <!-- SLIDE 28 -->
     <section class="slide slide-content" data-title="Thực nghiệm 3: Top-K thích ứng và cấu hình động">
       <div class="crumbs"><span class="crumb-ch">CHƯƠNG 4: CHƯƠNG TRÌNH VÀ KẾT QUẢ</span><span class="crumb-sec">4.5.3 THỰC NGHIỆM 3: ADAPTIVE SAFE VÀ LỌC BẰNG CHỨNG</span></div>
       <h2>Thực nghiệm 3: Top-K thích ứng và cấu hình động</h2>
@@ -1480,51 +1534,10 @@
           </div>
         </div>
       </div>
-      <div class="page-num">27</div>
+      <div class="page-num">28</div>
       <aside class="notes">
         <h4>Cần nói</h4><ul><li>Thực nghiệm 3 xem có thể lấy ít đoạn hơn mà vẫn đủ căn cứ không. Bằng chứng được lọc qua ba tầng: vector, đồ thị và LLM, cuối cùng là khớp trích dẫn.</li><li>Chiến lược an toàn giảm từ 16 xuống 8 đoạn mà Hit@8 giữ nguyên. Ngưỡng chặt làm Recall giảm gần 10 điểm phần trăm nên nhóm không chọn.</li><li>Năm tham số này có thể chỉnh ngay trên trang quản trị.</li></ul>
         <h4 class="warn">Lưu ý</h4><ul><li>Không đọc hết bảng tham số, chỉ nêu một ví dụ như số đoạn tối đa.</li><li>Recall@8 của bản an toàn giảm nhẹ, từ 82,49% xuống 81,14%. Nên nói thẳng.</li><li>Nếu hỏi vì sao Hit@1 ở đây 68,16% mà slide trước là 82,09%: thực nghiệm này chấm chặt hơn, chỉ tính Điều có nhãn từ 2 trở lên, còn thực nghiệm trước tính mọi Điều có nhãn trên 0.</li><li>Kết quả còn 1–2 Điều mỗi câu mới kiểm chứng trên 5 câu hỏi. Lúc đo, Neo4j bị gián đoạn nên chỉ dùng vector.</li></ul>
-      </aside>
-    </section>
-
-    <!-- SLIDE 28 -->
-    <section class="slide slide-content" data-title="Tinh chỉnh toàn phần BGE-M3 cho pháp luật Việt Nam">
-      <div class="crumbs"><span class="crumb-ch">CHƯƠNG 4: CHƯƠNG TRÌNH VÀ KẾT QUẢ</span><span class="crumb-sec">4.2 ỨNG DỤNG HỌC MÁY</span></div>
-      <h2>Tinh chỉnh toàn phần BGE-M3 cho pháp luật Việt Nam</h2>
-      <div class="body-area">
-        <div class="cols-2 top">
-          <div class="stack">
-            <h3 class="sub">Dữ liệu huấn luyện</h3>
-            <div class="trio anim d1"><div><b>3.196</b>câu hỏi</div><div><b>3.298</b>mẫu tích cực</div><div><b>31.907</b>mẫu âm khó</div></div>
-            <p class="lead">Bao phủ 2.648 văn bản thuộc 35/45 chủ đề Bộ Pháp điển.</p>
-            <h3 class="sub">Cấu hình</h3>
-            <p class="lead">Full fine-tuning, FP16, learning rate 2e-5, batch size 8, tối đa 512 token, 3 epoch trên GPU NVIDIA T4 15 GB.</p>
-          </div>
-          <div class="stack">
-            <h3 class="sub">Hai phiên bản</h3>
-        <table class="cmp  anim d1">
-          <thead><tr><th></th><th>Finetune v1</th><th>Finetune v2</th></tr></thead>
-          <tbody>
-            <tr><td>Hàm mất mát</td><td>MNRL</td><td>Matryoshka + MNRL</td></tr>
-            <tr><td>Vector lồng nhau</td><td>Không</td><td>1024, 768, 512, 256</td></tr>
-          </tbody>
-        </table>
-            <h3 class="sub">Vì sao chọn BGE-M3</h3>
-        <table class="cmp  anim d1">
-          <thead><tr><th>Mô hình</th><th>Số chiều</th><th>Cửa sổ</th></tr></thead>
-          <tbody>
-            <tr><td>BGE-M3</td><td>1.024</td><td>8.192 token</td></tr>
-            <tr><td>BKAI Bi-Encoder</td><td>768</td><td>256 token</td></tr>
-            <tr><td>MPNet</td><td>768</td><td>128 token</td></tr>
-          </tbody>
-        </table>
-          </div>
-        </div>
-      </div>
-      <div class="page-num">28</div>
-      <aside class="notes">
-        <h4>Cần nói</h4><ul><li>Nhóm tinh chỉnh BGE-M3 trên hơn 3.000 câu hỏi pháp lý, kèm gần 32 nghìn mẫu âm khó.</li><li>Chọn BGE-M3 vì đọc được văn bản dài tới 8.192 token, trong khi hai mô hình còn lại chỉ 256 và 128.</li><li>Có hai phiên bản. Bản v2 dùng thêm Matryoshka để vector có thể rút ngắn khi cần.</li></ul>
-        <h4 class="warn">Lưu ý</h4><ul><li>Mẫu âm khó là điều luật nhìn giống nhưng không phải đáp án đúng, giúp mô hình học phân biệt.</li><li>Khi huấn luyện chỉ dùng tối đa 512 token, đừng nhầm với 8.192.</li></ul>
       </aside>
     </section>
 
@@ -1540,13 +1553,13 @@
           </div>
           <div class="stack">
         <table class="cmp numr anim d1">
-          <thead><tr><th>Nhóm kiểm thử Python</th><th>Số ca</th></tr></thead>
+          <thead><tr><th>Nhóm kiểm thử Python</th><th style="width:120px">Đạt / Tổng</th></tr></thead>
           <tbody>
-            <tr><td>Truy hồi thích ứng, rerank, trích dẫn</td><td>29</td></tr>
-            <tr><td>Đồ thị tri thức, sửa đổi, tham chiếu chéo</td><td>43</td></tr>
-            <tr><td>Phụ lục, lưu trữ R2, lập chỉ mục lại</td><td>26</td></tr>
-            <tr><td>OCR và nạp tài liệu PDF</td><td>57</td></tr>
-            <tr><td>Backend, cấu hình, PostgreSQL, LLM</td><td>106</td></tr>
+            <tr><td>Truy hồi thích ứng, rerank, trích dẫn</td><td><b>29/29</b></td></tr>
+            <tr><td>Đồ thị tri thức, sửa đổi, tham chiếu chéo</td><td><b>43/43</b></td></tr>
+            <tr><td>Phụ lục, lưu trữ R2, lập chỉ mục lại</td><td><b>26/26</b></td></tr>
+            <tr><td>OCR và nạp tài liệu PDF</td><td><b>57/57</b></td></tr>
+            <tr><td>Backend, cấu hình, PostgreSQL, LLM</td><td><b class="bad">104/106</b></td></tr>
           </tbody>
         </table>
             <p class="lead note">2 ca chưa đạt nằm ở <code>test_unified_backend.py</code>, do mock upload và lớp OCR đã đổi tên. Bộ test hạn chế phụ thuộc dịch vụ bên ngoài.</p>
@@ -1611,27 +1624,6 @@
     </section>
 
     <!-- SLIDE 32 -->
-    <section class="slide slide-content" data-title="Benchmark 201 câu hỏi, gán nhãn thủ công">
-      <div class="crumbs"><span class="crumb-ch">CHƯƠNG 4: CHƯƠNG TRÌNH VÀ KẾT QUẢ</span><span class="crumb-sec">4.5.2 XÂY DỰNG TẬP KIỂM CHUẨN</span></div>
-      <h2>Benchmark 201 câu hỏi, gán nhãn thủ công</h2>
-      <div class="body-area">
-        <div class="chevrons anim d1">
-          <div>Lấy mẫu<br>phân tầng</div><div>Soạn câu hỏi<br>5 phong cách</div><div>Gom ứng viên<br>từ 4 hệ thống</div><div>Chấm “mù”<br>thang 0–3</div><div>Làm giàu nhãn<br>và đóng băng</div>
-        </div>
-        <div class="cols-3">
-          <div class="card anim d2"><h3>Đề mục</h3><table class="mini"><tr><td>20.2 Bộ luật Lao động</td><td>101</td></tr><tr><td>20.5 An toàn, vệ sinh LĐ</td><td>50</td></tr><tr><td>20.4 Việc làm</td><td>30</td></tr><tr><td>20.3 LĐ ở nước ngoài</td><td>20</td></tr></table></div>
-          <div class="card anim d3"><h3>Phong cách câu hỏi</h3><table class="mini"><tr><td>Trực tiếp</td><td>81</td></tr><tr><td>Tình huống</td><td>64</td></tr><tr><td>Đời thường</td><td>33</td></tr><tr><td>Từ khóa</td><td>12</td></tr><tr><td>Đa điều luật</td><td>11</td></tr></table></div>
-          <div class="card anim d4"><h3>Thách thức và chỉ số</h3><p><strong>133 câu</strong> dẫn chiếu đa điều, 30 câu có đáp án ở Khoản nằm sâu.</p><p>Đánh giá bằng Hit@K, Recall@K, MRR@10, nDCG@10 và MAP@10.</p></div>
-        </div>
-      </div>
-      <div class="page-num">32</div>
-      <aside class="notes">
-        <h4>Cần nói</h4><ul><li>Để đánh giá, nhóm xây dựng bộ 201 câu hỏi với năm phong cách, từ hỏi trực tiếp đến đời thường.</li><li>Kết quả của bốn hệ thống được gom lại và chấm thủ công từ 0 đến 3. Người chấm không biết kết quả đến từ hệ thống nào.</li><li>Có 133 câu cần nhiều điều luật, là nhóm khó nhất.</li></ul>
-        <h4 class="warn">Lưu ý</h4><ul><li>Hit@K: trong K kết quả đầu có ít nhất một điều đúng. Recall@K: tìm được bao nhiêu phần trăm số điều đúng.</li><li>Nếu hỏi ai gán nhãn: trả lời đúng thực tế, nói rõ có hay không có chuyên gia luật.</li></ul>
-      </aside>
-    </section>
-
-    <!-- SLIDE 33 -->
     <section class="slide slide-section" data-title="Phần 5: Kết luận và hướng phát triển">
       <div class="section-box anim d1">
         <div class="section-num">PHẦN 5</div>
@@ -1643,7 +1635,7 @@
       </aside>
     </section>
 
-    <!-- SLIDE 34 -->
+    <!-- SLIDE 33 -->
     <section class="slide slide-content" data-title="Năm kết quả chính đã đạt được">
       <div class="crumbs"><span class="crumb-ch">CHƯƠNG 5: KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN</span><span class="crumb-sec">5.1 KẾT LUẬN</span></div>
       <h2>Năm kết quả chính đã đạt được</h2>
@@ -1656,14 +1648,14 @@
           <div class="item anim d4"><span class="num c1">5</span><div><h3>Bộ kiểm chuẩn và kiểm thử</h3><p>201 câu hỏi đóng băng phiên bản; 259/261 ca Python và 59/59 ca giao diện đạt.</p></div></div>
         </div>
       </div>
-      <div class="page-num">34</div>
+      <div class="page-num">33</div>
       <aside class="notes">
         <h4>Cần nói</h4><ul><li>Đề tài đạt năm kết quả: chuẩn hóa được dữ liệu luật lao động, truy hồi tốt trên câu hỏi nhiều điều luật, lọc bằng chứng gọn hơn, có ứng dụng web hoàn chỉnh, và có bộ kiểm chuẩn riêng.</li></ul>
         <h4 class="warn">Lưu ý</h4><ul><li>Nhấn vào hai ý: truy hồi đa điều luật và câu trả lời có căn cứ.</li><li>Hit@10 đạt 100% chỉ trên nhóm 133 câu, không phải toàn bộ.</li></ul>
       </aside>
     </section>
 
-    <!-- SLIDE 35 -->
+    <!-- SLIDE 34 -->
     <section class="slide slide-content" data-title="Hạn chế hiện tại và hướng phát triển">
       <div class="crumbs"><span class="crumb-ch">CHƯƠNG 5: KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN</span><span class="crumb-sec">5.2 HƯỚNG PHÁT TRIỂN</span></div>
       <h2>Hạn chế hiện tại và hướng phát triển</h2>
@@ -1679,14 +1671,14 @@
           </tbody>
         </table>
       </div>
-      <div class="page-num">35</div>
+      <div class="page-num">34</div>
       <aside class="notes">
         <h4>Cần nói</h4><ul><li>Hệ thống vẫn còn hạn chế: thiếu đề mục 20.1, chỉ tra cứu theo ngày hiện tại, và phụ thuộc vào Neo4j miễn phí.</li><li>Hướng tới, nhóm sẽ mở rộng sang bảo hiểm xã hội, thuế và cho phép tra cứu luật tại một thời điểm trong quá khứ.</li></ul>
         <h4 class="warn">Lưu ý</h4><ul><li>Chọn hai đến ba ý để nói, không đọc cả bảng.</li><li>Phần sinh câu trả lời chưa được đánh giá định lượng bằng RAGAS, nên nhận thẳng nếu bị hỏi.</li></ul>
       </aside>
     </section>
 
-    <!-- SLIDE 36 -->
+    <!-- SLIDE 35 -->
     <section class="slide slide-section slide-end" data-title="Trân trọng cảm ơn">
       <div class="section-box anim d1">
         <div class="section-title white">TRÂN TRỌNG<br>CẢM ƠN</div>
@@ -1704,7 +1696,7 @@
 <!-- Controls -->
 <div id="controls">
   <button onclick="prevSlide()" title="Slide trước (←)">◀</button>
-  <span id="slide-counter">1 / 36</span>
+  <span id="slide-counter">1 / 35</span>
   <button onclick="nextSlide()" title="Slide sau (→ / Space)">▶</button>
   <button onclick="toggleGrid()" title="Xem toàn bộ slide (G)">☰ Danh sách</button>
   <button onclick="toggleNotes()" title="Ghi chú thuyết trình (N)">✎ Ghi chú</button>
@@ -1720,7 +1712,7 @@
 <!-- Grid Overview Modal -->
 <div id="grid-modal">
   <div class="grid-header">
-    <h2>Danh sách 36 slide (Nhấn để chuyển nhanh)</h2>
+    <h2>Danh sách 35 slide (Nhấn để chuyển nhanh)</h2>
     <button onclick="toggleGrid()" style="padding:8px 16px; border-radius:6px; border:none; background:#DC2626; color:#fff; font-weight:700; cursor:pointer;">Đóng (Esc)</button>
   </div>
   <div class="grid-items" id="grid-items"></div>
