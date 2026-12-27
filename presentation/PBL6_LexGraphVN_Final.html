@@ -112,6 +112,31 @@
     .chevrons div { background: var(--navy); color: #fff; font-size: 19px; line-height: 1.2; font-weight: 700; text-align: center; padding: 14px 26px 14px 40px; clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 50%, calc(100% - 22px) 100%, 0 100%, 22px 50%); }
     .chevrons div:first-child { clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 50%, calc(100% - 22px) 100%, 0 100%); padding-left: 20px; }
 
+    /* Chương 1: thẻ minh họa */
+    .pics { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+    .pic-card { background: var(--soft); border-top: 5px solid; border-radius: 10px; padding: 14px 10px; min-height: 420px; display: flex; flex-direction: column; }
+    .pic-card.bad { border-color: #C4351A; } .pic-card.good { border-color: #2E7D4F; }
+    .pic-card svg { display: block; width: 100%; height: auto; margin-bottom: 14px; }
+    .pic-card p { font-size: 19px; }
+    .solves { margin-top: auto; padding-top: 8px; border-top: 1px solid var(--line); font-size: 17px; line-height: 1.3; color: var(--muted); }
+    .solves b { display: block; color: #C4351A; }
+    .pic-card h3 { font-size: 18.5px; margin-bottom: 8px; white-space: nowrap; }
+    .pic-card h3 span { display: inline-block; width: 26px; height: 26px; margin-right: 5px; border-radius: 50%; color: #fff; font-size: 16px; line-height: 26px; text-align: center; }
+    .pic-card.bad h3 span { background: #C4351A; } .pic-card.good h3 span { background: #2E7D4F; }
+    .cols-3.why { margin-top: 26px; }
+    .why .card { padding: 24px 20px; text-align: center; gap: 14px; }
+    .why .card svg { display: block; width: 100%; height: 116px; }
+    .why .card h3 { display: flex; align-items: center; justify-content: center; gap: 10px; }
+    .why .card p { font-size: 20px; }
+    .why + .goal { flex-direction: column; gap: 4px; text-align: center; margin-top: 6px; }
+    .goal { display: flex; align-items: center; gap: 22px; background: var(--navy); color: #fff; border-radius: 10px; padding: 14px 22px; font-size: 21px; line-height: 1.3; }
+    .goal b { flex: none; color: var(--dut-yellow); font-size: 23px; }
+    .fix { margin-top: auto; background: #EAF5EE; border-radius: 8px; padding: 10px 14px; font-size: 19px; line-height: 1.3; }
+    .fix b { display: block; color: #2E7D4F; }
+
+    .has { display: grid; grid-template-columns: auto 1fr 1.3fr 1.2fr; gap: 12px; align-items: center; font-size: 19px; }
+    .has b { color: var(--navy); padding-right: 8px; }
+    .has span { background: #EAF5EE; border-radius: 8px; padding: 10px 12px; text-align: center; }
     /* Bảng */
     table { border-collapse: collapse; width: 100%; }
     .cmp { font-size: 18.5px; line-height: 1.28; }
@@ -255,7 +280,7 @@
     <section class="slide slide-agenda" data-title="Nội dung trình bày">
       <h2 class="agenda-title">Nội dung trình bày</h2>
       <div class="ribbons">
-        <div class="ribbon r1 anim d1"><span>1</span><h3>Tổng quan đề tài</h3><p>Bối cảnh, thách thức, dữ liệu, kiến trúc</p></div>
+        <div class="ribbon r1 anim d1"><span>1</span><h3>Tổng quan đề tài</h3><p>Lý do chọn đề tài, vấn đề, hướng giải quyết, dữ liệu, kiến trúc</p></div>
         <div class="ribbon r2 anim d2"><span>2</span><h3>Cơ sở lý thuyết</h3><p>Ý tưởng, truy hồi lai, Ontology</p></div>
         <div class="ribbon r3 anim d3"><span>3</span><h3>Thuật toán triển khai</h3><p>Bài toán và năm khối thuật toán</p></div>
         <div class="ribbon r4 anim d4"><span>4</span><h3>Chương trình và kết quả</h3><p>Hệ thống, benchmark, ba thực nghiệm</p></div>
@@ -273,59 +298,65 @@
     </section>
 
     <!-- SLIDE 4 -->
-    <section class="slide slide-content" data-title="Dữ liệu Bộ Pháp điển chưa dùng ngay được cho hỏi đáp">
-      <div class="crumbs"><span class="crumb-ch">CHƯƠNG 1: TỔNG QUAN ĐỀ TÀI</span><span class="crumb-sec">1.1 BỐI CẢNH</span></div>
-      <h2>Dữ liệu Bộ Pháp điển chưa dùng ngay được cho hỏi đáp</h2>
+    <section class="slide slide-content" data-title="Lý do chọn đề tài">
+      <div class="crumbs"><span class="crumb-ch">CHƯƠNG 1: TỔNG QUAN ĐỀ TÀI</span><span class="crumb-sec">1.1 BỐI CẢNH VÀ LÝ DO CHỌN ĐỀ TÀI</span></div>
+      <h2>Lý do chọn đề tài</h2>
       <div class="body-area">
-        <p class="lead anim d1">Pháp luật lao động phân tầng từ Bộ luật, Luật đến Nghị định, Quyết định, Thông tư. Chủ đề 20 “Lao động” của Bộ Pháp điển tập hợp các quy phạm này, nhưng có ba đặc thù:</p>
-        <div class="cols-3">
-          <div class="card anim d2"><span class="num c1">1</span><h3>Mã định danh không ổn định</h3><p>Mã pháp điển không phải số hiệu pháp lý và có thể đổi khi cập nhật. Ở một số điều sửa đổi, mã còn lệch so với số Điều gốc.</p></div>
-          <div class="card anim d3"><span class="num c2">2</span><h3>Thứ tự không nói lên quan hệ</h3><p>Các điều “Phạm vi điều chỉnh”, “Đối tượng áp dụng” bị gom ở đầu chương, nên không suy ra được quan hệ hướng dẫn từ thứ tự xuất hiện.</p></div>
-          <div class="card anim d4"><span class="num c3">3</span><h3>Thiếu nội dung phụ lục</h3><p><strong>156 liên kết</strong> phụ lục, gắn với 121 Điều, không kèm nội dung. Nhóm phải thu thập bổ sung từ Cổng thông tin văn bản pháp luật.</p></div>
+        <div class="cols-3 why">
+          <div class="card anim d1"><svg viewBox="0 0 310 116" role="img" aria-label="Quan hệ giữa người lao động và doanh nghiệp"><circle cx="60" cy="48" r="11" fill="#F08A1D"/><path d="M41 82a19 20 0 0 1 38 0z" fill="#F08A1D"/><circle cx="250" cy="48" r="11" fill="#075289"/><path d="M231 82a19 20 0 0 1 38 0z" fill="#075289"/><text x="60" y="106" font-size="16" fill="#9C3F05" font-weight="700" text-anchor="middle">Người lao động</text><text x="250" y="106" font-size="16" fill="#075289" font-weight="700" text-anchor="middle">Doanh nghiệp</text><rect x="112" y="30" width="88" height="46" rx="7" fill="#fff" stroke="#075289" stroke-width="2"/><text x="156" y="50" font-size="14" fill="#1F2933" font-weight="400" text-anchor="middle">Hợp đồng,</text><text x="156" y="67" font-size="14" fill="#1F2933" font-weight="400" text-anchor="middle">tiền lương</text><path d="M86 53H106M206 53H224" fill="none" stroke="#5B6770" stroke-width="2.5" stroke-linecap="round"/></svg><h3><span class="num c1">1</span>Nhu cầu tra cứu lớn</h3><p>Hợp đồng, tiền lương, giờ làm, bảo hiểm thất nghiệp gắn với đời sống người lao động và hoạt động doanh nghiệp.</p></div>
+          <div class="card anim d2"><svg viewBox="0 0 310 116" role="img" aria-label="Các tầng văn bản pháp luật lao động"><rect x="100.0" y="2" width="110" height="26" rx="5" fill="#075289"/><text x="155" y="20" font-size="15" fill="#fff" font-weight="700" text-anchor="middle">Bộ luật, Luật</text><rect x="65.0" y="31" width="180" height="26" rx="5" fill="#1B75BC"/><text x="155" y="49" font-size="15" fill="#fff" font-weight="700" text-anchor="middle">Nghị định, Quyết định</text><rect x="35.0" y="60" width="240" height="26" rx="5" fill="#9A5F17"/><text x="155" y="78" font-size="15" fill="#fff" font-weight="700" text-anchor="middle">Thông tư</text><rect x="7.0" y="89" width="296" height="26" rx="5" fill="#B94E0A"/><text x="155" y="107" font-size="15" fill="#fff" font-weight="700" text-anchor="middle">Phụ lục, biểu mẫu</text></svg><h3><span class="num c2">2</span>Tự tra cứu rất khó</h3><p>Một câu hỏi có thể cần Luật, Nghị định, Thông tư và cả phụ lục. Quy định lại thường xuyên được sửa đổi.</p></div>
+          <div class="card anim d3"><svg viewBox="0 0 310 116" role="img" aria-label="Chatbot trả lời trôi chảy nhưng thiếu căn cứ"><rect x="20" y="30" width="70" height="54" rx="12" fill="#075289"/><circle cx="43" cy="55" r="7" fill="#fff"/><circle cx="67" cy="55" r="7" fill="#fff"/><path d="M55 30V16" fill="none" stroke="#075289" stroke-width="2.5" stroke-linecap="round"/><circle cx="55" cy="13" r="5" fill="#F08A1D"/><text x="55" y="106" font-size="16" fill="#075289" font-weight="700" text-anchor="middle">LLM</text><rect x="116" y="14" width="180" height="78" rx="7" fill="#FDF1EE" stroke="#C4351A" stroke-width="2"/><text x="206" y="42" font-size="16" fill="#1F2933" font-weight="400" text-anchor="middle">Trả lời trôi chảy,</text><text x="206" y="68" font-size="18" fill="#C4351A" font-weight="700" text-anchor="middle">căn cứ ở đâu?</text><circle cx="296" cy="16" r="11" fill="#C4351A"/><path d="M292 12l8 8m0-8l-8 8" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg><h3><span class="num c3">3</span>AI hiện có chưa đủ tin cậy</h3><p>LLM có thể trích sai điều luật. RAG thuần văn bản dễ bỏ sót văn bản hướng dẫn.</p></div>
         </div>
+        <div class="goal anim d4"><b>Đề tài của nhóm</b><span>Hệ thống hỏi đáp pháp luật lao động kết hợp <strong>Đồ thị tri thức</strong> và <strong>Hybrid RAG</strong>, mỗi câu trả lời kèm căn cứ kiểm chứng được.</span></div>
       </div>
       <div class="page-num">4</div>
     </section>
 
     <!-- SLIDE 5 -->
-    <section class="slide slide-content" data-title="Năm thách thức và hướng giải quyết">
-      <div class="crumbs"><span class="crumb-ch">CHƯƠNG 1: TỔNG QUAN ĐỀ TÀI</span><span class="crumb-sec">1.2 THÁCH THỨC CỦA RAG THUẦN VĂN BẢN</span></div>
-      <h2>Năm thách thức và hướng giải quyết</h2>
+    <section class="slide slide-content" data-title="Năm vấn đề khi dùng RAG thuần văn bản">
+      <div class="crumbs"><span class="crumb-ch">CHƯƠNG 1: TỔNG QUAN ĐỀ TÀI</span><span class="crumb-sec">1.2 VẤN ĐỀ VÀ HƯỚNG GIẢI QUYẾT</span></div>
+      <h2>Năm vấn đề khi dùng RAG thuần văn bản</h2>
       <div class="body-area">
-        <table class="cmp  anim d1">
-          <thead><tr><th>Thách thức</th><th>Biểu hiện khi dùng RAG thuần văn bản</th><th>Hướng giải quyết của LexGraph VN</th></tr></thead>
-          <tbody>
-            <tr><td>Khoảng cách ngôn ngữ</td><td>Người dùng hỏi theo tình huống, điều luật viết bằng thuật ngữ pháp chế</td><td>Tinh chỉnh BGE-M3 trên dữ liệu hỏi đáp pháp lý</td></tr>
-            <tr><td>Dẫn chiếu chéo</td><td>Bỏ sót Nghị định, Thông tư hướng dẫn vì ít trùng từ khóa</td><td>Mở rộng theo quan hệ trên đồ thị tri thức</td></tr>
-            <tr><td>Hiệu lực thay đổi</td><td>Có thể trả về quy định đã hết hiệu lực hoặc đã sửa đổi</td><td>Lọc hiệu lực, đính kèm sửa đổi mới</td></tr>
-            <tr><td>Thất lạc phụ lục</td><td>Danh mục, biểu mẫu nằm trong bảng hoặc tệp đính kèm</td><td>Xem phụ lục là một thành phần tri thức riêng</td></tr>
-            <tr><td>Ảo giác trích dẫn</td><td>Cắt đoạn làm đứt Khoản/Điểm, LLM trích sai số điều</td><td>Hậu kiểm từng trích dẫn với bằng chứng</td></tr>
-          </tbody>
-        </table>
+        <div class="pics">
+          <div class="pic-card bad anim d1"><svg viewBox="0 0 200 200" role="img" aria-label="Điều 147 được tìm thấy, Điều 9 Thông tư 09/2020 bị bỏ sót"><rect x="20" y="10" width="160" height="48" rx="7" fill="#EAF5EE" stroke="#2E7D4F" stroke-width="2"/><text x="100" y="31" font-size="16" fill="#075289" font-weight="700" text-anchor="middle">Luật: Điều 147</text><text x="100" y="49" font-size="15" fill="#1F2933" font-weight="400" text-anchor="middle">BLLĐ 2019</text><circle cx="180" cy="12" r="11" fill="#2E7D4F"/><path d="M175 12l4 4 7-8" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M100 64V128" fill="none" stroke="#C4351A" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="6 6"/><text x="110" y="100" font-size="15" fill="#C4351A" font-weight="700" text-anchor="start">bị đứt</text><rect x="20" y="134" width="160" height="48" rx="7" fill="#F6F7F8" stroke="#9AA5AE" stroke-width="2" stroke-dasharray="6 5"/><text x="100" y="155" font-size="16" fill="#5B6770" font-weight="700" text-anchor="middle">Thông tư: Điều 9</text><text x="100" y="173" font-size="15" fill="#5B6770" font-weight="400" text-anchor="middle">TT 09/2020</text><circle cx="180" cy="136" r="11" fill="#C4351A"/><path d="M176 132l8 8m0-8l-8 8" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg><h3><span>1</span>Cấu trúc phân cấp</h3><p>Luật giao Thông tư hướng dẫn chi tiết, RAG chỉ tìm được luật gốc</p></div>
+          <div class="pic-card bad anim d2"><svg viewBox="0 0 200 200" role="img" aria-label="Thông tư 09/2020 có hiệu lực năm 2021, bị Thông tư 08/2023 bãi bỏ một phần"><path d="M24 14V176" fill="none" stroke="#9AA5AE" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="36" r="8" fill="#2E7D4F"/><circle cx="24" cy="124" r="8" fill="#C4351A"/><text x="42" y="32" font-size="17" fill="#2E7D4F" font-weight="700" text-anchor="start">2021</text><text x="42" y="52" font-size="15" fill="#1F2933" font-weight="700" text-anchor="start">TT 09/2020</text><text x="42" y="71" font-size="15" fill="#1F2933" font-weight="400" text-anchor="start">có hiệu lực</text><text x="42" y="120" font-size="17" fill="#C4351A" font-weight="700" text-anchor="start">2023</text><text x="42" y="140" font-size="15" fill="#1F2933" font-weight="700" text-anchor="start">TT 08/2023</text><text x="42" y="159" font-size="15" fill="#1F2933" font-weight="400" text-anchor="start">bãi bỏ một phần</text></svg><h3><span>2</span>Hiệu lực thay đổi</h3><p>Vector không biết quy định đã bị sửa đổi, bãi bỏ</p></div>
+          <div class="pic-card bad anim d3"><svg viewBox="0 0 200 200" role="img" aria-label="Điều luật nhắc tới Phụ lục III nhưng nội dung phụ lục bị thiếu"><rect x="10" y="8" width="180" height="72" rx="7" fill="#fff" stroke="#075289" stroke-width="2"/><text x="20" y="30" font-size="15" fill="#075289" font-weight="700" text-anchor="start">Điều 9, TT 09/2020</text><text x="20" y="50" font-size="15" fill="#1F2933" font-weight="400" text-anchor="start">“Ban hành kèm theo</text><text x="20" y="69" font-size="15" fill="#1F2933" font-weight="400" text-anchor="start">… Phụ lục III”</text><path d="M100 86V108" fill="none" stroke="#C4351A" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="5 5"/><rect x="36" y="114" width="128" height="78" rx="7" fill="#FDF1EE" stroke="#C4351A" stroke-width="2" stroke-dasharray="6 5"/><text x="100" y="155" font-size="40" fill="#C4351A" font-weight="700" text-anchor="middle">?</text><text x="100" y="180" font-size="15" fill="#C4351A" font-weight="400" text-anchor="middle">Phụ lục III</text></svg><h3><span>3</span>Thất lạc phụ lục</h3><p>Danh mục, biểu mẫu nằm ở tệp đính kèm nên không tìm thấy</p></div>
+          <div class="pic-card bad anim d4"><svg viewBox="0 0 200 200" role="img" aria-label="Điều luật bị cắt giữa các khoản, LLM trích sai điều"><rect x="30" y="8" width="140" height="82" rx="7" fill="#fff" stroke="#075289" stroke-width="2"/><text x="42" y="28" font-size="15" fill="#075289" font-weight="700" text-anchor="start">Khoản 1</text><path d="M42 37h67" fill="none" stroke="#D5DCE2" stroke-width="3" stroke-linecap="round"/><text x="42" y="72" font-size="15" fill="#075289" font-weight="700" text-anchor="start">Khoản 2</text><path d="M42 81h67" fill="none" stroke="#D5DCE2" stroke-width="3" stroke-linecap="round"/><path d="M14 52H186" fill="none" stroke="#C4351A" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="7 5"/><text x="4" y="57" font-size="18" fill="#C4351A" font-weight="400" text-anchor="start">✂</text><path d="M100 96V112" fill="none" stroke="#5B6770" stroke-width="2.5" stroke-linecap="round"/><path d="M94 107l6 6 6-6" fill="none" stroke="#5B6770" stroke-width="2.5" stroke-linecap="round"/><rect x="14" y="120" width="172" height="68" rx="7" fill="#FDF1EE" stroke="#C4351A" stroke-width="2"/><text x="100" y="145" font-size="15" fill="#1F2933" font-weight="400" text-anchor="middle">LLM trả lời:</text><text x="100" y="171" font-size="18" fill="#C4351A" font-weight="700" text-anchor="middle">“Theo Điều ??”</text><circle cx="186" cy="122" r="11" fill="#C4351A"/><path d="M182 118l8 8m0-8l-8 8" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg><h3><span>4</span>Ảo giác trích dẫn</h3><p>Cắt đứt Khoản, Điểm khiến LLM trích sai số điều</p></div>
+          <div class="pic-card bad anim d4"><svg viewBox="0 0 200 200" role="img" aria-label="Câu hỏi đời thường không khớp với cách viết của điều luật"><circle cx="20" cy="30" r="11" fill="#F08A1D"/><path d="M1 64a19 20 0 0 1 38 0z" fill="#F08A1D"/><rect x="46" y="10" width="150" height="56" rx="7" fill="#FFF6EE" stroke="#F08A1D" stroke-width="2"/><text x="121" y="34" font-size="15" fill="#1F2933" font-weight="400" text-anchor="middle">“Nộp thông báo</text><text x="121" y="53" font-size="15" fill="#1F2933" font-weight="400" text-anchor="middle">tìm việc thế nào?”</text><path d="M100 72V88" fill="none" stroke="#C4351A" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="5 5"/><circle cx="100" cy="102" r="11" fill="#C4351A"/><path d="M96 98l8 8m0-8l-8 8" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M100 118V132" fill="none" stroke="#C4351A" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="5 5"/><rect x="8" y="138" width="184" height="54" rx="7" fill="#fff" stroke="#075289" stroke-width="2"/><text x="100" y="160" font-size="15" fill="#075289" font-weight="700" text-anchor="middle">Điều 52. Thông báo về</text><text x="100" y="180" font-size="15" fill="#075289" font-weight="700" text-anchor="middle">việc tìm kiếm việc làm</text></svg><h3><span>5</span>Khoảng cách ngôn ngữ</h3><p>Người dân hỏi theo tình huống, luật viết bằng thuật ngữ</p></div>
+        </div>
       </div>
       <div class="page-num">5</div>
     </section>
 
     <!-- SLIDE 6 -->
-    <section class="slide slide-content" data-title="Phạm vi dữ liệu đã chuẩn hóa">
-      <div class="crumbs"><span class="crumb-ch">CHƯƠNG 1: TỔNG QUAN ĐỀ TÀI</span><span class="crumb-sec">1.3 MỤC TIÊU KỸ THUẬT VÀ PHẠM VI DỮ LIỆU</span></div>
-      <h2>Phạm vi dữ liệu đã chuẩn hóa</h2>
+    <section class="slide slide-content" data-title="Hướng giải quyết của nhóm">
+      <div class="crumbs"><span class="crumb-ch">CHƯƠNG 1: TỔNG QUAN ĐỀ TÀI</span><span class="crumb-sec">1.2 VẤN ĐỀ VÀ HƯỚNG GIẢI QUYẾT</span></div>
+      <h2>Hướng giải quyết của nhóm</h2>
       <div class="body-area">
-        <div class="kpis">
-          <div class="kpi anim d1"><div class="kpi-val" data-count="1407">1.407</div><div class="kpi-lbl">Điều luật</div><div class="kpi-sub">4 đề mục 20.2–20.5</div></div>
-          <div class="kpi anim d1"><div class="kpi-val" data-count="1481">1.481</div><div class="kpi-lbl">Đoạn dữ liệu trên Qdrant</div><div class="kpi-sub">trung vị 242 token</div></div>
-          <div class="kpi anim d2"><div class="kpi-val" data-count="58215">58.215</div><div class="kpi-lbl">Bộ ba RDF</div><div class="kpi-sub">0 vi phạm SHACL</div></div>
-          <div class="kpi anim d2"><div class="kpi-val" data-count="11778">11.778</div><div class="kpi-lbl">Nút trên Neo4j</div><div class="kpi-sub">33.933 cạnh</div></div>
-          <div class="kpi anim d3"><div class="kpi-val" data-count="208">208</div><div class="kpi-lbl">Phụ lục đã trích xuất</div><div class="kpi-sub">38 văn bản, 4 nguồn sửa đổi</div></div>
-          <div class="kpi anim d3"><div class="kpi-val">216/220</div><div class="kpi-lbl">Điều khôi phục từ bản scan</div><div class="kpi-sub">BLLĐ 2019, 86 trang</div></div>
-          <div class="kpi anim d4"><div class="kpi-val" data-count="3196">3.196</div><div class="kpi-lbl">Câu hỏi huấn luyện</div><div class="kpi-sub">31.907 mẫu âm khó</div></div>
-          <div class="kpi anim d4"><div class="kpi-val" data-count="201">201</div><div class="kpi-lbl">Câu hỏi kiểm chuẩn</div><div class="kpi-sub">133 câu dẫn chiếu đa điều</div></div>
+        <div class="pics">
+          <div class="pic-card good anim d1"><svg viewBox="0 0 200 200" role="img" aria-label="Đồ thị nối Điều 147 với Điều 9 Thông tư 09/2020"><rect x="20" y="10" width="160" height="48" rx="7" fill="#EAF5EE" stroke="#2E7D4F" stroke-width="2"/><text x="100" y="31" font-size="16" fill="#075289" font-weight="700" text-anchor="middle">Luật: Điều 147</text><text x="100" y="49" font-size="15" fill="#1F2933" font-weight="400" text-anchor="middle">BLLĐ 2019</text><circle cx="180" cy="12" r="11" fill="#2E7D4F"/><path d="M175 12l4 4 7-8" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M100 64V126" fill="none" stroke="#2E7D4F" stroke-width="4" stroke-linecap="round"/><path d="M92 118l8 9 8-9" fill="none" stroke="#2E7D4F" stroke-width="4" stroke-linecap="round"/><text x="112" y="100" font-size="15" fill="#2E7D4F" font-weight="700" text-anchor="start">hướng dẫn</text><rect x="20" y="134" width="160" height="48" rx="7" fill="#EAF5EE" stroke="#2E7D4F" stroke-width="2"/><text x="100" y="155" font-size="16" fill="#075289" font-weight="700" text-anchor="middle">Thông tư: Điều 9</text><text x="100" y="173" font-size="15" fill="#1F2933" font-weight="400" text-anchor="middle">TT 09/2020</text><circle cx="180" cy="136" r="11" fill="#2E7D4F"/><path d="M175 136l4 4 7-8" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg><h3><span>1</span>Đồ thị tri thức</h3><p>Từ điều luật tìm được, đi theo quan hệ để lấy văn bản hướng dẫn</p><div class="solves">Giải quyết vấn đề<b>Cấu trúc phân cấp</b></div></div>
+          <div class="pic-card good anim d2"><svg viewBox="0 0 200 200" role="img" aria-label="Bộ lọc giữ quy định còn hiệu lực và đính kèm sửa đổi"><rect x="10" y="8" width="82" height="50" rx="7" fill="#EAF5EE" stroke="#2E7D4F" stroke-width="2"/><text x="51" y="30" font-size="15" fill="#2E7D4F" font-weight="700" text-anchor="middle">Còn</text><text x="51" y="48" font-size="15" fill="#2E7D4F" font-weight="700" text-anchor="middle">hiệu lực</text><rect x="108" y="8" width="82" height="50" rx="7" fill="#FDF1EE" stroke="#C4351A" stroke-width="2" stroke-dasharray="6 5"/><text x="149" y="30" font-size="15" fill="#C4351A" font-weight="700" text-anchor="middle">Hết</text><text x="149" y="48" font-size="15" fill="#C4351A" font-weight="700" text-anchor="middle">hiệu lực</text><path d="M24 72H176L118 106V124H82V106Z" fill="#075289"/><text x="100" y="92" font-size="15" fill="#fff" font-weight="700" text-anchor="middle">Bộ lọc</text><rect x="20" y="136" width="160" height="54" rx="7" fill="#EAF5EE" stroke="#2E7D4F" stroke-width="2"/><text x="100" y="158" font-size="15" fill="#075289" font-weight="700" text-anchor="middle">TT 09/2020</text><text x="100" y="178" font-size="14" fill="#1F2933" font-weight="400" text-anchor="middle">kèm TT 08/2023</text><circle cx="180" cy="138" r="11" fill="#2E7D4F"/><path d="M175 138l4 4 7-8" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg><h3><span>2</span>Lọc hiệu lực</h3><p>Loại quy định hết hiệu lực, đính kèm nội dung sửa đổi mới</p><div class="solves">Giải quyết vấn đề<b>Hiệu lực thay đổi</b></div></div>
+          <div class="pic-card good anim d3"><svg viewBox="0 0 200 200" role="img" aria-label="Điều 9 nối tới Phụ lục III và Phụ lục IV"><rect x="40" y="8" width="120" height="46" rx="7" fill="#EAF5EE" stroke="#2E7D4F" stroke-width="2"/><text x="100" y="29" font-size="16" fill="#075289" font-weight="700" text-anchor="middle">Điều 9</text><text x="100" y="47" font-size="14" fill="#1F2933" font-weight="400" text-anchor="middle">TT 09/2020</text><path d="M84 58L50 100M116 58L150 100" fill="none" stroke="#2E7D4F" stroke-width="4" stroke-linecap="round"/><rect x="6" y="106" width="88" height="82" rx="7" fill="#fff" stroke="#075289" stroke-width="2"/><rect x="6" y="106" width="88" height="28" rx="7" fill="#075289"/><text x="50" y="125" font-size="14" fill="#fff" font-weight="700" text-anchor="middle">Phụ lục III</text><path d="M14 150h72M14 168h72M36 140v40" fill="none" stroke="#D5DCE2" stroke-width="2.5" stroke-linecap="round"/><rect x="106" y="106" width="88" height="82" rx="7" fill="#fff" stroke="#075289" stroke-width="2"/><rect x="106" y="106" width="88" height="28" rx="7" fill="#075289"/><text x="150" y="125" font-size="14" fill="#fff" font-weight="700" text-anchor="middle">Phụ lục IV</text><path d="M114 150h72M114 168h72M136 140v40" fill="none" stroke="#D5DCE2" stroke-width="2.5" stroke-linecap="round"/></svg><h3><span>3</span>Phụ lục là tri thức</h3><p>Trích xuất phụ lục và gắn với điều luật dẫn chiếu đến nó</p><div class="solves">Giải quyết vấn đề<b>Thất lạc phụ lục</b></div></div>
+          <div class="pic-card good anim d4"><svg viewBox="0 0 200 200" role="img" aria-label="Trích dẫn có bằng chứng được giữ, trích dẫn không có bằng chứng bị chặn"><rect x="12" y="8" width="176" height="182" rx="7" fill="#fff" stroke="#075289" stroke-width="2"/><rect x="12" y="8" width="176" height="32" rx="7" fill="#075289"/><text x="100" y="30" font-size="16" fill="#fff" font-weight="700" text-anchor="middle">Kiểm tra trích dẫn</text><circle cx="36" cy="66" r="11" fill="#2E7D4F"/><path d="M31 66l4 4 7-8" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><text x="56" y="71" font-size="15" fill="#1F2933" font-weight="400" text-anchor="start">Điều 147 BLLĐ</text><path d="M26 90H174" fill="none" stroke="#D5DCE2" stroke-width="2.5" stroke-linecap="round"/><circle cx="36" cy="114" r="11" fill="#2E7D4F"/><path d="M31 114l4 4 7-8" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><text x="56" y="119" font-size="15" fill="#1F2933" font-weight="400" text-anchor="start">Điều 9 TT 09/2020</text><path d="M26 138H174" fill="none" stroke="#D5DCE2" stroke-width="2.5" stroke-linecap="round"/><circle cx="36" cy="162" r="11" fill="#C4351A"/><path d="M32 158l8 8m0-8l-8 8" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><text x="56" y="159" font-size="15" fill="#C4351A" font-weight="700" text-anchor="start">Căn cứ không có</text><text x="56" y="177" font-size="15" fill="#C4351A" font-weight="700" text-anchor="start">trong bằng chứng</text></svg><h3><span>4</span>Hậu kiểm trích dẫn</h3><p>Đối chiếu từng căn cứ với bằng chứng trước khi hiển thị</p><div class="solves">Giải quyết vấn đề<b>Ảo giác trích dẫn</b></div></div>
+          <div class="pic-card good anim d4"><svg viewBox="0 0 200 200" role="img" aria-label="Câu hỏi và Điều 52 nằm gần nhau trong không gian vector"><path d="M16 184V14M16 184H190" fill="none" stroke="#9AA5AE" stroke-width="2.5" stroke-linecap="round"/><circle cx="104" cy="82" r="62" fill="#E8F1F8" stroke="#075289" stroke-width="2" stroke-dasharray="5 5"/><circle cx="82" cy="66" r="9" fill="#F08A1D"/><circle cx="118" cy="92" r="9" fill="#075289"/><path d="M90 72L110 86" fill="none" stroke="#2E7D4F" stroke-width="2.5" stroke-linecap="round"/><text x="88" y="48" font-size="15" fill="#9C3F05" font-weight="700" text-anchor="middle">Câu hỏi</text><text x="112" y="120" font-size="15" fill="#075289" font-weight="700" text-anchor="middle">Điều 52</text><circle cx="40" cy="166" r="6" fill="#B8C2CA"/><circle cx="182" cy="28" r="6" fill="#B8C2CA"/><circle cx="178" cy="158" r="6" fill="#B8C2CA"/><text x="100" y="172" font-size="14" fill="#5B6770" font-weight="400" text-anchor="middle">Không gian vector</text></svg><h3><span>5</span>Tinh chỉnh BGE-M3</h3><p>Học từ dữ liệu hỏi đáp pháp lý để kéo câu hỏi lại gần điều luật</p><div class="solves">Giải quyết vấn đề<b>Khoảng cách ngôn ngữ</b></div></div>
         </div>
       </div>
       <div class="page-num">6</div>
     </section>
 
     <!-- SLIDE 7 -->
+    <section class="slide slide-content" data-title="Bộ dữ liệu: Bộ Pháp điển điện tử Việt Nam">
+      <div class="crumbs"><span class="crumb-ch">CHƯƠNG 1: TỔNG QUAN ĐỀ TÀI</span><span class="crumb-sec">1.3 DỮ LIỆU SỬ DỤNG</span></div>
+      <h2>Bộ dữ liệu: Bộ Pháp điển điện tử Việt Nam</h2>
+      <div class="body-area">
+        <p class="sub anim d1">Do <strong>Bộ Tư pháp</strong> xây dựng, tập hợp các quy phạm pháp luật đang còn hiệu lực và sắp xếp theo chủ đề. Nhóm sử dụng <strong>1.407 Điều</strong> về Lao động.</p>
+        <svg class="anim d2" viewBox="-1 -1 1190 293" style="width:100%;display:block" role="img" aria-label="Bộ Pháp điển, Chủ đề 20 Lao động và bốn đề mục nhóm sử dụng"><path d="M594 58V84" stroke="#9AA5AE" stroke-width="2.5"/><rect x="364" y="0" width="460" height="58" rx="9" fill="#075289"/><text x="594" y="26" font-size="20" fill="#fff" font-weight="700" text-anchor="middle">BỘ PHÁP ĐIỂN ĐIỆN TỬ VIỆT NAM</text><text x="594" y="48" font-size="18" fill="#FCDF05" font-weight="700" text-anchor="middle">45 chủ đề pháp luật</text><rect x="414" y="84" width="360" height="46" rx="9" fill="#B94E0A"/><text x="594" y="114" font-size="21" fill="#fff" font-weight="700" text-anchor="middle">Chủ đề 20: Lao động</text><path d="M594 130V148M141 148H1047M141 148V166M443 148V166M745 148V166M1047 148V166" fill="none" stroke="#9AA5AE" stroke-width="2.5"/><rect x="0" y="166" width="282" height="124" rx="9" fill="#F3F7FA" stroke="#075289" stroke-width="2"/><text x="141.0" y="192" font-size="18" fill="#5B6770" font-weight="700" text-anchor="middle">20.2</text><text x="141.0" y="228" font-size="21" fill="#075289" font-weight="700" text-anchor="middle">Lao động</text><text x="141.0" y="276" font-size="20" fill="#B94E0A" font-weight="700" text-anchor="middle">477 Điều</text><rect x="302" y="166" width="282" height="124" rx="9" fill="#F3F7FA" stroke="#075289" stroke-width="2"/><text x="443.0" y="192" font-size="18" fill="#5B6770" font-weight="700" text-anchor="middle">20.3</text><text x="443.0" y="218" font-size="21" fill="#075289" font-weight="700" text-anchor="middle">Người lao động Việt Nam</text><text x="443.0" y="242" font-size="21" fill="#075289" font-weight="700" text-anchor="middle">đi làm việc ở nước ngoài</text><text x="443.0" y="276" font-size="20" fill="#B94E0A" font-weight="700" text-anchor="middle">187 Điều</text><rect x="604" y="166" width="282" height="124" rx="9" fill="#F3F7FA" stroke="#075289" stroke-width="2"/><text x="745.0" y="192" font-size="18" fill="#5B6770" font-weight="700" text-anchor="middle">20.4</text><text x="745.0" y="228" font-size="21" fill="#075289" font-weight="700" text-anchor="middle">Việc làm</text><text x="745.0" y="276" font-size="20" fill="#B94E0A" font-weight="700" text-anchor="middle">393 Điều</text><rect x="906" y="166" width="282" height="124" rx="9" fill="#F3F7FA" stroke="#075289" stroke-width="2"/><text x="1047.0" y="192" font-size="18" fill="#5B6770" font-weight="700" text-anchor="middle">20.5</text><text x="1047.0" y="218" font-size="21" fill="#075289" font-weight="700" text-anchor="middle">An toàn,</text><text x="1047.0" y="242" font-size="21" fill="#075289" font-weight="700" text-anchor="middle">vệ sinh lao động</text><text x="1047.0" y="276" font-size="20" fill="#B94E0A" font-weight="700" text-anchor="middle">350 Điều</text></svg>
+        <div class="has anim d3"><b>Dữ liệu gồm</b><span>Nội dung quy định</span><span>Văn bản gốc và ngày hiệu lực</span><span>Liên kết đến Điều liên quan</span></div>
+      </div>
+      <div class="page-num">7</div>
+    </section>
+
+    <!-- SLIDE 8 -->
     <section class="slide slide-content" data-title="Kiến trúc gồm ba tầng phối hợp">
       <div class="crumbs"><span class="crumb-ch">CHƯƠNG 1: TỔNG QUAN ĐỀ TÀI</span><span class="crumb-sec">1.4 KIẾN TRÚC TỔNG QUAN</span></div>
       <h2>Kiến trúc gồm ba tầng phối hợp</h2>
@@ -343,10 +374,10 @@
         </div>
         </div>
       </div>
-      <div class="page-num">7</div>
+      <div class="page-num">8</div>
     </section>
 
-    <!-- SLIDE 8 -->
+    <!-- SLIDE 9 -->
     <section class="slide slide-section" data-title="Phần 2: Cơ sở lý thuyết">
       <div class="section-box anim d1">
         <div class="section-num">PHẦN 2</div>
@@ -354,7 +385,7 @@
       </div>
     </section>
 
-    <!-- SLIDE 9 -->
+    <!-- SLIDE 10 -->
     <section class="slide slide-content" data-title="Kết hợp Symbolic AI và Neural AI">
       <div class="crumbs"><span class="crumb-ch">CHƯƠNG 2: CƠ SỞ LÝ THUYẾT</span><span class="crumb-sec">2.1 Ý TƯỞNG</span></div>
       <h2>Kết hợp Symbolic AI và Neural AI</h2>
@@ -369,10 +400,10 @@
           </tbody>
         </table>
       </div>
-      <div class="page-num">9</div>
+      <div class="page-num">10</div>
     </section>
 
-    <!-- SLIDE 10 -->
+    <!-- SLIDE 11 -->
     <section class="slide slide-content" data-title="Vector tìm hạt giống, đồ thị kéo theo văn bản liên quan">
       <div class="crumbs"><span class="crumb-ch">CHƯƠNG 2: CƠ SỞ LÝ THUYẾT</span><span class="crumb-sec">2.2 CƠ SỞ LÝ THUYẾT: BI-ENCODER VÀ TRUY HỒI LAI</span></div>
       <h2>Vector tìm hạt giống, đồ thị kéo theo văn bản liên quan</h2>
@@ -390,10 +421,10 @@
         </div>
         </div>
       </div>
-      <div class="page-num">10</div>
+      <div class="page-num">11</div>
     </section>
 
-    <!-- SLIDE 11 -->
+    <!-- SLIDE 12 -->
     <section class="slide slide-content" data-title="Ontology hai tầng: văn bản nguồn và Bộ Pháp điển">
       <div class="crumbs"><span class="crumb-ch">CHƯƠNG 2: CƠ SỞ LÝ THUYẾT</span><span class="crumb-sec">2.2 CƠ SỞ LÝ THUYẾT: ONTOLOGY VÀ ĐỒ THỊ TRI THỨC</span></div>
       <h2>Ontology hai tầng: văn bản nguồn và Bộ Pháp điển</h2>
@@ -412,10 +443,10 @@
         </div>
         </div>
       </div>
-      <div class="page-num">11</div>
+      <div class="page-num">12</div>
     </section>
 
-    <!-- SLIDE 12 -->
+    <!-- SLIDE 13 -->
     <section class="slide slide-section" data-title="Phần 3: Thuật toán triển khai">
       <div class="section-box anim d1">
         <div class="section-num">PHẦN 3</div>
@@ -423,7 +454,7 @@
       </div>
     </section>
 
-    <!-- SLIDE 13 -->
+    <!-- SLIDE 14 -->
     <section class="slide slide-content" data-title="Đầu vào, đầu ra và ràng buộc">
       <div class="crumbs"><span class="crumb-ch">CHƯƠNG 3: THUẬT TOÁN TRIỂN KHAI</span><span class="crumb-sec">3.1 PHÁT BIỂU BÀI TOÁN</span></div>
       <h2>Đầu vào, đầu ra và ràng buộc</h2>
@@ -443,10 +474,10 @@
           <div><b>Không bịa bằng chứng</b>thiếu dữ liệu thì cảnh báo</div>
         </div>
       </div>
-      <div class="page-num">13</div>
+      <div class="page-num">14</div>
     </section>
 
-    <!-- SLIDE 14 -->
+    <!-- SLIDE 15 -->
     <section class="slide slide-content" data-title="Từ HTML Pháp điển đến đoạn dữ liệu có dẫn chiếu">
       <div class="crumbs"><span class="crumb-ch">CHƯƠNG 3: THUẬT TOÁN TRIỂN KHAI</span><span class="crumb-sec">3.2.1 PHÂN TÁCH VĂN BẢN VÀ TRÍCH XUẤT DẪN CHIẾU</span></div>
       <h2>Từ HTML Pháp điển đến đoạn dữ liệu có dẫn chiếu</h2>
@@ -466,10 +497,10 @@
         </div>
         </div>
       </div>
-      <div class="page-num">14</div>
+      <div class="page-num">15</div>
     </section>
 
-    <!-- SLIDE 15 -->
+    <!-- SLIDE 16 -->
     <section class="slide slide-content" data-title="Số hóa bản scan và hệ thống phụ lục">
       <div class="crumbs"><span class="crumb-ch">CHƯƠNG 3: THUẬT TOÁN TRIỂN KHAI</span><span class="crumb-sec">3.2.2 OCR VÀ XỬ LÝ PHỤ LỤC</span></div>
       <h2>Số hóa bản scan và hệ thống phụ lục</h2>
@@ -488,10 +519,10 @@
         </div>
         </div>
       </div>
-      <div class="page-num">15</div>
+      <div class="page-num">16</div>
     </section>
 
-    <!-- SLIDE 16 -->
+    <!-- SLIDE 17 -->
     <section class="slide slide-content" data-title="RDF là nguồn chân lý, đạt SHACL mới nạp Neo4j">
       <div class="crumbs"><span class="crumb-ch">CHƯƠNG 3: THUẬT TOÁN TRIỂN KHAI</span><span class="crumb-sec">3.2.3 XÂY DỰNG ONTOLOGY VÀ ĐỒ THỊ TRI THỨC</span></div>
       <h2>RDF là nguồn chân lý, đạt SHACL mới nạp Neo4j</h2>
@@ -510,10 +541,10 @@
         </div>
         </div>
       </div>
-      <div class="page-num">16</div>
+      <div class="page-num">17</div>
     </section>
 
-    <!-- SLIDE 17 -->
+    <!-- SLIDE 18 -->
     <section class="slide slide-content" data-title="Luồng truy vấn trực tuyến Hybrid KG-RAG">
       <div class="crumbs"><span class="crumb-ch">CHƯƠNG 3: THUẬT TOÁN TRIỂN KHAI</span><span class="crumb-sec">3.2.4 PHÂN LOẠI Ý ĐỊNH, VIẾT LẠI CÂU HỎI, TRUY HỒI KẾT HỢP</span></div>
       <h2>Luồng truy vấn trực tuyến Hybrid KG-RAG</h2>
@@ -534,10 +565,10 @@
         </div>
         </div>
       </div>
-      <div class="page-num">17</div>
+      <div class="page-num">18</div>
     </section>
 
-    <!-- SLIDE 18 -->
+    <!-- SLIDE 19 -->
     <section class="slide slide-content" data-title="Lọc thô an toàn, để LLM chọn tinh">
       <div class="crumbs"><span class="crumb-ch">CHƯƠNG 3: THUẬT TOÁN TRIỂN KHAI</span><span class="crumb-sec">3.2.4 TRUY HỒI KẾT HỢP: ADAPTIVE SAFE</span></div>
       <h2>Lọc thô an toàn, để LLM chọn tinh</h2>
@@ -564,10 +595,10 @@
           </div>
         </div>
       </div>
-      <div class="page-num">18</div>
+      <div class="page-num">19</div>
     </section>
 
-    <!-- SLIDE 19 -->
+    <!-- SLIDE 20 -->
     <section class="slide slide-content" data-title="Hai chốt chặn kiểm soát ảo giác">
       <div class="crumbs"><span class="crumb-ch">CHƯƠNG 3: THUẬT TOÁN TRIỂN KHAI</span><span class="crumb-sec">3.2.5 SINH CÂU TRẢ LỜI VÀ KIỂM ĐỊNH TRÍCH DẪN</span></div>
       <h2>Hai chốt chặn kiểm soát ảo giác</h2>
@@ -585,10 +616,10 @@
         </div>
         </div>
       </div>
-      <div class="page-num">19</div>
+      <div class="page-num">20</div>
     </section>
 
-    <!-- SLIDE 20 -->
+    <!-- SLIDE 21 -->
     <section class="slide slide-section" data-title="Phần 4: Chương trình và kết quả">
       <div class="section-box anim d1">
         <div class="section-num">PHẦN 4</div>
@@ -596,7 +627,7 @@
       </div>
     </section>
 
-    <!-- SLIDE 21 -->
+    <!-- SLIDE 22 -->
     <section class="slide slide-content" data-title="Bốn tầng tách biệt về trách nhiệm">
       <div class="crumbs"><span class="crumb-ch">CHƯƠNG 4: CHƯƠNG TRÌNH VÀ KẾT QUẢ</span><span class="crumb-sec">4.1 TỔ CHỨC CHƯƠNG TRÌNH · 4.4 NGÔN NGỮ VÀ CÀI ĐẶT</span></div>
       <h2>Bốn tầng tách biệt về trách nhiệm</h2>
@@ -612,10 +643,10 @@
         </table>
         <p class="lead note anim d3">Tầng lõi không phụ thuộc FastAPI hay SQLAlchemy, nên kiểm thử được độc lập.</p>
       </div>
-      <div class="page-num">21</div>
+      <div class="page-num">22</div>
     </section>
 
-    <!-- SLIDE 22 -->
+    <!-- SLIDE 23 -->
     <section class="slide slide-content" data-title="Tinh chỉnh toàn phần BGE-M3 cho pháp luật Việt Nam">
       <div class="crumbs"><span class="crumb-ch">CHƯƠNG 4: CHƯƠNG TRÌNH VÀ KẾT QUẢ</span><span class="crumb-sec">4.2 ỨNG DỤNG HỌC MÁY</span></div>
       <h2>Tinh chỉnh toàn phần BGE-M3 cho pháp luật Việt Nam</h2>
@@ -649,10 +680,10 @@
           </div>
         </div>
       </div>
-      <div class="page-num">22</div>
+      <div class="page-num">23</div>
     </section>
 
-    <!-- SLIDE 23 -->
+    <!-- SLIDE 24 -->
     <section class="slide slide-content" data-title="Kiểm thử tự động nhiều tầng">
       <div class="crumbs"><span class="crumb-ch">CHƯƠNG 4: CHƯƠNG TRÌNH VÀ KẾT QUẢ</span><span class="crumb-sec">4.3 ỨNG DỤNG KIỂM THỬ</span></div>
       <h2>Kiểm thử tự động nhiều tầng</h2>
@@ -677,10 +708,10 @@
           </div>
         </div>
       </div>
-      <div class="page-num">23</div>
+      <div class="page-num">24</div>
     </section>
 
-    <!-- SLIDE 24 -->
+    <!-- SLIDE 25 -->
     <section class="slide slide-content" data-title="Trợ lý tra cứu: câu trả lời đi kèm bằng chứng">
       <div class="crumbs"><span class="crumb-ch">CHƯƠNG 4: CHƯƠNG TRÌNH VÀ KẾT QUẢ</span><span class="crumb-sec">4.5.1 GIAO DIỆN CHÍNH CỦA CHƯƠNG TRÌNH</span></div>
       <h2>Trợ lý tra cứu: câu trả lời đi kèm bằng chứng</h2>
@@ -698,10 +729,10 @@
         </div>
         </div>
       </div>
-      <div class="page-num">24</div>
+      <div class="page-num">25</div>
     </section>
 
-    <!-- SLIDE 25 -->
+    <!-- SLIDE 26 -->
     <section class="slide slide-content" data-title="Kho văn bản và quản trị cấu hình">
       <div class="crumbs"><span class="crumb-ch">CHƯƠNG 4: CHƯƠNG TRÌNH VÀ KẾT QUẢ</span><span class="crumb-sec">4.5.1 GIAO DIỆN CHÍNH CỦA CHƯƠNG TRÌNH</span></div>
       <h2>Kho văn bản và quản trị cấu hình</h2>
@@ -719,10 +750,10 @@
         </div>
         </div>
       </div>
-      <div class="page-num">25</div>
+      <div class="page-num">26</div>
     </section>
 
-    <!-- SLIDE 26 -->
+    <!-- SLIDE 27 -->
     <section class="slide slide-content" data-title="Benchmark 201 câu hỏi, gán nhãn thủ công">
       <div class="crumbs"><span class="crumb-ch">CHƯƠNG 4: CHƯƠNG TRÌNH VÀ KẾT QUẢ</span><span class="crumb-sec">4.5.2 XÂY DỰNG TẬP KIỂM CHUẨN</span></div>
       <h2>Benchmark 201 câu hỏi, gán nhãn thủ công</h2>
@@ -736,10 +767,10 @@
           <div class="card anim d4"><h3>Thách thức và chỉ số</h3><p><strong>133 câu</strong> dẫn chiếu đa điều, 30 câu có đáp án ở Khoản nằm sâu.</p><p>Đánh giá bằng Hit@K, Recall@K, MRR@10, nDCG@10 và MAP@10.</p></div>
         </div>
       </div>
-      <div class="page-num">26</div>
+      <div class="page-num">27</div>
     </section>
 
-    <!-- SLIDE 27 -->
+    <!-- SLIDE 28 -->
     <section class="slide slide-content" data-title="BGE-M3 dẫn đầu, đồ thị tăng 15,83 điểm % Recall@10">
       <div class="crumbs"><span class="crumb-ch">CHƯƠNG 4: CHƯƠNG TRÌNH VÀ KẾT QUẢ</span><span class="crumb-sec">4.5.3 THỰC NGHIỆM 1: MÔ HÌNH NỀN VÀ VAI TRÒ ĐỒ THỊ</span></div>
       <h2>BGE-M3 dẫn đầu, đồ thị tăng 15,83 điểm % Recall@10</h2>
@@ -769,10 +800,10 @@
         </div>
         </div>
       </div>
-      <div class="page-num">27</div>
+      <div class="page-num">28</div>
     </section>
 
-    <!-- SLIDE 28 -->
+    <!-- SLIDE 29 -->
     <section class="slide slide-content" data-title="Finetune v2 tốt nhất trên nhóm câu dẫn chiếu đa điều">
       <div class="crumbs"><span class="crumb-ch">CHƯƠNG 4: CHƯƠNG TRÌNH VÀ KẾT QUẢ</span><span class="crumb-sec">4.5.3 THỰC NGHIỆM 2: TINH CHỈNH EMBEDDING</span></div>
       <h2>Finetune v2 tốt nhất trên nhóm câu dẫn chiếu đa điều</h2>
@@ -803,10 +834,10 @@
         </div>
         </div>
       </div>
-      <div class="page-num">28</div>
+      <div class="page-num">29</div>
     </section>
 
-    <!-- SLIDE 29 -->
+    <!-- SLIDE 30 -->
     <section class="slide slide-content" data-title="Giảm một nửa số đoạn truy vấn, giữ nguyên Hit@K">
       <div class="crumbs"><span class="crumb-ch">CHƯƠNG 4: CHƯƠNG TRÌNH VÀ KẾT QUẢ</span><span class="crumb-sec">4.5.3 THỰC NGHIỆM 3: ADAPTIVE SAFE VÀ LỌC BẰNG CHỨNG</span></div>
       <h2>Giảm một nửa số đoạn truy vấn, giữ nguyên Hit@K</h2>
@@ -840,10 +871,10 @@
           </div>
         </div>
       </div>
-      <div class="page-num">29</div>
+      <div class="page-num">30</div>
     </section>
 
-    <!-- SLIDE 30 -->
+    <!-- SLIDE 31 -->
     <section class="slide slide-section" data-title="Phần 5: Kết luận và hướng phát triển">
       <div class="section-box anim d1">
         <div class="section-num">PHẦN 5</div>
@@ -851,7 +882,7 @@
       </div>
     </section>
 
-    <!-- SLIDE 31 -->
+    <!-- SLIDE 32 -->
     <section class="slide slide-content" data-title="Năm kết quả chính đã đạt được">
       <div class="crumbs"><span class="crumb-ch">CHƯƠNG 5: KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN</span><span class="crumb-sec">5.1 KẾT LUẬN</span></div>
       <h2>Năm kết quả chính đã đạt được</h2>
@@ -864,10 +895,10 @@
           <div class="item anim d4"><span class="num c1">5</span><div><h3>Bộ kiểm chuẩn và kiểm thử</h3><p>201 câu hỏi đóng băng phiên bản; 259/261 ca Python và 59/59 ca giao diện đạt.</p></div></div>
         </div>
       </div>
-      <div class="page-num">31</div>
+      <div class="page-num">32</div>
     </section>
 
-    <!-- SLIDE 32 -->
+    <!-- SLIDE 33 -->
     <section class="slide slide-content" data-title="Hạn chế hiện tại và hướng phát triển">
       <div class="crumbs"><span class="crumb-ch">CHƯƠNG 5: KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN</span><span class="crumb-sec">5.2 HƯỚNG PHÁT TRIỂN</span></div>
       <h2>Hạn chế hiện tại và hướng phát triển</h2>
@@ -883,10 +914,10 @@
           </tbody>
         </table>
       </div>
-      <div class="page-num">32</div>
+      <div class="page-num">33</div>
     </section>
 
-    <!-- SLIDE 33 -->
+    <!-- SLIDE 34 -->
     <section class="slide slide-section slide-end" data-title="Trân trọng cảm ơn">
       <div class="section-box anim d1">
         <div class="section-title white">TRÂN TRỌNG<br>CẢM ƠN</div>
@@ -900,7 +931,7 @@
 <!-- Controls -->
 <div id="controls">
   <button onclick="prevSlide()" title="Slide trước (←)">◀</button>
-  <span id="slide-counter">1 / 33</span>
+  <span id="slide-counter">1 / 34</span>
   <button onclick="nextSlide()" title="Slide sau (→ / Space)">▶</button>
   <button onclick="toggleGrid()" title="Xem toàn bộ slide (G)">☰ Danh sách</button>
   <button onclick="toggleFullscreen()" title="Toàn màn hình (F)">⛶</button>
@@ -909,7 +940,7 @@
 <!-- Grid Overview Modal -->
 <div id="grid-modal">
   <div class="grid-header">
-    <h2>Danh sách 33 slide – LexGraph VN (Nhấn để chuyển nhanh)</h2>
+    <h2>Danh sách 34 slide – LexGraph VN (Nhấn để chuyển nhanh)</h2>
     <button onclick="toggleGrid()" style="padding:8px 16px; border-radius:6px; border:none; background:#DC2626; color:#fff; font-weight:700; cursor:pointer;">Đóng (Esc)</button>
   </div>
   <div class="grid-items" id="grid-items"></div>
