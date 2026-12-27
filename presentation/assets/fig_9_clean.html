@@ -21,19 +21,14 @@
       <marker id="arr" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="8" markerHeight="8" orient="auto">
         <path d="M 1 1.5 L 11 6 L 1 10.5 z" fill="#334155" />
       </marker>
-      <marker id="arr-o" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="8" markerHeight="8" orient="auto">
-        <path d="M 1 1.5 L 11 6 L 1 10.5 z" fill="#B94E0A" />
-      </marker>
       <filter id="sh" x="-4%" y="-6%" width="108%" height="118%">
         <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#075289" flood-opacity="0.10" />
       </filter>
       <style>
         .line { fill: none; stroke: #334155; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
-        .line-dash { fill: none; stroke: #B94E0A; stroke-width: 2.8; stroke-dasharray: 8 6; stroke-linecap: round; stroke-linejoin: round; }
         .lbl { font-size: 27px; font-weight: 700; text-anchor: middle; dominant-baseline: central; }
         .sub { font-size: 20px; font-weight: 500; text-anchor: middle; dominant-baseline: central; }
         .edge { font-size: 19px; font-weight: 700; fill: #334155; }
-        .edge-o { font-size: 18px; font-weight: 700; fill: #9C3F05; }
         .tag { font-size: 17px; font-weight: 700; fill: #64748B; letter-spacing: 0.6px; }
       </style>
     </defs>
@@ -43,7 +38,7 @@
     <text x="42" y="48" class="tag">HIỂU CÂU HỎI</text>
 
     <rect x="20" y="488" width="880" height="612" rx="18" fill="#F2F7FB" stroke="#C5DAEB" stroke-width="2" />
-    <text x="42" y="518" class="tag">TRUY HỒI LAI &amp; TINH LỌC</text>
+    <text x="42" y="518" class="tag">HYBRID RETRIEVAL &amp; TINH LỌC</text>
 
     <!-- 1. Input -->
     <rect x="115" y="64" width="440" height="68" rx="34" fill="#334155" filter="url(#sh)" />
@@ -70,24 +65,19 @@
     <text x="500" y="414" class="lbl" style="font-size:22px" fill="#334155">Lượt đầu → Giữ</text>
 
     <!-- 5. Phase 1 Vector -->
-    <rect x="76" y="544" width="540" height="96" rx="14" fill="#075289" filter="url(#sh)" />
-    <text x="346" y="579" class="lbl" fill="#FFFFFF">Pha 1 · Vector (Qdrant)</text>
-    <text x="346" y="613" class="sub" fill="#DCEEFB">Lọc hiệu lực · gộp cấp Điều</text>
+    <rect x="190" y="544" width="540" height="96" rx="14" fill="#075289" filter="url(#sh)" />
+    <text x="460" y="579" class="lbl" fill="#FFFFFF">Pha 1 · Vector (Qdrant)</text>
+    <text x="460" y="613" class="sub" fill="#DCEEFB">Lọc hiệu lực · gộp cấp Điều</text>
 
     <!-- 6. Phase 2 Graph -->
-    <rect x="76" y="684" width="540" height="96" rx="14" fill="#1B75BC" filter="url(#sh)" />
-    <text x="346" y="719" class="lbl" fill="#FFFFFF">Pha 2 · Đồ thị (Neo4j)</text>
-    <text x="346" y="753" class="sub" fill="#E3F2FD">Dẫn chiếu 1–2 bước</text>
-
-    <!-- Fallback badge -->
-    <rect x="676" y="694" width="198" height="76" rx="10" fill="#FFF6EE" stroke="#B94E0A" stroke-width="2.4" stroke-dasharray="7 5" />
-    <text x="775" y="720" class="edge-o" style="text-anchor:middle">Lỗi Neo4j</text>
-    <text x="775" y="748" class="sub" style="font-size:18px" fill="#7C2D12">→ Thuần vector</text>
+    <rect x="190" y="684" width="540" height="96" rx="14" fill="#1B75BC" filter="url(#sh)" />
+    <text x="460" y="719" class="lbl" fill="#FFFFFF">Pha 2 · Đồ thị (Neo4j)</text>
+    <text x="460" y="753" class="sub" fill="#E3F2FD">Dẫn chiếu 1–2 bước</text>
 
     <!-- 7. Phase 3 Merge -->
-    <rect x="76" y="824" width="540" height="96" rx="14" fill="#0F67A8" filter="url(#sh)" />
-    <text x="346" y="859" class="lbl" fill="#FFFFFF">Pha 3 · Hợp nhất &amp; sửa đổi</text>
-    <text x="346" y="893" class="sub" fill="#DCEEFB">Điểm liên đới (γ = 0,92)</text>
+    <rect x="190" y="824" width="540" height="96" rx="14" fill="#0F67A8" filter="url(#sh)" />
+    <text x="460" y="859" class="lbl" fill="#FFFFFF">Pha 3 · Hợp nhất &amp; sửa đổi</text>
+    <text x="460" y="893" class="sub" fill="#DCEEFB">Điểm liên đới (γ = 0,92)</text>
 
     <!-- 8. Phase 4a & 4b -->
     <rect x="52" y="966" width="276" height="96" rx="14" fill="#075289" filter="url(#sh)" />
@@ -121,19 +111,15 @@
     <text x="348" y="357" class="edge" style="font-size:15.5px">Pháp lý / lỗi</text>
 
     <!-- Merge to Phase 1 -->
-    <path d="M 205 444 L 205 473 L 346 473 L 346 538" class="line" marker-end="url(#arr)" />
-    <path d="M 500 444 L 500 473 L 346 473" class="line" />
+    <path d="M 205 444 L 205 473 L 460 473 L 460 538" class="line" marker-end="url(#arr)" />
+    <path d="M 500 444 L 500 473 L 460 473" class="line" />
 
     <!-- Phase 1 -> 2 -> 3 -->
-    <path d="M 346 640 L 346 678" class="line" marker-end="url(#arr)" />
-    <path d="M 346 780 L 346 818" class="line" marker-end="url(#arr)" />
-
-    <!-- Neo4j fallback dashed connector -->
-    <path d="M 616 732 L 670 732" class="line-dash" marker-end="url(#arr-o)" />
-    <path d="M 775 770 L 775 872 L 622 872" class="line-dash" marker-end="url(#arr-o)" />
+    <path d="M 460 640 L 460 678" class="line" marker-end="url(#arr)" />
+    <path d="M 460 780 L 460 818" class="line" marker-end="url(#arr)" />
 
     <!-- Phase 3 -> 4a -> 4b -> Output -->
-    <path d="M 346 920 L 346 942 L 190 942 L 190 960" class="line" marker-end="url(#arr)" />
+    <path d="M 460 920 L 460 942 L 190 942 L 190 960" class="line" marker-end="url(#arr)" />
     <path d="M 328 1014 L 360 1014" class="line" marker-end="url(#arr)" />
     <path d="M 622 1014 L 662 1014" class="line" marker-end="url(#arr)" />
   </svg>
