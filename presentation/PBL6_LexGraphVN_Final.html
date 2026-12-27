@@ -40,6 +40,8 @@
     .cover-tag { font-size: 23px; font-weight: 700; margin-bottom: 12px; }
     .cover-box h1 { font-size: 43px; line-height: 1.16; color: var(--dut-yellow); margin-bottom: 26px; }
     .cover-people { font-size: 21px; line-height: 1.4; display: grid; gap: 6px; }
+    .cover-students { display: flex; gap: 6px; }
+    .cover-class { margin-left: 26px; }
     .section-box { position: absolute; left: 130px; top: 232px; min-width: 390px; padding: 14px 50px 14px 0; border-right: 4px solid var(--dut-yellow); }
     .section-num { font-size: 44px; font-weight: 700; }
     .section-title { font-size: 62px; font-weight: 700; line-height: 1.1; color: var(--dut-yellow); }
@@ -112,6 +114,31 @@
     .chevrons div { background: var(--navy); color: #fff; font-size: 19px; line-height: 1.2; font-weight: 700; text-align: center; padding: 14px 26px 14px 40px; clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 50%, calc(100% - 22px) 100%, 0 100%, 22px 50%); }
     .chevrons div:first-child { clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 50%, calc(100% - 22px) 100%, 0 100%); padding-left: 20px; }
 
+    /* Chương 1: thẻ minh họa */
+    .pics { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+    .pic-card { background: var(--soft); border-top: 5px solid; border-radius: 10px; padding: 14px 10px; min-height: 420px; display: flex; flex-direction: column; }
+    .pic-card.bad { border-color: #C4351A; } .pic-card.good { border-color: #2E7D4F; }
+    .pic-card svg { display: block; width: 100%; height: auto; margin-bottom: 14px; }
+    .pic-card p { font-size: 19px; }
+    .solves { margin-top: auto; padding-top: 8px; border-top: 1px solid var(--line); font-size: 17px; line-height: 1.3; color: var(--muted); }
+    .solves b { display: block; color: #C4351A; }
+    .pic-card h3 { font-size: 18.5px; margin-bottom: 8px; white-space: nowrap; }
+    .pic-card h3 span { display: inline-block; width: 26px; height: 26px; margin-right: 5px; border-radius: 50%; color: #fff; font-size: 16px; line-height: 26px; text-align: center; }
+    .pic-card.bad h3 span { background: #C4351A; } .pic-card.good h3 span { background: #2E7D4F; }
+    .cols-3.why { margin-top: 26px; }
+    .why .card { padding: 24px 20px; text-align: center; gap: 14px; }
+    .why .card svg { display: block; width: 100%; height: 116px; }
+    .why .card h3 { display: flex; align-items: center; justify-content: center; gap: 10px; }
+    .why .card p { font-size: 20px; }
+    .why + .goal { flex-direction: column; gap: 4px; text-align: center; margin-top: 6px; }
+    .goal { display: flex; align-items: center; gap: 22px; background: var(--navy); color: #fff; border-radius: 10px; padding: 14px 22px; font-size: 21px; line-height: 1.3; }
+    .goal b { flex: none; color: var(--dut-yellow); font-size: 23px; }
+    .fix { margin-top: auto; background: #EAF5EE; border-radius: 8px; padding: 10px 14px; font-size: 19px; line-height: 1.3; }
+    .fix b { display: block; color: #2E7D4F; }
+
+    .has { display: grid; grid-template-columns: auto 1fr 1.3fr 1.2fr; gap: 12px; align-items: center; font-size: 19px; }
+    .has b { color: var(--navy); padding-right: 8px; }
+    .has span { background: #EAF5EE; border-radius: 8px; padding: 10px 12px; text-align: center; }
     /* Bảng */
     table { border-collapse: collapse; width: 100%; }
     .cmp { font-size: 18.5px; line-height: 1.28; }
@@ -196,6 +223,54 @@
     #controls button:hover { background: var(--dut-blue); }
     #slide-counter { font-weight: 700; min-width: 54px; text-align: center; color: var(--dut-yellow); }
 
+    /* Ghi chú: nội dung nằm trong <aside class="notes"> của từng slide */
+    .slide .notes { display: none; }
+    #notes-panel { position: fixed; top: 0; right: 0; bottom: 0; width: 380px; z-index: 950; display: none; flex-direction: column; background: #fff; border-left: 4px solid var(--dut-yellow); }
+    body.show-notes #notes-panel { display: flex; }
+    body.show-notes #stage-wrap { width: calc(100vw - 380px); }
+    body.show-notes #controls { right: 400px; }
+    .notes-head { display: flex; align-items: center; gap: 8px; padding: 12px 16px; background: var(--navy); color: #fff; }
+    .notes-head b { flex: 1; font-size: 18px; }
+    .notes-head button { background: rgba(255,255,255,0.16); color: #fff; border: 0; border-radius: 6px; padding: 6px 10px; font: inherit; font-size: 14px; cursor: pointer; }
+    #notes-body { flex: 1; overflow-y: auto; padding: 16px 18px 24px; }
+    #notes-body h4 { font-size: 18px; color: var(--navy); margin-bottom: 8px; }
+    #notes-body h4.warn { color: #B94E0A; margin-top: 20px; }
+    #notes-body ul { padding-left: 20px; }
+    #notes-body li { font-size: 18px; line-height: 1.45; margin-bottom: 8px; }
+
+    /* Chỉ số và kết quả thực nghiệm */
+    .metrics { margin-top: 20px; }
+    .slide-content .metrics .card { min-height: 330px; border-top: 5px solid; padding: 20px; }
+    .slide-content .metrics .m1 { border-color: #1B75BC; } .slide-content .metrics .m2 { border-color: #2E7D4F; } .slide-content .metrics .m3 { border-color: #B94E0A; }
+    .metrics h3 { font-size: 30px; }
+    .mtag { align-self: flex-start; color: #fff; font-size: 17px; font-weight: 700; border-radius: 6px; padding: 5px 12px; }
+    .m1 .mtag { background: #1B75BC; } .m2 .mtag { background: #2E7D4F; } .m3 .mtag { background: #B94E0A; }
+    .mex { margin-top: auto; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; font-size: 18px; line-height: 1.32; }
+    .metrics + .goal { justify-content: center; }
+    .goal span b { font-size: inherit; }
+    .res { grid-template-columns: 1.15fr 1fr; }
+    .res .stack { justify-content: flex-start; }
+    .res .cmp, .topk .cmp { font-size: 17.5px; }
+    .res .cmp th, .topk .cmp th { font-size: 17px; padding: 6px 10px; }
+    .res .cmp td, .topk .cmp td { padding: 6px 10px; }
+    .cmp tr.best td { background: #FFFBE0; font-weight: 700; }
+    .cmp .bad { color: #C4351A; }
+    .ths { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .ths div { background: var(--soft); border-radius: 8px; padding: 8px 14px; font-size: 17.5px; line-height: 1.3; }
+    .ths i { display: inline-block; width: 15px; height: 15px; border-radius: 3px; margin-right: 8px; vertical-align: -1px; }
+    .ths span { display: block; }
+    .tiers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .tiers div { background: #E8F1F8; padding: 9px 30px 9px 34px; font-size: 16.5px; line-height: 1.28; clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 50%, calc(100% - 18px) 100%, 0 100%, 18px 50%); }
+    .tiers div:first-child { clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 50%, calc(100% - 18px) 100%, 0 100%); padding-left: 16px; }
+    .tiers div > b { display: block; color: var(--navy); font-size: 18.5px; }
+    .tiers em { display: block; font-style: normal; font-weight: 700; color: #9C3F05; }
+    .topk { gap: 24px; }
+    .topk .cmp { font-size: 16.5px; } .topk .cmp th { font-size: 16px; }
+    .topk .cmp th, .topk .cmp td { padding: 5px 8px; }
+    .topk .cmp td:first-child { white-space: nowrap; }
+    .topk p { font-size: 17px; line-height: 1.3; }
+    .par td:nth-child(2) { font-weight: 700; color: #9C3F05; }
+
     /* Overview Grid */
     #grid-modal {
       position: fixed; inset: 0; background: rgba(9,21,38,0.92); z-index: 1100;
@@ -226,8 +301,8 @@
     @media print {
       * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       html, body { background: #fff; overflow: visible; height: auto; }
-      #controls, #progress-bar, #grid-modal, #lightbox { display: none !important; }
-      #stage-wrap { display: block; height: auto; width: auto; }
+      #controls, #progress-bar, #grid-modal, #lightbox, #notes-panel { display: none !important; }
+      #stage-wrap { display: block; height: auto; width: auto !important; }
       #stage { transform: none !important; width: 1280px; height: auto; box-shadow: none; overflow: visible; border-radius: 0; }
       .slide { position: relative; opacity: 1 !important; transform: none !important; break-after: page; }
       .slide:last-child { break-after: auto; }
@@ -245,23 +320,31 @@
         <h1 class="anim d2">Xây dựng hệ thống hỏi đáp pháp luật lao động Việt Nam kết hợp Đồ thị tri thức và Hybrid RAG</h1>
         <div class="cover-people anim d3">
           <div><b>GVHD:</b> TS. Ninh Khánh Duy</div>
-          <div><b>SVTH:</b> Nguyễn Văn Chương (23T_KHDL1), Đoàn Ngọc Minh (23T_KHDL2),<br>Dương Quốc Bảo (23T_KHDL2), Phạm Phú Kha (23T_KHDL2)</div>
+          <div class="cover-students"><b>SVTH:</b><span>Nguyễn Văn Chương<br>Đoàn Ngọc Minh<br>Dương Quốc Bảo<br>Phạm Phú Kha</span><span class="cover-class">102230116<br>102230157<br>102230143<br>102230154</span><span class="cover-class">23T_KHDL1<br>23T_KHDL2<br>23T_KHDL2<br>23T_KHDL2</span></div>
           <div><b>Nhóm:</b> 23.NH15 · Đà Nẵng, 12/2026</div>
         </div>
       </div>
+      <aside class="notes">
+        <h4>Cần nói</h4><ul><li>Kính chào quý thầy cô. Nhóm em xin trình bày đề tài xây dựng hệ thống hỏi đáp pháp luật lao động Việt Nam, kết hợp Đồ thị tri thức và Hybrid RAG.</li><li>Giới thiệu giảng viên hướng dẫn và từng thành viên.</li></ul>
+        <h4 class="warn">Lưu ý</h4><ul><li>Nói chậm, nhìn vào người nghe, không đọc nguyên tên đề tài hai lần.</li></ul>
+      </aside>
     </section>
 
     <!-- SLIDE 2 -->
     <section class="slide slide-agenda" data-title="Nội dung trình bày">
       <h2 class="agenda-title">Nội dung trình bày</h2>
       <div class="ribbons">
-        <div class="ribbon r1 anim d1"><span>1</span><h3>Tổng quan đề tài</h3><p>Bối cảnh, thách thức, dữ liệu, kiến trúc</p></div>
+        <div class="ribbon r1 anim d1"><span>1</span><h3>Tổng quan đề tài</h3><p>Lý do chọn đề tài, vấn đề, hướng giải quyết, dữ liệu, kiến trúc</p></div>
         <div class="ribbon r2 anim d2"><span>2</span><h3>Cơ sở lý thuyết</h3><p>Ý tưởng, truy hồi lai, Ontology</p></div>
         <div class="ribbon r3 anim d3"><span>3</span><h3>Thuật toán triển khai</h3><p>Bài toán và năm khối thuật toán</p></div>
         <div class="ribbon r4 anim d4"><span>4</span><h3>Chương trình và kết quả</h3><p>Hệ thống, benchmark, ba thực nghiệm</p></div>
         <div class="ribbon r5 anim d4"><span>5</span><h3>Kết luận</h3><p>Kết quả, hạn chế, hướng phát triển</p></div>
       </div>
       <div class="page-num">2</div>
+      <aside class="notes">
+        <h4>Cần nói</h4><ul><li>Bài trình bày gồm năm phần: tổng quan, cơ sở lý thuyết, thuật toán, chương trình và kết quả, cuối cùng là kết luận.</li></ul>
+        <h4 class="warn">Lưu ý</h4><ul><li>Chỉ lướt qua tên phần, không đọc chi tiết từng ô.</li></ul>
+      </aside>
     </section>
 
     <!-- SLIDE 3 -->
@@ -270,91 +353,125 @@
         <div class="section-num">PHẦN 1</div>
         <div class="section-title">TỔNG QUAN<br>ĐỀ TÀI</div>
       </div>
+      <aside class="notes">
+        <h4>Cần nói</h4><ul><li>Đầu tiên là phần tổng quan đề tài.</li></ul>
+        <h4 class="warn">Lưu ý</h4><ul><li>Trang chuyển phần, qua nhanh.</li></ul>
+      </aside>
     </section>
 
     <!-- SLIDE 4 -->
-    <section class="slide slide-content" data-title="Dữ liệu Bộ Pháp điển chưa dùng ngay được cho hỏi đáp">
-      <div class="crumbs"><span class="crumb-ch">CHƯƠNG 1: TỔNG QUAN ĐỀ TÀI</span><span class="crumb-sec">1.1 BỐI CẢNH</span></div>
-      <h2>Dữ liệu Bộ Pháp điển chưa dùng ngay được cho hỏi đáp</h2>
+    <section class="slide slide-content" data-title="Lý do chọn đề tài">
+      <div class="crumbs"><span class="crumb-ch">CHƯƠNG 1: TỔNG QUAN ĐỀ TÀI</span><span class="crumb-sec">1.1 BỐI CẢNH VÀ LÝ DO CHỌN ĐỀ TÀI</span></div>
+      <h2>Lý do chọn đề tài</h2>
       <div class="body-area">
-        <p class="lead anim d1">Pháp luật lao động phân tầng từ Bộ luật, Luật đến Nghị định, Quyết định, Thông tư. Chủ đề 20 “Lao động” của Bộ Pháp điển tập hợp các quy phạm này, nhưng có ba đặc thù:</p>
-        <div class="cols-3">
-          <div class="card anim d2"><span class="num c1">1</span><h3>Mã định danh không ổn định</h3><p>Mã pháp điển không phải số hiệu pháp lý và có thể đổi khi cập nhật. Ở một số điều sửa đổi, mã còn lệch so với số Điều gốc.</p></div>
-          <div class="card anim d3"><span class="num c2">2</span><h3>Thứ tự không nói lên quan hệ</h3><p>Các điều “Phạm vi điều chỉnh”, “Đối tượng áp dụng” bị gom ở đầu chương, nên không suy ra được quan hệ hướng dẫn từ thứ tự xuất hiện.</p></div>
-          <div class="card anim d4"><span class="num c3">3</span><h3>Thiếu nội dung phụ lục</h3><p><strong>156 liên kết</strong> phụ lục, gắn với 121 Điều, không kèm nội dung. Nhóm phải thu thập bổ sung từ Cổng thông tin văn bản pháp luật.</p></div>
+        <div class="cols-3 why">
+          <div class="card anim d1"><svg viewBox="0 0 310 116" role="img" aria-label="Quan hệ giữa người lao động và doanh nghiệp"><circle cx="60" cy="48" r="11" fill="#F08A1D"/><path d="M41 82a19 20 0 0 1 38 0z" fill="#F08A1D"/><circle cx="250" cy="48" r="11" fill="#075289"/><path d="M231 82a19 20 0 0 1 38 0z" fill="#075289"/><text x="60" y="106" font-size="16" fill="#9C3F05" font-weight="700" text-anchor="middle">Người lao động</text><text x="250" y="106" font-size="16" fill="#075289" font-weight="700" text-anchor="middle">Doanh nghiệp</text><rect x="112" y="30" width="88" height="46" rx="7" fill="#fff" stroke="#075289" stroke-width="2"/><text x="156" y="50" font-size="14" fill="#1F2933" font-weight="400" text-anchor="middle">Hợp đồng,</text><text x="156" y="67" font-size="14" fill="#1F2933" font-weight="400" text-anchor="middle">tiền lương</text><path d="M86 53H106M206 53H224" fill="none" stroke="#5B6770" stroke-width="2.5" stroke-linecap="round"/></svg><h3><span class="num c1">1</span>Nhu cầu tra cứu lớn</h3><p>Hợp đồng, tiền lương, giờ làm, bảo hiểm thất nghiệp gắn với đời sống người lao động và hoạt động doanh nghiệp.</p></div>
+          <div class="card anim d2"><svg viewBox="0 0 310 116" role="img" aria-label="Các tầng văn bản pháp luật lao động"><rect x="100.0" y="2" width="110" height="26" rx="5" fill="#075289"/><text x="155" y="20" font-size="15" fill="#fff" font-weight="700" text-anchor="middle">Bộ luật, Luật</text><rect x="65.0" y="31" width="180" height="26" rx="5" fill="#1B75BC"/><text x="155" y="49" font-size="15" fill="#fff" font-weight="700" text-anchor="middle">Nghị định, Quyết định</text><rect x="35.0" y="60" width="240" height="26" rx="5" fill="#9A5F17"/><text x="155" y="78" font-size="15" fill="#fff" font-weight="700" text-anchor="middle">Thông tư</text><rect x="7.0" y="89" width="296" height="26" rx="5" fill="#B94E0A"/><text x="155" y="107" font-size="15" fill="#fff" font-weight="700" text-anchor="middle">Phụ lục, biểu mẫu</text></svg><h3><span class="num c2">2</span>Tự tra cứu rất khó</h3><p>Một câu hỏi có thể cần Luật, Nghị định, Thông tư và cả phụ lục. Quy định lại thường xuyên được sửa đổi.</p></div>
+          <div class="card anim d3"><svg viewBox="0 0 310 116" role="img" aria-label="Chatbot trả lời trôi chảy nhưng thiếu căn cứ"><rect x="20" y="30" width="70" height="54" rx="12" fill="#075289"/><circle cx="43" cy="55" r="7" fill="#fff"/><circle cx="67" cy="55" r="7" fill="#fff"/><path d="M55 30V16" fill="none" stroke="#075289" stroke-width="2.5" stroke-linecap="round"/><circle cx="55" cy="13" r="5" fill="#F08A1D"/><text x="55" y="106" font-size="16" fill="#075289" font-weight="700" text-anchor="middle">LLM</text><rect x="116" y="14" width="180" height="78" rx="7" fill="#FDF1EE" stroke="#C4351A" stroke-width="2"/><text x="206" y="42" font-size="16" fill="#1F2933" font-weight="400" text-anchor="middle">Trả lời trôi chảy,</text><text x="206" y="68" font-size="18" fill="#C4351A" font-weight="700" text-anchor="middle">căn cứ ở đâu?</text><circle cx="296" cy="16" r="11" fill="#C4351A"/><path d="M292 12l8 8m0-8l-8 8" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg><h3><span class="num c3">3</span>AI hiện có chưa đủ tin cậy</h3><p>LLM có thể trích sai điều luật. RAG thuần văn bản dễ bỏ sót văn bản hướng dẫn.</p></div>
         </div>
+        <div class="goal anim d4"><b>Đề tài của nhóm</b><span>Hệ thống hỏi đáp pháp luật lao động kết hợp <strong>Đồ thị tri thức</strong> và <strong>Hybrid RAG</strong>, mỗi câu trả lời kèm căn cứ kiểm chứng được.</span></div>
       </div>
       <div class="page-num">4</div>
+      <aside class="notes">
+        <h4>Cần nói</h4><ul><li>Nhóm em chọn đề tài vì ba lý do. Một, nhu cầu tra cứu lớn: hợp đồng, tiền lương, giờ làm liên quan đến cả người lao động lẫn doanh nghiệp.</li><li>Hai, tự tra cứu rất khó, vì một câu hỏi có thể phải đọc Luật, Nghị định, Thông tư và cả phụ lục.</li><li>Ba, các công cụ AI hiện có trả lời trôi chảy nhưng có thể trích sai điều luật.</li><li>Vì vậy nhóm xây dựng hệ thống mà mỗi câu trả lời đều kèm căn cứ để kiểm tra lại.</li></ul>
+        <h4 class="warn">Lưu ý</h4><ul><li>Nhấn vào ý “căn cứ kiểm chứng được”, đây là điểm chính của đề tài.</li><li>Không nói AI hiện có “luôn sai”, chỉ nói “có thể sai”.</li></ul>
+      </aside>
     </section>
 
     <!-- SLIDE 5 -->
-    <section class="slide slide-content" data-title="Năm thách thức và hướng giải quyết">
-      <div class="crumbs"><span class="crumb-ch">CHƯƠNG 1: TỔNG QUAN ĐỀ TÀI</span><span class="crumb-sec">1.2 THÁCH THỨC CỦA RAG THUẦN VĂN BẢN</span></div>
-      <h2>Năm thách thức và hướng giải quyết</h2>
+    <section class="slide slide-content" data-title="Năm vấn đề khi dùng RAG thuần văn bản">
+      <div class="crumbs"><span class="crumb-ch">CHƯƠNG 1: TỔNG QUAN ĐỀ TÀI</span><span class="crumb-sec">1.2 VẤN ĐỀ VÀ HƯỚNG GIẢI QUYẾT</span></div>
+      <h2>Năm vấn đề khi dùng RAG thuần văn bản</h2>
       <div class="body-area">
-        <table class="cmp  anim d1">
-          <thead><tr><th>Thách thức</th><th>Biểu hiện khi dùng RAG thuần văn bản</th><th>Hướng giải quyết của LexGraph VN</th></tr></thead>
-          <tbody>
-            <tr><td>Khoảng cách ngôn ngữ</td><td>Người dùng hỏi theo tình huống, điều luật viết bằng thuật ngữ pháp chế</td><td>Tinh chỉnh BGE-M3 trên dữ liệu hỏi đáp pháp lý</td></tr>
-            <tr><td>Dẫn chiếu chéo</td><td>Bỏ sót Nghị định, Thông tư hướng dẫn vì ít trùng từ khóa</td><td>Mở rộng theo quan hệ trên đồ thị tri thức</td></tr>
-            <tr><td>Hiệu lực thay đổi</td><td>Có thể trả về quy định đã hết hiệu lực hoặc đã sửa đổi</td><td>Lọc hiệu lực, đính kèm sửa đổi mới</td></tr>
-            <tr><td>Thất lạc phụ lục</td><td>Danh mục, biểu mẫu nằm trong bảng hoặc tệp đính kèm</td><td>Xem phụ lục là một thành phần tri thức riêng</td></tr>
-            <tr><td>Ảo giác trích dẫn</td><td>Cắt đoạn làm đứt Khoản/Điểm, LLM trích sai số điều</td><td>Hậu kiểm từng trích dẫn với bằng chứng</td></tr>
-          </tbody>
-        </table>
+        <div class="pics">
+          <div class="pic-card bad anim d1"><svg viewBox="0 0 200 200" role="img" aria-label="Điều 147 được tìm thấy, Điều 9 Thông tư 09/2020 bị bỏ sót"><rect x="20" y="10" width="160" height="48" rx="7" fill="#EAF5EE" stroke="#2E7D4F" stroke-width="2"/><text x="100" y="31" font-size="16" fill="#075289" font-weight="700" text-anchor="middle">Luật: Điều 147</text><text x="100" y="49" font-size="15" fill="#1F2933" font-weight="400" text-anchor="middle">BLLĐ 2019</text><circle cx="180" cy="12" r="11" fill="#2E7D4F"/><path d="M175 12l4 4 7-8" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M100 64V128" fill="none" stroke="#C4351A" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="6 6"/><text x="110" y="100" font-size="15" fill="#C4351A" font-weight="700" text-anchor="start">bị đứt</text><rect x="20" y="134" width="160" height="48" rx="7" fill="#F6F7F8" stroke="#9AA5AE" stroke-width="2" stroke-dasharray="6 5"/><text x="100" y="155" font-size="16" fill="#5B6770" font-weight="700" text-anchor="middle">Thông tư: Điều 9</text><text x="100" y="173" font-size="15" fill="#5B6770" font-weight="400" text-anchor="middle">TT 09/2020</text><circle cx="180" cy="136" r="11" fill="#C4351A"/><path d="M176 132l8 8m0-8l-8 8" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg><h3><span>1</span>Cấu trúc phân cấp</h3><p>Luật giao Thông tư hướng dẫn chi tiết, RAG chỉ tìm được luật gốc</p></div>
+          <div class="pic-card bad anim d2"><svg viewBox="0 0 200 200" role="img" aria-label="Thông tư 09/2020 có hiệu lực năm 2021, bị Thông tư 08/2023 bãi bỏ một phần"><path d="M24 14V176" fill="none" stroke="#9AA5AE" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="36" r="8" fill="#2E7D4F"/><circle cx="24" cy="124" r="8" fill="#C4351A"/><text x="42" y="32" font-size="17" fill="#2E7D4F" font-weight="700" text-anchor="start">2021</text><text x="42" y="52" font-size="15" fill="#1F2933" font-weight="700" text-anchor="start">TT 09/2020</text><text x="42" y="71" font-size="15" fill="#1F2933" font-weight="400" text-anchor="start">có hiệu lực</text><text x="42" y="120" font-size="17" fill="#C4351A" font-weight="700" text-anchor="start">2023</text><text x="42" y="140" font-size="15" fill="#1F2933" font-weight="700" text-anchor="start">TT 08/2023</text><text x="42" y="159" font-size="15" fill="#1F2933" font-weight="400" text-anchor="start">bãi bỏ một phần</text></svg><h3><span>2</span>Hiệu lực thay đổi</h3><p>Vector không biết quy định đã bị sửa đổi, bãi bỏ</p></div>
+          <div class="pic-card bad anim d3"><svg viewBox="0 0 200 200" role="img" aria-label="Điều luật nhắc tới Phụ lục III nhưng nội dung phụ lục bị thiếu"><rect x="10" y="8" width="180" height="72" rx="7" fill="#fff" stroke="#075289" stroke-width="2"/><text x="20" y="30" font-size="15" fill="#075289" font-weight="700" text-anchor="start">Điều 9, TT 09/2020</text><text x="20" y="50" font-size="15" fill="#1F2933" font-weight="400" text-anchor="start">“Ban hành kèm theo</text><text x="20" y="69" font-size="15" fill="#1F2933" font-weight="400" text-anchor="start">… Phụ lục III”</text><path d="M100 86V108" fill="none" stroke="#C4351A" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="5 5"/><rect x="36" y="114" width="128" height="78" rx="7" fill="#FDF1EE" stroke="#C4351A" stroke-width="2" stroke-dasharray="6 5"/><text x="100" y="155" font-size="40" fill="#C4351A" font-weight="700" text-anchor="middle">?</text><text x="100" y="180" font-size="15" fill="#C4351A" font-weight="400" text-anchor="middle">Phụ lục III</text></svg><h3><span>3</span>Thất lạc phụ lục</h3><p>Danh mục, biểu mẫu nằm ở tệp đính kèm nên không tìm thấy</p></div>
+          <div class="pic-card bad anim d4"><svg viewBox="0 0 200 200" role="img" aria-label="Điều luật bị cắt giữa các khoản, LLM trích sai điều"><rect x="30" y="8" width="140" height="82" rx="7" fill="#fff" stroke="#075289" stroke-width="2"/><text x="42" y="28" font-size="15" fill="#075289" font-weight="700" text-anchor="start">Khoản 1</text><path d="M42 37h67" fill="none" stroke="#D5DCE2" stroke-width="3" stroke-linecap="round"/><text x="42" y="72" font-size="15" fill="#075289" font-weight="700" text-anchor="start">Khoản 2</text><path d="M42 81h67" fill="none" stroke="#D5DCE2" stroke-width="3" stroke-linecap="round"/><path d="M14 52H186" fill="none" stroke="#C4351A" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="7 5"/><text x="4" y="57" font-size="18" fill="#C4351A" font-weight="400" text-anchor="start">✂</text><path d="M100 96V112" fill="none" stroke="#5B6770" stroke-width="2.5" stroke-linecap="round"/><path d="M94 107l6 6 6-6" fill="none" stroke="#5B6770" stroke-width="2.5" stroke-linecap="round"/><rect x="14" y="120" width="172" height="68" rx="7" fill="#FDF1EE" stroke="#C4351A" stroke-width="2"/><text x="100" y="145" font-size="15" fill="#1F2933" font-weight="400" text-anchor="middle">LLM trả lời:</text><text x="100" y="171" font-size="18" fill="#C4351A" font-weight="700" text-anchor="middle">“Theo Điều ??”</text><circle cx="186" cy="122" r="11" fill="#C4351A"/><path d="M182 118l8 8m0-8l-8 8" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg><h3><span>4</span>Ảo giác trích dẫn</h3><p>Cắt đứt Khoản, Điểm khiến LLM trích sai số điều</p></div>
+          <div class="pic-card bad anim d4"><svg viewBox="0 0 200 200" role="img" aria-label="Câu hỏi đời thường không khớp với cách viết của điều luật"><circle cx="20" cy="30" r="11" fill="#F08A1D"/><path d="M1 64a19 20 0 0 1 38 0z" fill="#F08A1D"/><rect x="46" y="10" width="150" height="56" rx="7" fill="#FFF6EE" stroke="#F08A1D" stroke-width="2"/><text x="121" y="34" font-size="15" fill="#1F2933" font-weight="400" text-anchor="middle">“Nộp thông báo</text><text x="121" y="53" font-size="15" fill="#1F2933" font-weight="400" text-anchor="middle">tìm việc thế nào?”</text><path d="M100 72V88" fill="none" stroke="#C4351A" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="5 5"/><circle cx="100" cy="102" r="11" fill="#C4351A"/><path d="M96 98l8 8m0-8l-8 8" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M100 118V132" fill="none" stroke="#C4351A" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="5 5"/><rect x="8" y="138" width="184" height="54" rx="7" fill="#fff" stroke="#075289" stroke-width="2"/><text x="100" y="160" font-size="15" fill="#075289" font-weight="700" text-anchor="middle">Điều 52. Thông báo về</text><text x="100" y="180" font-size="15" fill="#075289" font-weight="700" text-anchor="middle">việc tìm kiếm việc làm</text></svg><h3><span>5</span>Khoảng cách ngôn ngữ</h3><p>Người dân hỏi theo tình huống, luật viết bằng thuật ngữ</p></div>
+        </div>
       </div>
       <div class="page-num">5</div>
+      <aside class="notes">
+        <h4>Cần nói</h4><ul><li>RAG thuần văn bản là cắt văn bản thành đoạn rồi tìm đoạn giống câu hỏi nhất. Với văn bản luật, cách này gặp năm vấn đề.</li><li>Quan trọng nhất là cấu trúc phân cấp: Điều 147 Bộ luật Lao động giao cho Điều 9 Thông tư 09/2020 hướng dẫn chi tiết, nhưng hệ thống chỉ tìm được luật gốc.</li><li>Ngoài ra còn có quy định bị sửa đổi, phụ lục bị thất lạc và LLM trích sai điều.</li><li>Cuối cùng, người dân hỏi “nộp thông báo tìm việc”, còn luật viết “thông báo về việc tìm kiếm việc làm”.</li></ul>
+        <h4 class="warn">Lưu ý</h4><ul><li>Dành nhiều thời gian nhất cho thẻ 1, các thẻ còn lại mỗi thẻ một câu.</li><li>Điều 52 ở thẻ 5 thuộc Luật Việc làm 2013, không phải Bộ luật Lao động.</li></ul>
+      </aside>
     </section>
 
     <!-- SLIDE 6 -->
-    <section class="slide slide-content" data-title="Phạm vi dữ liệu đã chuẩn hóa">
-      <div class="crumbs"><span class="crumb-ch">CHƯƠNG 1: TỔNG QUAN ĐỀ TÀI</span><span class="crumb-sec">1.3 MỤC TIÊU KỸ THUẬT VÀ PHẠM VI DỮ LIỆU</span></div>
-      <h2>Phạm vi dữ liệu đã chuẩn hóa</h2>
+    <section class="slide slide-content" data-title="Hướng giải quyết của nhóm">
+      <div class="crumbs"><span class="crumb-ch">CHƯƠNG 1: TỔNG QUAN ĐỀ TÀI</span><span class="crumb-sec">1.2 VẤN ĐỀ VÀ HƯỚNG GIẢI QUYẾT</span></div>
+      <h2>Hướng giải quyết của nhóm</h2>
       <div class="body-area">
-        <div class="kpis">
-          <div class="kpi anim d1"><div class="kpi-val" data-count="1407">1.407</div><div class="kpi-lbl">Điều luật</div><div class="kpi-sub">4 đề mục 20.2–20.5</div></div>
-          <div class="kpi anim d1"><div class="kpi-val" data-count="1481">1.481</div><div class="kpi-lbl">Đoạn dữ liệu trên Qdrant</div><div class="kpi-sub">trung vị 242 token</div></div>
-          <div class="kpi anim d2"><div class="kpi-val" data-count="58215">58.215</div><div class="kpi-lbl">Bộ ba RDF</div><div class="kpi-sub">0 vi phạm SHACL</div></div>
-          <div class="kpi anim d2"><div class="kpi-val" data-count="11778">11.778</div><div class="kpi-lbl">Nút trên Neo4j</div><div class="kpi-sub">33.933 cạnh</div></div>
-          <div class="kpi anim d3"><div class="kpi-val" data-count="208">208</div><div class="kpi-lbl">Phụ lục đã trích xuất</div><div class="kpi-sub">38 văn bản, 4 nguồn sửa đổi</div></div>
-          <div class="kpi anim d3"><div class="kpi-val">216/220</div><div class="kpi-lbl">Điều khôi phục từ bản scan</div><div class="kpi-sub">BLLĐ 2019, 86 trang</div></div>
-          <div class="kpi anim d4"><div class="kpi-val" data-count="3196">3.196</div><div class="kpi-lbl">Câu hỏi huấn luyện</div><div class="kpi-sub">31.907 mẫu âm khó</div></div>
-          <div class="kpi anim d4"><div class="kpi-val" data-count="201">201</div><div class="kpi-lbl">Câu hỏi kiểm chuẩn</div><div class="kpi-sub">133 câu dẫn chiếu đa điều</div></div>
+        <div class="pics">
+          <div class="pic-card good anim d1"><svg viewBox="0 0 200 200" role="img" aria-label="Đồ thị nối Điều 147 với Điều 9 Thông tư 09/2020"><rect x="20" y="10" width="160" height="48" rx="7" fill="#EAF5EE" stroke="#2E7D4F" stroke-width="2"/><text x="100" y="31" font-size="16" fill="#075289" font-weight="700" text-anchor="middle">Luật: Điều 147</text><text x="100" y="49" font-size="15" fill="#1F2933" font-weight="400" text-anchor="middle">BLLĐ 2019</text><circle cx="180" cy="12" r="11" fill="#2E7D4F"/><path d="M175 12l4 4 7-8" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><path d="M100 64V126" fill="none" stroke="#2E7D4F" stroke-width="4" stroke-linecap="round"/><path d="M92 118l8 9 8-9" fill="none" stroke="#2E7D4F" stroke-width="4" stroke-linecap="round"/><text x="112" y="100" font-size="15" fill="#2E7D4F" font-weight="700" text-anchor="start">hướng dẫn</text><rect x="20" y="134" width="160" height="48" rx="7" fill="#EAF5EE" stroke="#2E7D4F" stroke-width="2"/><text x="100" y="155" font-size="16" fill="#075289" font-weight="700" text-anchor="middle">Thông tư: Điều 9</text><text x="100" y="173" font-size="15" fill="#1F2933" font-weight="400" text-anchor="middle">TT 09/2020</text><circle cx="180" cy="136" r="11" fill="#2E7D4F"/><path d="M175 136l4 4 7-8" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg><h3><span>1</span>Đồ thị tri thức</h3><p>Từ điều luật tìm được, đi theo quan hệ để lấy văn bản hướng dẫn</p><div class="solves">Giải quyết vấn đề<b>Cấu trúc phân cấp</b></div></div>
+          <div class="pic-card good anim d2"><svg viewBox="0 0 200 200" role="img" aria-label="Bộ lọc giữ quy định còn hiệu lực và đính kèm sửa đổi"><rect x="10" y="8" width="82" height="50" rx="7" fill="#EAF5EE" stroke="#2E7D4F" stroke-width="2"/><text x="51" y="30" font-size="15" fill="#2E7D4F" font-weight="700" text-anchor="middle">Còn</text><text x="51" y="48" font-size="15" fill="#2E7D4F" font-weight="700" text-anchor="middle">hiệu lực</text><rect x="108" y="8" width="82" height="50" rx="7" fill="#FDF1EE" stroke="#C4351A" stroke-width="2" stroke-dasharray="6 5"/><text x="149" y="30" font-size="15" fill="#C4351A" font-weight="700" text-anchor="middle">Hết</text><text x="149" y="48" font-size="15" fill="#C4351A" font-weight="700" text-anchor="middle">hiệu lực</text><path d="M24 72H176L118 106V124H82V106Z" fill="#075289"/><text x="100" y="92" font-size="15" fill="#fff" font-weight="700" text-anchor="middle">Bộ lọc</text><rect x="20" y="136" width="160" height="54" rx="7" fill="#EAF5EE" stroke="#2E7D4F" stroke-width="2"/><text x="100" y="158" font-size="15" fill="#075289" font-weight="700" text-anchor="middle">TT 09/2020</text><text x="100" y="178" font-size="14" fill="#1F2933" font-weight="400" text-anchor="middle">kèm TT 08/2023</text><circle cx="180" cy="138" r="11" fill="#2E7D4F"/><path d="M175 138l4 4 7-8" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg><h3><span>2</span>Lọc hiệu lực</h3><p>Loại quy định hết hiệu lực, đính kèm nội dung sửa đổi mới</p><div class="solves">Giải quyết vấn đề<b>Hiệu lực thay đổi</b></div></div>
+          <div class="pic-card good anim d3"><svg viewBox="0 0 200 200" role="img" aria-label="Điều 9 nối tới Phụ lục III và Phụ lục IV"><rect x="40" y="8" width="120" height="46" rx="7" fill="#EAF5EE" stroke="#2E7D4F" stroke-width="2"/><text x="100" y="29" font-size="16" fill="#075289" font-weight="700" text-anchor="middle">Điều 9</text><text x="100" y="47" font-size="14" fill="#1F2933" font-weight="400" text-anchor="middle">TT 09/2020</text><path d="M84 58L50 100M116 58L150 100" fill="none" stroke="#2E7D4F" stroke-width="4" stroke-linecap="round"/><rect x="6" y="106" width="88" height="82" rx="7" fill="#fff" stroke="#075289" stroke-width="2"/><rect x="6" y="106" width="88" height="28" rx="7" fill="#075289"/><text x="50" y="125" font-size="14" fill="#fff" font-weight="700" text-anchor="middle">Phụ lục III</text><path d="M14 150h72M14 168h72M36 140v40" fill="none" stroke="#D5DCE2" stroke-width="2.5" stroke-linecap="round"/><rect x="106" y="106" width="88" height="82" rx="7" fill="#fff" stroke="#075289" stroke-width="2"/><rect x="106" y="106" width="88" height="28" rx="7" fill="#075289"/><text x="150" y="125" font-size="14" fill="#fff" font-weight="700" text-anchor="middle">Phụ lục IV</text><path d="M114 150h72M114 168h72M136 140v40" fill="none" stroke="#D5DCE2" stroke-width="2.5" stroke-linecap="round"/></svg><h3><span>3</span>Phụ lục là tri thức</h3><p>Trích xuất phụ lục và gắn với điều luật dẫn chiếu đến nó</p><div class="solves">Giải quyết vấn đề<b>Thất lạc phụ lục</b></div></div>
+          <div class="pic-card good anim d4"><svg viewBox="0 0 200 200" role="img" aria-label="Trích dẫn có bằng chứng được giữ, trích dẫn không có bằng chứng bị chặn"><rect x="12" y="8" width="176" height="182" rx="7" fill="#fff" stroke="#075289" stroke-width="2"/><rect x="12" y="8" width="176" height="32" rx="7" fill="#075289"/><text x="100" y="30" font-size="16" fill="#fff" font-weight="700" text-anchor="middle">Kiểm tra trích dẫn</text><circle cx="36" cy="66" r="11" fill="#2E7D4F"/><path d="M31 66l4 4 7-8" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><text x="56" y="71" font-size="15" fill="#1F2933" font-weight="400" text-anchor="start">Điều 147 BLLĐ</text><path d="M26 90H174" fill="none" stroke="#D5DCE2" stroke-width="2.5" stroke-linecap="round"/><circle cx="36" cy="114" r="11" fill="#2E7D4F"/><path d="M31 114l4 4 7-8" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><text x="56" y="119" font-size="15" fill="#1F2933" font-weight="400" text-anchor="start">Điều 9 TT 09/2020</text><path d="M26 138H174" fill="none" stroke="#D5DCE2" stroke-width="2.5" stroke-linecap="round"/><circle cx="36" cy="162" r="11" fill="#C4351A"/><path d="M32 158l8 8m0-8l-8 8" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><text x="56" y="159" font-size="15" fill="#C4351A" font-weight="700" text-anchor="start">Căn cứ không có</text><text x="56" y="177" font-size="15" fill="#C4351A" font-weight="700" text-anchor="start">trong bằng chứng</text></svg><h3><span>4</span>Hậu kiểm trích dẫn</h3><p>Đối chiếu từng căn cứ với bằng chứng trước khi hiển thị</p><div class="solves">Giải quyết vấn đề<b>Ảo giác trích dẫn</b></div></div>
+          <div class="pic-card good anim d4"><svg viewBox="0 0 200 200" role="img" aria-label="Câu hỏi và Điều 52 nằm gần nhau trong không gian vector"><path d="M16 184V14M16 184H190" fill="none" stroke="#9AA5AE" stroke-width="2.5" stroke-linecap="round"/><circle cx="104" cy="82" r="62" fill="#E8F1F8" stroke="#075289" stroke-width="2" stroke-dasharray="5 5"/><circle cx="82" cy="66" r="9" fill="#F08A1D"/><circle cx="118" cy="92" r="9" fill="#075289"/><path d="M90 72L110 86" fill="none" stroke="#2E7D4F" stroke-width="2.5" stroke-linecap="round"/><text x="88" y="48" font-size="15" fill="#9C3F05" font-weight="700" text-anchor="middle">Câu hỏi</text><text x="112" y="120" font-size="15" fill="#075289" font-weight="700" text-anchor="middle">Điều 52</text><circle cx="40" cy="166" r="6" fill="#B8C2CA"/><circle cx="182" cy="28" r="6" fill="#B8C2CA"/><circle cx="178" cy="158" r="6" fill="#B8C2CA"/><text x="100" y="172" font-size="14" fill="#5B6770" font-weight="400" text-anchor="middle">Không gian vector</text></svg><h3><span>5</span>Tinh chỉnh BGE-M3</h3><p>Học từ dữ liệu hỏi đáp pháp lý để kéo câu hỏi lại gần điều luật</p><div class="solves">Giải quyết vấn đề<b>Khoảng cách ngôn ngữ</b></div></div>
         </div>
       </div>
       <div class="page-num">6</div>
+      <aside class="notes">
+        <h4>Cần nói</h4><ul><li>Ứng với năm vấn đề, nhóm có năm hướng giải quyết.</li><li>Đồ thị tri thức nối luật với văn bản hướng dẫn. Bộ lọc loại quy định hết hiệu lực. Phụ lục được trích xuất và gắn với điều luật.</li><li>Trích dẫn được kiểm tra lại trước khi hiển thị. Cuối cùng, nhóm tinh chỉnh mô hình BGE-M3 để hiểu câu hỏi đời thường tốt hơn.</li></ul>
+        <h4 class="warn">Lưu ý</h4><ul><li>Số thứ tự khớp với slide trước, có thể nói “vấn đề số 1 được giải quyết bằng…”.</li><li>Nếu hỏi phần nào là của nhóm: các kỹ thuật là tham khảo, còn thiết kế và triển khai cho luật lao động là nhóm thực hiện.</li></ul>
+      </aside>
     </section>
 
     <!-- SLIDE 7 -->
-    <section class="slide slide-content" data-title="Kiến trúc gồm ba tầng phối hợp">
+    <section class="slide slide-content" data-title="Bộ dữ liệu: Bộ Pháp điển điện tử Việt Nam">
+      <div class="crumbs"><span class="crumb-ch">CHƯƠNG 1: TỔNG QUAN ĐỀ TÀI</span><span class="crumb-sec">1.3 DỮ LIỆU SỬ DỤNG</span></div>
+      <h2>Bộ dữ liệu: Bộ Pháp điển điện tử Việt Nam</h2>
+      <div class="body-area">
+        <p class="sub anim d1">Do <strong>Bộ Tư pháp</strong> xây dựng, tập hợp các quy phạm pháp luật đang còn hiệu lực và sắp xếp theo chủ đề. Nhóm sử dụng <strong>1.407 Điều</strong> về Lao động.</p>
+        <svg class="anim d2" viewBox="-1 -1 1190 293" style="width:100%;display:block" role="img" aria-label="Bộ Pháp điển, Chủ đề 20 Lao động và bốn đề mục nhóm sử dụng"><path d="M594 58V84" stroke="#9AA5AE" stroke-width="2.5"/><rect x="364" y="0" width="460" height="58" rx="9" fill="#075289"/><text x="594" y="26" font-size="20" fill="#fff" font-weight="700" text-anchor="middle">BỘ PHÁP ĐIỂN ĐIỆN TỬ VIỆT NAM</text><text x="594" y="48" font-size="18" fill="#FCDF05" font-weight="700" text-anchor="middle">45 chủ đề pháp luật</text><rect x="414" y="84" width="360" height="46" rx="9" fill="#B94E0A"/><text x="594" y="114" font-size="21" fill="#fff" font-weight="700" text-anchor="middle">Chủ đề 20: Lao động</text><path d="M594 130V148M141 148H1047M141 148V166M443 148V166M745 148V166M1047 148V166" fill="none" stroke="#9AA5AE" stroke-width="2.5"/><rect x="0" y="166" width="282" height="124" rx="9" fill="#F3F7FA" stroke="#075289" stroke-width="2"/><text x="141.0" y="192" font-size="18" fill="#5B6770" font-weight="700" text-anchor="middle">20.2</text><text x="141.0" y="228" font-size="21" fill="#075289" font-weight="700" text-anchor="middle">Lao động</text><text x="141.0" y="276" font-size="20" fill="#B94E0A" font-weight="700" text-anchor="middle">477 Điều</text><rect x="302" y="166" width="282" height="124" rx="9" fill="#F3F7FA" stroke="#075289" stroke-width="2"/><text x="443.0" y="192" font-size="18" fill="#5B6770" font-weight="700" text-anchor="middle">20.3</text><text x="443.0" y="218" font-size="21" fill="#075289" font-weight="700" text-anchor="middle">Người lao động Việt Nam</text><text x="443.0" y="242" font-size="21" fill="#075289" font-weight="700" text-anchor="middle">đi làm việc ở nước ngoài</text><text x="443.0" y="276" font-size="20" fill="#B94E0A" font-weight="700" text-anchor="middle">187 Điều</text><rect x="604" y="166" width="282" height="124" rx="9" fill="#F3F7FA" stroke="#075289" stroke-width="2"/><text x="745.0" y="192" font-size="18" fill="#5B6770" font-weight="700" text-anchor="middle">20.4</text><text x="745.0" y="228" font-size="21" fill="#075289" font-weight="700" text-anchor="middle">Việc làm</text><text x="745.0" y="276" font-size="20" fill="#B94E0A" font-weight="700" text-anchor="middle">393 Điều</text><rect x="906" y="166" width="282" height="124" rx="9" fill="#F3F7FA" stroke="#075289" stroke-width="2"/><text x="1047.0" y="192" font-size="18" fill="#5B6770" font-weight="700" text-anchor="middle">20.5</text><text x="1047.0" y="218" font-size="21" fill="#075289" font-weight="700" text-anchor="middle">An toàn,</text><text x="1047.0" y="242" font-size="21" fill="#075289" font-weight="700" text-anchor="middle">vệ sinh lao động</text><text x="1047.0" y="276" font-size="20" fill="#B94E0A" font-weight="700" text-anchor="middle">350 Điều</text></svg>
+        <div class="has anim d3"><b>Dữ liệu gồm</b><span>Nội dung quy định</span><span>Văn bản gốc và ngày hiệu lực</span><span>Liên kết đến Điều liên quan</span></div>
+      </div>
+      <div class="page-num">7</div>
+      <aside class="notes">
+        <h4>Cần nói</h4><ul><li>Nhóm em sử dụng Bộ Pháp điển điện tử của Bộ Tư pháp. Bộ này tập hợp các quy định đang còn hiệu lực và sắp xếp theo 45 chủ đề.</li><li>Nhóm chọn chủ đề 20 là Lao động, gồm bốn đề mục với 1.407 Điều.</li><li>Dữ liệu có sẵn văn bản gốc, ngày hiệu lực và liên kết giữa các điều, nên rất hợp để xây dựng đồ thị tri thức.</li></ul>
+        <h4 class="warn">Lưu ý</h4><ul><li>Nếu hỏi vì sao không dùng nguồn khác: Bộ Pháp điển chính thống, đã sắp xếp theo chủ đề và có sẵn liên kết.</li><li>Nếu hỏi đề mục 20.1: là Giáo dục nghề nghiệp, bộ dữ liệu gốc chưa có nội dung.</li><li>Bộ Pháp điển là nơi lấy dữ liệu; câu trả lời vẫn trích dẫn luật gốc.</li><li>Không nói “đầy đủ nhất” hay “luôn mới nhất”.</li></ul>
+      </aside>
+    </section>
+
+    <!-- SLIDE 8 -->
+    <section class="slide slide-content" data-title="Kiến trúc hệ thống">
       <div class="crumbs"><span class="crumb-ch">CHƯƠNG 1: TỔNG QUAN ĐỀ TÀI</span><span class="crumb-sec">1.4 KIẾN TRÚC TỔNG QUAN</span></div>
-      <h2>Kiến trúc gồm ba tầng phối hợp</h2>
+      <h2>Kiến trúc hệ thống</h2>
       <div class="body-area">
         <div class="split fig-left">
         <div class="fig-box anim d1" onclick="openZoom(this)">
           <span class="zoom-hint">Nhấn để phóng to</span>
-          <img src="assets/fig_3.png" alt="Hình 1.1. Kiến trúc tổng quan hệ thống LexGraph VN" />
+          <img src="assets/fig_architecture.png" alt="Hình 1.1. Kiến trúc tổng quan hệ thống LexGraph VN" />
           <div class="fig-cap">Hình 1.1. Kiến trúc tổng quan hệ thống LexGraph VN</div>
         </div>
         <div class="stack">
           <div class="item anim d1"><span class="num c1">1</span><div><h3>Luồng ngoại tuyến</h3><p>Pháp điển, PDF scan và phụ lục được chuẩn hóa theo Ontology, kiểm định rồi đưa vào Qdrant, Neo4j và Cloudflare R2.</p></div></div>
           <div class="item anim d2"><span class="num c2">2</span><div><h3>Luồng trực tuyến</h3><p>Hiểu câu hỏi, truy hồi lai, tái xếp hạng, sinh câu trả lời và hậu kiểm trích dẫn.</p></div></div>
-          <div class="item anim d3"><span class="num c3">3</span><div><h3>Tầng ứng dụng web</h3><p>Hiển thị câu trả lời cùng bằng chứng và dấu vết xử lý.</p></div></div>
+          <div class="item anim d3"><span class="num c3">3</span><div><h3>Ứng dụng web</h3><p>Hiển thị câu trả lời cùng bằng chứng và dấu vết xử lý.</p></div></div>
         </div>
         </div>
       </div>
-      <div class="page-num">7</div>
+      <div class="page-num">8</div>
+      <aside class="notes">
+        <h4>Cần nói</h4><ul><li>Hệ thống có ba phần. Phần thứ nhất chuẩn bị dữ liệu: văn bản được phân tích rồi lưu vào Qdrant để tìm theo ngữ nghĩa và Neo4j để lưu quan hệ.</li><li>Phần thứ hai xử lý câu hỏi: tìm điều luật, mở rộng qua đồ thị, chọn bằng chứng, sinh câu trả lời rồi kiểm tra trích dẫn.</li><li>Phần thứ ba là giao diện web cho người dùng.</li></ul>
+        <h4 class="warn">Lưu ý</h4><ul><li>Chỉ tay theo sơ đồ từ trên xuống dưới, chưa đi vào chi tiết vì Chương 3 sẽ nói.</li><li>“Ngoại tuyến” là làm trước một lần, “trực tuyến” là chạy mỗi khi có câu hỏi.</li></ul>
+      </aside>
     </section>
 
-    <!-- SLIDE 8 -->
+    <!-- SLIDE 9 -->
     <section class="slide slide-section" data-title="Phần 2: Cơ sở lý thuyết">
       <div class="section-box anim d1">
         <div class="section-num">PHẦN 2</div>
         <div class="section-title">CƠ SỞ<br>LÝ THUYẾT</div>
       </div>
+      <aside class="notes">
+        <h4>Cần nói</h4><ul><li>Tiếp theo là phần cơ sở lý thuyết.</li></ul>
+        <h4 class="warn">Lưu ý</h4><ul><li>Trang chuyển phần, qua nhanh.</li></ul>
+      </aside>
     </section>
 
-    <!-- SLIDE 9 -->
+    <!-- SLIDE 10 -->
     <section class="slide slide-content" data-title="Kết hợp Symbolic AI và Neural AI">
       <div class="crumbs"><span class="crumb-ch">CHƯƠNG 2: CƠ SỞ LÝ THUYẾT</span><span class="crumb-sec">2.1 Ý TƯỞNG</span></div>
       <h2>Kết hợp Symbolic AI và Neural AI</h2>
@@ -369,10 +486,14 @@
           </tbody>
         </table>
       </div>
-      <div class="page-num">9</div>
+      <div class="page-num">10</div>
+      <aside class="notes">
+        <h4>Cần nói</h4><ul><li>Ý tưởng chính là kết hợp hai hướng AI: Symbolic AI, tức là đồ thị tri thức có quan hệ rõ ràng, và Neural AI, tức là mô hình học máy hiểu ngôn ngữ.</li><li>RAG truyền thống cắt văn bản theo độ dài và chỉ tìm theo vector. Hệ thống của nhóm giữ cấu trúc điều luật, đi thêm theo đồ thị và kiểm tra lại trích dẫn.</li></ul>
+        <h4 class="warn">Lưu ý</h4><ul><li>Không đọc cả bảng, chỉ so sánh hàng “Truy hồi” và “Sinh câu trả lời”.</li><li>Sáu cấp là: Phần, Chương, Mục, Điều, Khoản, Điểm.</li></ul>
+      </aside>
     </section>
 
-    <!-- SLIDE 10 -->
+    <!-- SLIDE 11 -->
     <section class="slide slide-content" data-title="Vector tìm hạt giống, đồ thị kéo theo văn bản liên quan">
       <div class="crumbs"><span class="crumb-ch">CHƯƠNG 2: CƠ SỞ LÝ THUYẾT</span><span class="crumb-sec">2.2 CƠ SỞ LÝ THUYẾT: BI-ENCODER VÀ TRUY HỒI LAI</span></div>
       <h2>Vector tìm hạt giống, đồ thị kéo theo văn bản liên quan</h2>
@@ -390,10 +511,14 @@
         </div>
         </div>
       </div>
-      <div class="page-num">10</div>
+      <div class="page-num">11</div>
+      <aside class="notes">
+        <h4>Cần nói</h4><ul><li>Câu hỏi và điều luật được mô hình BGE-M3 chuyển thành vector, vector càng gần thì nghĩa càng giống.</li><li>Những điều tìm được đầu tiên gọi là hạt giống. Từ đó hệ thống đi theo đồ thị để lấy thêm văn bản liên quan.</li><li>Cuối cùng LLM đọc danh sách và giữ lại tối đa năm bằng chứng.</li></ul>
+        <h4 class="warn">Lưu ý</h4><ul><li>Nếu hỏi vì sao nhân 0,92: để điều lấy từ đồ thị có điểm thấp hơn một chút so với điều gốc. Đây là hệ số nhóm chọn.</li><li>Bi-Encoder nghĩa là mã hóa câu hỏi và văn bản riêng, nên tìm kiếm nhanh.</li></ul>
+      </aside>
     </section>
 
-    <!-- SLIDE 11 -->
+    <!-- SLIDE 12 -->
     <section class="slide slide-content" data-title="Ontology hai tầng: văn bản nguồn và Bộ Pháp điển">
       <div class="crumbs"><span class="crumb-ch">CHƯƠNG 2: CƠ SỞ LÝ THUYẾT</span><span class="crumb-sec">2.2 CƠ SỞ LÝ THUYẾT: ONTOLOGY VÀ ĐỒ THỊ TRI THỨC</span></div>
       <h2>Ontology hai tầng: văn bản nguồn và Bộ Pháp điển</h2>
@@ -412,18 +537,26 @@
         </div>
         </div>
       </div>
-      <div class="page-num">11</div>
+      <div class="page-num">12</div>
+      <aside class="notes">
+        <h4>Cần nói</h4><ul><li>Ontology là bản quy ước về các loại đối tượng và quan hệ, ví dụ Luật, Điều, Khoản và quan hệ hướng dẫn, sửa đổi.</li><li>Nhóm chia làm hai tầng: tầng văn bản gốc và tầng Bộ Pháp điển, có ánh xạ qua lại.</li><li>Dữ liệu được kiểm tra bằng SHACL trước khi đưa vào Neo4j.</li></ul>
+        <h4 class="warn">Lưu ý</h4><ul><li>Phân biệt: Ontology là khuôn mẫu, đồ thị tri thức là dữ liệu điền vào khuôn đó.</li><li>SHACL là bộ luật kiểm tra dữ liệu có đúng và đủ không.</li></ul>
+      </aside>
     </section>
 
-    <!-- SLIDE 12 -->
+    <!-- SLIDE 13 -->
     <section class="slide slide-section" data-title="Phần 3: Thuật toán triển khai">
       <div class="section-box anim d1">
         <div class="section-num">PHẦN 3</div>
         <div class="section-title">THUẬT TOÁN<br>TRIỂN KHAI</div>
       </div>
+      <aside class="notes">
+        <h4>Cần nói</h4><ul><li>Tiếp theo là phần thuật toán triển khai.</li></ul>
+        <h4 class="warn">Lưu ý</h4><ul><li>Trang chuyển phần, qua nhanh.</li></ul>
+      </aside>
     </section>
 
-    <!-- SLIDE 13 -->
+    <!-- SLIDE 14 -->
     <section class="slide slide-content" data-title="Đầu vào, đầu ra và ràng buộc">
       <div class="crumbs"><span class="crumb-ch">CHƯƠNG 3: THUẬT TOÁN TRIỂN KHAI</span><span class="crumb-sec">3.1 PHÁT BIỂU BÀI TOÁN</span></div>
       <h2>Đầu vào, đầu ra và ràng buộc</h2>
@@ -443,10 +576,14 @@
           <div><b>Không bịa bằng chứng</b>thiếu dữ liệu thì cảnh báo</div>
         </div>
       </div>
-      <div class="page-num">13</div>
+      <div class="page-num">14</div>
+      <aside class="notes">
+        <h4>Cần nói</h4><ul><li>Bài toán gồm hai luồng. Luồng xây dựng tri thức nhận văn bản và tạo ra đồ thị. Luồng hỏi đáp nhận câu hỏi và trả về câu trả lời kèm trích dẫn.</li><li>Nhóm đặt ra các ràng buộc, quan trọng nhất là không bịa bằng chứng: thiếu dữ liệu thì phải cảnh báo.</li></ul>
+        <h4 class="warn">Lưu ý</h4><ul><li>Không đọc hết bảng, chỉ nêu đầu vào và đầu ra chính.</li><li>Chốt lại ở ràng buộc cuối cùng.</li></ul>
+      </aside>
     </section>
 
-    <!-- SLIDE 14 -->
+    <!-- SLIDE 15 -->
     <section class="slide slide-content" data-title="Từ HTML Pháp điển đến đoạn dữ liệu có dẫn chiếu">
       <div class="crumbs"><span class="crumb-ch">CHƯƠNG 3: THUẬT TOÁN TRIỂN KHAI</span><span class="crumb-sec">3.2.1 PHÂN TÁCH VĂN BẢN VÀ TRÍCH XUẤT DẪN CHIẾU</span></div>
       <h2>Từ HTML Pháp điển đến đoạn dữ liệu có dẫn chiếu</h2>
@@ -466,10 +603,14 @@
         </div>
         </div>
       </div>
-      <div class="page-num">14</div>
+      <div class="page-num">15</div>
+      <aside class="notes">
+        <h4>Cần nói</h4><ul><li>Bước đầu là đọc file HTML của Bộ Pháp điển và dựng lại cây Chương, Điều, Khoản.</li><li>Sau đó hệ thống tìm các câu dẫn chiếu như “theo quy định tại Điều…” và nối đến đúng điều luật. Nhóm khôi phục được 99,4% liên kết có ghi số Điều.</li><li>Điều quá dài mới bị cắt, và cắt theo Khoản, Điểm. Chỉ có 38 Điều như vậy.</li></ul>
+        <h4 class="warn">Lưu ý</h4><ul><li>99,4% chỉ tính liên kết có ghi số Điều, không phải mọi dẫn chiếu.</li><li>Còn ô [DẪN CHỨNG] cần thay bằng ví dụ thật trước khi báo cáo.</li></ul>
+      </aside>
     </section>
 
-    <!-- SLIDE 15 -->
+    <!-- SLIDE 16 -->
     <section class="slide slide-content" data-title="Số hóa bản scan và hệ thống phụ lục">
       <div class="crumbs"><span class="crumb-ch">CHƯƠNG 3: THUẬT TOÁN TRIỂN KHAI</span><span class="crumb-sec">3.2.2 OCR VÀ XỬ LÝ PHỤ LỤC</span></div>
       <h2>Số hóa bản scan và hệ thống phụ lục</h2>
@@ -488,10 +629,14 @@
         </div>
         </div>
       </div>
-      <div class="page-num">15</div>
+      <div class="page-num">16</div>
+      <aside class="notes">
+        <h4>Cần nói</h4><ul><li>Với file PDF, trang có sẵn chữ thì đọc trực tiếp, trang scan thì dùng VietOCR.</li><li>Thử với bản scan Bộ luật Lao động 2019, hệ thống khôi phục được 216 trên 220 Điều.</li><li>Nhóm cũng trích xuất 208 phụ lục, gồm danh mục và biểu mẫu.</li></ul>
+        <h4 class="warn">Lưu ý</h4><ul><li>4 Điều thiếu là do bản scan khuyết trang, và đã có trong Bộ Pháp điển.</li><li>216/220 là số Điều nhận ra được, không phải độ chính xác từng chữ.</li><li>208 phụ lục gồm 40 danh mục, 136 biểu mẫu, 32 mục chờ rà soát.</li><li>Còn ô [DẪN CHỨNG] cần thay bằng ảnh thật.</li></ul>
+      </aside>
     </section>
 
-    <!-- SLIDE 16 -->
+    <!-- SLIDE 17 -->
     <section class="slide slide-content" data-title="RDF là nguồn chân lý, đạt SHACL mới nạp Neo4j">
       <div class="crumbs"><span class="crumb-ch">CHƯƠNG 3: THUẬT TOÁN TRIỂN KHAI</span><span class="crumb-sec">3.2.3 XÂY DỰNG ONTOLOGY VÀ ĐỒ THỊ TRI THỨC</span></div>
       <h2>RDF là nguồn chân lý, đạt SHACL mới nạp Neo4j</h2>
@@ -510,10 +655,14 @@
         </div>
         </div>
       </div>
-      <div class="page-num">16</div>
+      <div class="page-num">17</div>
+      <aside class="notes">
+        <h4>Cần nói</h4><ul><li>Dữ liệu gốc của đồ thị là RDF. Chỉ khi vượt qua kiểm tra SHACL thì mới được đưa sang Neo4j.</li><li>Kết quả có hơn 58 nghìn bộ ba và không có vi phạm.</li><li>Mỗi điều luật có một mã cố định theo số hiệu văn bản, nên nạp lại nhiều lần cũng không bị trùng.</li></ul>
+        <h4 class="warn">Lưu ý</h4><ul><li>Bộ ba nghĩa là: đối tượng, quan hệ, đối tượng. Ví dụ: Điều 9 – hướng dẫn – Điều 147.</li><li>0 vi phạm nghĩa là đúng cấu trúc, không có nghĩa nội dung đúng 100%.</li><li>Bảng 1.1 của báo cáo ghi 11.744 nút, 33.357 cạnh, khác slide này. Cần thống nhất số.</li><li>Còn ô [DẪN CHỨNG] cần thay bằng ảnh thật.</li></ul>
+      </aside>
     </section>
 
-    <!-- SLIDE 17 -->
+    <!-- SLIDE 18 -->
     <section class="slide slide-content" data-title="Luồng truy vấn trực tuyến Hybrid KG-RAG">
       <div class="crumbs"><span class="crumb-ch">CHƯƠNG 3: THUẬT TOÁN TRIỂN KHAI</span><span class="crumb-sec">3.2.4 PHÂN LOẠI Ý ĐỊNH, VIẾT LẠI CÂU HỎI, TRUY HỒI KẾT HỢP</span></div>
       <h2>Luồng truy vấn trực tuyến Hybrid KG-RAG</h2>
@@ -534,10 +683,14 @@
         </div>
         </div>
       </div>
-      <div class="page-num">17</div>
+      <div class="page-num">18</div>
+      <aside class="notes">
+        <h4>Cần nói</h4><ul><li>Khi có câu hỏi, hệ thống xác định đây có phải câu hỏi pháp lý không, rồi viết lại cho đủ ngữ cảnh.</li><li>Sau đó tìm bằng vector, mở rộng qua đồ thị và hợp nhất kết quả.</li><li>Cuối cùng LLM chọn tối đa năm Điều và bổ sung phụ lục nếu cần.</li></ul>
+        <h4 class="warn">Lưu ý</h4><ul><li>Nên đi theo một ví dụ: hỏi về lao động chưa thành niên, tìm ra Điều 147, rồi đến Điều 9 Thông tư 09/2020 và phụ lục.</li><li>Nếu hỏi khi không chắc ý định: hệ thống vẫn xử lý như câu hỏi pháp lý để không bỏ sót.</li></ul>
+      </aside>
     </section>
 
-    <!-- SLIDE 18 -->
+    <!-- SLIDE 19 -->
     <section class="slide slide-content" data-title="Lọc thô an toàn, để LLM chọn tinh">
       <div class="crumbs"><span class="crumb-ch">CHƯƠNG 3: THUẬT TOÁN TRIỂN KHAI</span><span class="crumb-sec">3.2.4 TRUY HỒI KẾT HỢP: ADAPTIVE SAFE</span></div>
       <h2>Lọc thô an toàn, để LLM chọn tinh</h2>
@@ -564,10 +717,14 @@
           </div>
         </div>
       </div>
-      <div class="page-num">18</div>
+      <div class="page-num">19</div>
+      <aside class="notes">
+        <h4>Cần nói</h4><ul><li>Lấy quá nhiều đoạn thì nhiễu, lấy quá ít thì sót. Nhóm dùng ngưỡng an toàn: chỉ bỏ phần có điểm quá thấp, còn lại để LLM chọn.</li><li>Ví dụ làm thêm giờ ngày lễ: Điều 55 Nghị định 145 chỉ đạt 0,54 điểm. Ngưỡng chặt sẽ loại mất, ngưỡng an toàn giữ lại được.</li></ul>
+        <h4 class="warn">Lưu ý</h4><ul><li>Giải thích công thức đơn giản: mức sàn bằng 55% điểm cao nhất, nhưng không thấp hơn 0,30.</li><li>s0 là điểm của điều luật đứng đầu.</li></ul>
+      </aside>
     </section>
 
-    <!-- SLIDE 19 -->
+    <!-- SLIDE 20 -->
     <section class="slide slide-content" data-title="Hai chốt chặn kiểm soát ảo giác">
       <div class="crumbs"><span class="crumb-ch">CHƯƠNG 3: THUẬT TOÁN TRIỂN KHAI</span><span class="crumb-sec">3.2.5 SINH CÂU TRẢ LỜI VÀ KIỂM ĐỊNH TRÍCH DẪN</span></div>
       <h2>Hai chốt chặn kiểm soát ảo giác</h2>
@@ -585,18 +742,26 @@
         </div>
         </div>
       </div>
-      <div class="page-num">19</div>
+      <div class="page-num">20</div>
+      <aside class="notes">
+        <h4>Cần nói</h4><ul><li>Nhóm kiểm soát ảo giác ở hai đầu. Đầu vào: LLM chỉ được dùng bằng chứng đã cấp.</li><li>Đầu ra: hệ thống đối chiếu từng trích dẫn với bằng chứng bằng quy tắc, không nhờ LLM tự chấm.</li><li>Trích dẫn không khớp sẽ bị đánh dấu chưa xác minh.</li></ul>
+        <h4 class="warn">Lưu ý</h4><ul><li>Nói “giảm và phát hiện ảo giác”, không nói “loại bỏ hoàn toàn”.</li><li>Hậu kiểm xác nhận điều luật được trích có trong bằng chứng, chưa kiểm tra được cách diễn giải có đúng hay không.</li></ul>
+      </aside>
     </section>
 
-    <!-- SLIDE 20 -->
+    <!-- SLIDE 21 -->
     <section class="slide slide-section" data-title="Phần 4: Chương trình và kết quả">
       <div class="section-box anim d1">
         <div class="section-num">PHẦN 4</div>
         <div class="section-title">CHƯƠNG TRÌNH<br>VÀ KẾT QUẢ</div>
       </div>
+      <aside class="notes">
+        <h4>Cần nói</h4><ul><li>Tiếp theo là chương trình và kết quả thực nghiệm.</li></ul>
+        <h4 class="warn">Lưu ý</h4><ul><li>Trang chuyển phần. Nếu có demo thì mở sẵn hệ thống từ trước.</li></ul>
+      </aside>
     </section>
 
-    <!-- SLIDE 21 -->
+    <!-- SLIDE 22 -->
     <section class="slide slide-content" data-title="Bốn tầng tách biệt về trách nhiệm">
       <div class="crumbs"><span class="crumb-ch">CHƯƠNG 4: CHƯƠNG TRÌNH VÀ KẾT QUẢ</span><span class="crumb-sec">4.1 TỔ CHỨC CHƯƠNG TRÌNH · 4.4 NGÔN NGỮ VÀ CÀI ĐẶT</span></div>
       <h2>Bốn tầng tách biệt về trách nhiệm</h2>
@@ -612,10 +777,14 @@
         </table>
         <p class="lead note anim d3">Tầng lõi không phụ thuộc FastAPI hay SQLAlchemy, nên kiểm thử được độc lập.</p>
       </div>
-      <div class="page-num">21</div>
+      <div class="page-num">22</div>
+      <aside class="notes">
+        <h4>Cần nói</h4><ul><li>Chương trình chia bốn tầng: giao diện, backend, dịch vụ dùng chung và lõi thuật toán.</li><li>Phần lõi tách riêng khỏi backend nên có thể kiểm thử độc lập.</li></ul>
+        <h4 class="warn">Lưu ý</h4><ul><li>Chỉ nêu vai trò từng tầng, không đọc hết tên công nghệ.</li></ul>
+      </aside>
     </section>
 
-    <!-- SLIDE 22 -->
+    <!-- SLIDE 23 -->
     <section class="slide slide-content" data-title="Tinh chỉnh toàn phần BGE-M3 cho pháp luật Việt Nam">
       <div class="crumbs"><span class="crumb-ch">CHƯƠNG 4: CHƯƠNG TRÌNH VÀ KẾT QUẢ</span><span class="crumb-sec">4.2 ỨNG DỤNG HỌC MÁY</span></div>
       <h2>Tinh chỉnh toàn phần BGE-M3 cho pháp luật Việt Nam</h2>
@@ -649,10 +818,14 @@
           </div>
         </div>
       </div>
-      <div class="page-num">22</div>
+      <div class="page-num">23</div>
+      <aside class="notes">
+        <h4>Cần nói</h4><ul><li>Nhóm tinh chỉnh BGE-M3 trên hơn 3.000 câu hỏi pháp lý, kèm gần 32 nghìn mẫu âm khó.</li><li>Chọn BGE-M3 vì đọc được văn bản dài tới 8.192 token, trong khi hai mô hình còn lại chỉ 256 và 128.</li><li>Có hai phiên bản. Bản v2 dùng thêm Matryoshka để vector có thể rút ngắn khi cần.</li></ul>
+        <h4 class="warn">Lưu ý</h4><ul><li>Mẫu âm khó là điều luật nhìn giống nhưng không phải đáp án đúng, giúp mô hình học phân biệt.</li><li>Khi huấn luyện chỉ dùng tối đa 512 token, đừng nhầm với 8.192.</li></ul>
+      </aside>
     </section>
 
-    <!-- SLIDE 23 -->
+    <!-- SLIDE 24 -->
     <section class="slide slide-content" data-title="Kiểm thử tự động nhiều tầng">
       <div class="crumbs"><span class="crumb-ch">CHƯƠNG 4: CHƯƠNG TRÌNH VÀ KẾT QUẢ</span><span class="crumb-sec">4.3 ỨNG DỤNG KIỂM THỬ</span></div>
       <h2>Kiểm thử tự động nhiều tầng</h2>
@@ -677,10 +850,14 @@
           </div>
         </div>
       </div>
-      <div class="page-num">23</div>
+      <div class="page-num">24</div>
+      <aside class="notes">
+        <h4>Cần nói</h4><ul><li>Nhóm có hơn 300 ca kiểm thử tự động cho cả Python và giao diện.</li><li>Python đạt 259 trên 261, giao diện đạt 59 trên 59.</li></ul>
+        <h4 class="warn">Lưu ý</h4><ul><li>Chủ động nói về 2 ca chưa đạt: do phần giả lập trong test chưa cập nhật theo tên lớp mới.</li><li>Nếu còn thời gian nên sửa 2 ca này trước khi bảo vệ.</li></ul>
+      </aside>
     </section>
 
-    <!-- SLIDE 24 -->
+    <!-- SLIDE 25 -->
     <section class="slide slide-content" data-title="Trợ lý tra cứu: câu trả lời đi kèm bằng chứng">
       <div class="crumbs"><span class="crumb-ch">CHƯƠNG 4: CHƯƠNG TRÌNH VÀ KẾT QUẢ</span><span class="crumb-sec">4.5.1 GIAO DIỆN CHÍNH CỦA CHƯƠNG TRÌNH</span></div>
       <h2>Trợ lý tra cứu: câu trả lời đi kèm bằng chứng</h2>
@@ -698,10 +875,14 @@
         </div>
         </div>
       </div>
-      <div class="page-num">24</div>
+      <div class="page-num">25</div>
+      <aside class="notes">
+        <h4>Cần nói</h4><ul><li>Đây là giao diện hỏi đáp. Bên cạnh câu trả lời là các điều luật làm căn cứ, người dùng có thể mở ra kiểm tra.</li><li>Hình bên phải là đồ thị, cho thấy các điều luật liên quan với nhau như thế nào.</li></ul>
+        <h4 class="warn">Lưu ý</h4><ul><li>Kích vào hình để phóng to, kích lần nữa để đóng.</li><li>Nếu demo trực tiếp, đảm bảo Neo4j đang hoạt động vì bản miễn phí có thể tạm ngủ.</li><li>Chuẩn bị sẵn câu hỏi demo đã chạy thử.</li></ul>
+      </aside>
     </section>
 
-    <!-- SLIDE 25 -->
+    <!-- SLIDE 26 -->
     <section class="slide slide-content" data-title="Kho văn bản và quản trị cấu hình">
       <div class="crumbs"><span class="crumb-ch">CHƯƠNG 4: CHƯƠNG TRÌNH VÀ KẾT QUẢ</span><span class="crumb-sec">4.5.1 GIAO DIỆN CHÍNH CỦA CHƯƠNG TRÌNH</span></div>
       <h2>Kho văn bản và quản trị cấu hình</h2>
@@ -719,10 +900,14 @@
         </div>
         </div>
       </div>
-      <div class="page-num">25</div>
+      <div class="page-num">26</div>
+      <aside class="notes">
+        <h4>Cần nói</h4><ul><li>Kho văn bản cho phép tra cứu theo cây Bộ Pháp điển.</li><li>Trang quản trị cho phép đổi mô hình LLM và cấu hình ngay trên giao diện.</li></ul>
+        <h4 class="warn">Lưu ý</h4><ul><li>Kích vào hình để phóng to.</li><li>Slide phụ, có thể lướt nhanh nếu thiếu thời gian.</li></ul>
+      </aside>
     </section>
 
-    <!-- SLIDE 26 -->
+    <!-- SLIDE 27 -->
     <section class="slide slide-content" data-title="Benchmark 201 câu hỏi, gán nhãn thủ công">
       <div class="crumbs"><span class="crumb-ch">CHƯƠNG 4: CHƯƠNG TRÌNH VÀ KẾT QUẢ</span><span class="crumb-sec">4.5.2 XÂY DỰNG TẬP KIỂM CHUẨN</span></div>
       <h2>Benchmark 201 câu hỏi, gán nhãn thủ công</h2>
@@ -736,122 +921,135 @@
           <div class="card anim d4"><h3>Thách thức và chỉ số</h3><p><strong>133 câu</strong> dẫn chiếu đa điều, 30 câu có đáp án ở Khoản nằm sâu.</p><p>Đánh giá bằng Hit@K, Recall@K, MRR@10, nDCG@10 và MAP@10.</p></div>
         </div>
       </div>
-      <div class="page-num">26</div>
-    </section>
-
-    <!-- SLIDE 27 -->
-    <section class="slide slide-content" data-title="BGE-M3 dẫn đầu, đồ thị tăng 15,83 điểm % Recall@10">
-      <div class="crumbs"><span class="crumb-ch">CHƯƠNG 4: CHƯƠNG TRÌNH VÀ KẾT QUẢ</span><span class="crumb-sec">4.5.3 THỰC NGHIỆM 1: MÔ HÌNH NỀN VÀ VAI TRÒ ĐỒ THỊ</span></div>
-      <h2>BGE-M3 dẫn đầu, đồ thị tăng 15,83 điểm % Recall@10</h2>
-      <div class="body-area">
-        <div class="split chart-left">
-        <div class="chart anim d1">
-          <div class="legend"><span><i class="s1"></i>BGE-M3 + KG</span><span><i class="s2"></i>BKAI + KG</span><span><i class="s3"></i>MPNet + KG</span><em>Đơn vị: %</em></div>
-          <div class="plot">
-            <div class="bgroup"><div class="bars"><div class="bar s1" style="height:79.1%" title="BGE-M3 + KG – Hit@1: 79,1%"><b>79,10</b></div><div class="bar s2" style="height:52.74%" title="BKAI + KG – Hit@1: 52,74%"><b>52,74</b></div><div class="bar s3" style="height:24.88%" title="MPNet + KG – Hit@1: 24,88%"><b>24,88</b></div></div><div class="blab">Hit@1</div></div>
-            <div class="bgroup"><div class="bars"><div class="bar s1" style="height:95.52%" title="BGE-M3 + KG – Hit@5: 95,52%"><b>95,52</b></div><div class="bar s2" style="height:69.65%" title="BKAI + KG – Hit@5: 69,65%"><b>69,65</b></div><div class="bar s3" style="height:50.75%" title="MPNet + KG – Hit@5: 50,75%"><b>50,75</b></div></div><div class="blab">Hit@5</div></div>
-            <div class="bgroup"><div class="bars"><div class="bar s1" style="height:98.01%" title="BGE-M3 + KG – Hit@10: 98,01%"><b>98,01</b></div><div class="bar s2" style="height:77.11%" title="BKAI + KG – Hit@10: 77,11%"><b>77,11</b></div><div class="bar s3" style="height:58.71%" title="MPNet + KG – Hit@10: 58,71%"><b>58,71</b></div></div><div class="blab">Hit@10</div></div>
-            <div class="bgroup"><div class="bars"><div class="bar s1" style="height:84.28%" title="BGE-M3 + KG – Recall@10: 84,28%"><b>84,28</b></div><div class="bar s2" style="height:63.29%" title="BKAI + KG – Recall@10: 63,29%"><b>63,29</b></div><div class="bar s3" style="height:36.49%" title="MPNet + KG – Recall@10: 36,49%"><b>36,49</b></div></div><div class="blab">Recall@10</div></div>
-          </div>
-        </div>
-        <div class="stack">
-          <h3 class="sub">Recall@10 khi thêm đồ thị</h3>
-        <table class="cmp  anim d1">
-          <thead><tr><th>Mô hình</th><th>Vector</th><th>+ KG</th><th>Tăng</th></tr></thead>
-          <tbody>
-            <tr><td>BGE-M3</td><td>68,45%</td><td>84,28%</td><td><b>+15,83</b></td></tr>
-            <tr><td>BKAI</td><td>49,74%</td><td>63,29%</td><td>+13,55</td></tr>
-            <tr><td>MPNet</td><td>32,37%</td><td>36,49%</td><td>+4,12</td></tr>
-          </tbody>
-        </table>
-          <p class="lead">Hạt giống vector càng tốt, đồ thị càng mở rộng đúng. Hit@1 không đổi khi thêm đồ thị.</p>
-          <p class="cap">201 câu hỏi. Mức tăng tính bằng điểm %.</p>
-        </div>
-        </div>
-      </div>
       <div class="page-num">27</div>
+      <aside class="notes">
+        <h4>Cần nói</h4><ul><li>Để đánh giá, nhóm xây dựng bộ 201 câu hỏi với năm phong cách, từ hỏi trực tiếp đến đời thường.</li><li>Kết quả của bốn hệ thống được gom lại và chấm thủ công từ 0 đến 3. Người chấm không biết kết quả đến từ hệ thống nào.</li><li>Có 133 câu cần nhiều điều luật, là nhóm khó nhất.</li></ul>
+        <h4 class="warn">Lưu ý</h4><ul><li>Hit@K: trong K kết quả đầu có ít nhất một điều đúng. Recall@K: tìm được bao nhiêu phần trăm số điều đúng.</li><li>Nếu hỏi ai gán nhãn: trả lời đúng thực tế, nói rõ có hay không có chuyên gia luật.</li></ul>
+      </aside>
     </section>
 
     <!-- SLIDE 28 -->
-    <section class="slide slide-content" data-title="Finetune v2 tốt nhất trên nhóm câu dẫn chiếu đa điều">
-      <div class="crumbs"><span class="crumb-ch">CHƯƠNG 4: CHƯƠNG TRÌNH VÀ KẾT QUẢ</span><span class="crumb-sec">4.5.3 THỰC NGHIỆM 2: TINH CHỈNH EMBEDDING</span></div>
-      <h2>Finetune v2 tốt nhất trên nhóm câu dẫn chiếu đa điều</h2>
+    <section class="slide slide-content" data-title="Ý nghĩa các chỉ số đánh giá">
+      <div class="crumbs"><span class="crumb-ch">CHƯƠNG 4: CHƯƠNG TRÌNH VÀ KẾT QUẢ</span><span class="crumb-sec">4.5.2 XÂY DỰNG TẬP KIỂM CHUẨN</span></div>
+      <h2>Ý nghĩa các chỉ số đánh giá</h2>
       <div class="body-area">
-        <div class="split chart-left">
-        <div class="chart anim d1">
-          <div class="legend"><span><i class="s1"></i>Base + KG</span><span><i class="s2"></i>Finetune v1 + KG</span><span><i class="s3"></i>Finetune v2 + KG</span><em>Đơn vị: %</em></div>
-          <div class="plot">
-            <div class="bgroup"><div class="bars"><div class="bar s1" style="height:81.2%" title="Base + KG – Hit@1: 81,2%"><b>81,20</b></div><div class="bar s2" style="height:84.21%" title="Finetune v1 + KG – Hit@1: 84,21%"><b>84,21</b></div><div class="bar s3" style="height:86.47%" title="Finetune v2 + KG – Hit@1: 86,47%"><b>86,47</b></div></div><div class="blab">Hit@1</div></div>
-            <div class="bgroup"><div class="bars"><div class="bar s1" style="height:62.39%" title="Base + KG – Recall@5: 62,39%"><b>62,39</b></div><div class="bar s2" style="height:69.85%" title="Finetune v1 + KG – Recall@5: 69,85%"><b>69,85</b></div><div class="bar s3" style="height:72.48%" title="Finetune v2 + KG – Recall@5: 72,48%"><b>72,48</b></div></div><div class="blab">Recall@5</div></div>
-            <div class="bgroup"><div class="bars"><div class="bar s1" style="height:79.87%" title="Base + KG – Recall@10: 79,87%"><b>79,87</b></div><div class="bar s2" style="height:85.44%" title="Finetune v1 + KG – Recall@10: 85,44%"><b>85,44</b></div><div class="bar s3" style="height:88.22%" title="Finetune v2 + KG – Recall@10: 88,22%"><b>88,22</b></div></div><div class="blab">Recall@10</div></div>
-            <div class="bgroup"><div class="bars"><div class="bar s1" style="height:99.25%" title="Base + KG – Hit@10: 99,25%"><b>99,25</b></div><div class="bar s2" style="height:98.5%" title="Finetune v1 + KG – Hit@10: 98,5%"><b>98,50</b></div><div class="bar s3" style="height:100.0%" title="Finetune v2 + KG – Hit@10: 100,0%"><b>100,00</b></div></div><div class="blab">Hit@10</div></div>
-          </div>
+        <div class="cols-3 metrics">
+          <div class="card m1 anim d1"><h3>Hit@K</h3><span class="mtag">Trúng ít nhất 1 Điều đúng</span><p>Tỷ lệ câu hỏi tìm được <strong>tối thiểu 1 Điều luật đúng</strong> trong K kết quả đầu tiên. Hit@1 xét riêng vị trí đầu.</p><div class="mex"><b>Ví dụ:</b> Hit@1 = 79,1% nghĩa là khoảng 4/5 câu hỏi có Điều đúng ngay ở kết quả đầu tiên.</div></div>
+          <div class="card m2 anim d2"><h3>Recall@K</h3><span class="mtag">Độ phủ đủ căn cứ</span><p>K kết quả đầu tiên lấy được <strong>bao nhiêu % tổng số Điều cần thiết</strong>, tức là có bị thiếu văn bản hướng dẫn không.</p><div class="mex"><b>Ví dụ:</b> câu hỏi cần 3 Điều. Top-10 lấy đủ 3 là 100%, lấy được 2 là 66,7%.</div></div>
+          <div class="card m3 anim d3"><h3>nDCG@K</h3><span class="mtag">Độ đúng và thứ tự xếp hạng</span><p>Xét đồng thời <strong>mức liên quan (thang 0–3)</strong> và <strong>vị trí xếp hạng</strong>. Điều quan trọng nằm ở đầu được điểm cao hơn.</p><div class="mex"><b>Thang điểm:</b> từ 0 đến 1, càng gần 1 thì xếp hạng càng chuẩn.</div></div>
         </div>
-        <div class="stack">
-          <h3 class="sub">Trên toàn bộ 201 câu</h3>
-        <table class="cmp  anim d1">
-          <thead><tr><th>Chỉ số</th><th>Base</th><th>v1</th><th>v2</th></tr></thead>
-          <tbody>
-            <tr><td>Hit@1</td><td>79,10%</td><td>79,10%</td><td><b>82,09%</b></td></tr>
-            <tr><td>Hit@10</td><td>98,01%</td><td>94,53%</td><td><b>99,00%</b></td></tr>
-            <tr><td>Recall@10</td><td>84,28%</td><td>85,06%</td><td><b>87,65%</b></td></tr>
-            <tr><td>nDCG@10</td><td>0,8484</td><td>0,8647</td><td><b>0,8812</b></td></tr>
-          </tbody>
-        </table>
-          <p class="lead">v1 tăng Recall@10 nhưng giảm Hit@10; v2 cải thiện cả hai.</p>
-          <p class="cap">Biểu đồ: nhóm 133 câu dẫn chiếu đa điều. Cả ba cấu hình đều kết hợp KG.</p>
-        </div>
-        </div>
+        <div class="goal anim d4"><span><b>Hit@1</b> tìm đúng điều chính &nbsp;·&nbsp; <b>Recall@10</b> không sót luật &nbsp;·&nbsp; <b>nDCG@10</b> đưa luật chính lên đầu</span></div>
       </div>
       <div class="page-num">28</div>
+      <aside class="notes">
+        <h4>Cần nói</h4><ul><li>Trước khi xem kết quả, nhóm em giải thích nhanh ba chỉ số.</li><li>Hit@K cho biết có tìm trúng ít nhất một điều đúng không. Recall@K cho biết tìm được bao nhiêu phần trăm số điều cần thiết. nDCG xét thêm thứ tự: điều quan trọng phải nằm trên đầu.</li></ul>
+        <h4 class="warn">Lưu ý</h4><ul><li>Lấy ví dụ “cần 3 Điều” để giải thích Recall là dễ hiểu nhất.</li><li>Với luật lao động, Recall quan trọng vì thiếu văn bản hướng dẫn thì câu trả lời chưa đủ căn cứ.</li></ul>
+      </aside>
     </section>
 
     <!-- SLIDE 29 -->
-    <section class="slide slide-content" data-title="Giảm một nửa số đoạn truy vấn, giữ nguyên Hit@K">
-      <div class="crumbs"><span class="crumb-ch">CHƯƠNG 4: CHƯƠNG TRÌNH VÀ KẾT QUẢ</span><span class="crumb-sec">4.5.3 THỰC NGHIỆM 3: ADAPTIVE SAFE VÀ LỌC BẰNG CHỨNG</span></div>
-      <h2>Giảm một nửa số đoạn truy vấn, giữ nguyên Hit@K</h2>
+    <section class="slide slide-content" data-title="Thực nghiệm 1: So sánh mô hình nền và vai trò đồ thị">
+      <div class="crumbs"><span class="crumb-ch">CHƯƠNG 4: CHƯƠNG TRÌNH VÀ KẾT QUẢ</span><span class="crumb-sec">4.5.3 THỰC NGHIỆM 1: MÔ HÌNH NỀN VÀ VAI TRÒ ĐỒ THỊ</span></div>
+      <h2>Thực nghiệm 1: So sánh mô hình nền và vai trò đồ thị</h2>
       <div class="body-area">
-        <div class="cols-2 top">
-          <div class="stack">
-            <h3 class="sub">Ba chiến lược Top-K, 201 câu hỏi</h3>
-        <table class="cmp  anim d1">
-          <thead><tr><th>Chỉ số</th><th>Cố định 16</th><th>Chặt 0,72</th><th>An toàn 0,55</th></tr></thead>
-          <tbody>
-            <tr><td>Số đoạn tối đa</td><td>16</td><td>8</td><td><b>8</b></td></tr>
-            <tr><td>Số Điều trung bình</td><td>8</td><td>4,77</td><td><b>7,59</b></td></tr>
-            <tr><td>Hit@1</td><td>68,16%</td><td>68,16%</td><td><b>68,16%</b></td></tr>
-            <tr><td>Hit@8</td><td>94,53%</td><td>93,53%</td><td><b>94,53%</b></td></tr>
-            <tr><td>Recall@8</td><td>82,49%</td><td>72,73%</td><td><b>81,14%</b></td></tr>
-          </tbody>
-        </table>
-            <p class="cap">Đo ở chế độ thuần vector với Finetune v2 vì Neo4j gián đoạn khi chạy, nên không so trực tiếp với thực nghiệm 1 và 2.</p>
+        <div class="split res">
+        <div class="chart anim d1">
+          <div class="legend"><span><i class="s1"></i>BGE-M3 + KG</span><span><i class="s2"></i>BKAI + KG</span><span><i class="s3"></i>MPNet + KG</span><em>Đơn vị: %, riêng nDCG theo thang 0–1</em></div>
+          <div class="plot">
+            <div class="bgroup"><div class="bars"><div class="bar s1" style="height:79.1%" title="BGE-M3 + KG – Hit@1: 79,10"><b>79,10</b></div><div class="bar s2" style="height:52.74%" title="BKAI + KG – Hit@1: 52,74"><b>52,74</b></div><div class="bar s3" style="height:24.88%" title="MPNet + KG – Hit@1: 24,88"><b>24,88</b></div></div><div class="blab">Hit@1</div></div>
+            <div class="bgroup"><div class="bars"><div class="bar s1" style="height:95.52%" title="BGE-M3 + KG – Hit@5: 95,52"><b>95,52</b></div><div class="bar s2" style="height:69.65%" title="BKAI + KG – Hit@5: 69,65"><b>69,65</b></div><div class="bar s3" style="height:50.75%" title="MPNet + KG – Hit@5: 50,75"><b>50,75</b></div></div><div class="blab">Hit@5</div></div>
+            <div class="bgroup"><div class="bars"><div class="bar s1" style="height:84.28%" title="BGE-M3 + KG – Recall@10: 84,28"><b>84,28</b></div><div class="bar s2" style="height:63.29%" title="BKAI + KG – Recall@10: 63,29"><b>63,29</b></div><div class="bar s3" style="height:36.49%" title="MPNet + KG – Recall@10: 36,49"><b>36,49</b></div></div><div class="blab">Recall@10</div></div>
+            <div class="bgroup"><div class="bars"><div class="bar s1" style="height:84.8%" title="BGE-M3 + KG – nDCG@10: 0,848"><b>0,848</b></div><div class="bar s2" style="height:59.5%" title="BKAI + KG – nDCG@10: 0,595"><b>0,595</b></div><div class="bar s3" style="height:33.1%" title="MPNet + KG – nDCG@10: 0,331"><b>0,331</b></div></div><div class="blab">nDCG@10</div></div>
           </div>
-          <div class="stack">
-            <h3 class="sub">Số Điều qua toàn bộ pipeline, 5 câu hỏi</h3>
-            <div class="legend"><span><i class="s1"></i>Giữ lại trong câu trả lời</span><span><i class="s0"></i>Loại bỏ</span></div>
-            <div class="hbars anim d2">
-              <div class="hrow"><span>C1 Thử việc</span><div class="htrack"><i class="s1" style="flex:2" title="C1 Thử việc: giữ 2">2</i><i class="s0" style="flex:4" title="C1 Thử việc: loại 4">4</i><u style="flex:2"></u></div></div>
-              <div class="hrow"><span>C2 Báo trước nghỉ việc</span><div class="htrack"><i class="s1" style="flex:1" title="C2 Báo trước nghỉ việc: giữ 1">1</i><i class="s0" style="flex:7" title="C2 Báo trước nghỉ việc: loại 7">7</i><u style="flex:0"></u></div></div>
-              <div class="hrow"><span>C3 Hành vi cấm ATVSLĐ</span><div class="htrack"><i class="s1" style="flex:1" title="C3 Hành vi cấm ATVSLĐ: giữ 1">1</i><i class="s0" style="flex:7" title="C3 Hành vi cấm ATVSLĐ: loại 7">7</i><u style="flex:0"></u></div></div>
-              <div class="hrow"><span>C4 Làm thêm ngày lễ</span><div class="htrack"><i class="s1" style="flex:2" title="C4 Làm thêm ngày lễ: giữ 2">2</i><i class="s0" style="flex:6" title="C4 Làm thêm ngày lễ: loại 6">6</i><u style="flex:0"></u></div></div>
-              <div class="hrow"><span>C5 Trợ cấp thất nghiệp</span><div class="htrack"><i class="s1" style="flex:2" title="C5 Trợ cấp thất nghiệp: giữ 2">2</i><i class="s0" style="flex:6" title="C5 Trợ cấp thất nghiệp: loại 6">6</i><u style="flex:0"></u></div></div>
-            </div>
-            <p class="lead">Bằng chứng hiển thị còn 1–2 Điều. Riêng C5 chưa đạt xác minh toàn phần vì một lần nhắc “Điều 49” thiếu số hiệu văn bản.</p>
-          </div>
+        </div>
+        <div class="stack tight">
+          <h3 class="sub">Recall@10 khi thêm đồ thị</h3>
+          <table class="cmp anim d2"><thead><tr><th>Mô hình</th><th>Vector</th><th>+ KG</th><th>Tăng</th></tr></thead><tbody><tr class="best"><td>BGE-M3</td><td>68,45%</td><td>84,28%</td><td>+15,83</td></tr><tr><td>BKAI</td><td>49,74%</td><td>63,29%</td><td>+13,55</td></tr><tr><td>MPNet</td><td>32,37%</td><td>36,49%</td><td>+4,12</td></tr></tbody></table>
+          <h3 class="sub">Chất lượng xếp hạng</h3>
+          <table class="cmp anim d2"><thead><tr><th>Mô hình + KG</th><th>MRR@10</th><th>MAP@10</th><th>Recall@10 (133 câu)</th></tr></thead><tbody><tr class="best"><td>BGE-M3</td><td>0,8552</td><td>0,7627</td><td>79,87%</td></tr><tr><td>BKAI</td><td>0,6001</td><td>0,5342</td><td>61,44%</td></tr><tr><td>MPNet</td><td>0,3539</td><td>0,2401</td><td>30,21%</td></tr></tbody></table>
+          <p>Mô hình vector càng tốt, đồ thị càng kéo đúng văn bản liên quan.</p>
+          <p class="cap">201 câu hỏi, trừ cột 133 câu dẫn chiếu đa điều. Mức tăng tính bằng điểm %.</p>
+        </div>
         </div>
       </div>
       <div class="page-num">29</div>
+      <aside class="notes">
+        <h4>Cần nói</h4><ul><li>Thực nghiệm 1 so sánh ba mô hình nền khi kết hợp đồ thị. BGE-M3 tốt nhất ở mọi chỉ số.</li><li>Khi thêm đồ thị, Recall@10 của BGE-M3 tăng từ 68,45% lên 84,28%, tức là tìm được nhiều điều luật liên quan hơn hẳn.</li><li>Mô hình yếu như MPNet chỉ tăng 4 điểm, vì tìm sai điều ban đầu thì đồ thị cũng mở rộng sai.</li></ul>
+        <h4 class="warn">Lưu ý</h4><ul><li>Đây là slide quan trọng, nên dừng lại lâu hơn.</li><li>Nói “tăng 15,83 điểm phần trăm”, không nói “tăng 15,83%”.</li><li>Hit@1 không đổi khi thêm đồ thị, vì đồ thị chỉ bổ sung điều liên quan, không thay điều đứng đầu.</li><li>Bảng dưới: MRR và MAP đo trên 201 câu, chỉ cột cuối là 133 câu.</li></ul>
+      </aside>
     </section>
 
     <!-- SLIDE 30 -->
+    <section class="slide slide-content" data-title="Thực nghiệm 2: Finetune v2 cho kết quả tốt nhất">
+      <div class="crumbs"><span class="crumb-ch">CHƯƠNG 4: CHƯƠNG TRÌNH VÀ KẾT QUẢ</span><span class="crumb-sec">4.5.3 THỰC NGHIỆM 2: TINH CHỈNH EMBEDDING</span></div>
+      <h2>Thực nghiệm 2: Finetune v2 cho kết quả tốt nhất</h2>
+      <div class="body-area">
+        <div class="ths anim d1"><div><i class="s1"></i><b>Base BGE-M3</b><span>Mô hình gốc, chưa tinh chỉnh</span></div><div><i class="s2"></i><b>Finetune v1</b><span>Tinh chỉnh trên dữ liệu pháp luật rộng</span></div><div><i class="s3"></i><b>Finetune v2</b><span>Tinh chỉnh sâu trên dữ liệu lao động</span></div></div>
+        <div class="split res">
+        <div class="chart anim d1" style="height:385px">
+          <div class="legend"><h3 class="sub">Toàn bộ 201 câu hỏi</h3><em>Đơn vị: %, riêng nDCG theo thang 0–1</em></div>
+          <div class="plot">
+            <div class="bgroup"><div class="bars"><div class="bar s1" style="height:79.1%" title="Base + KG – Hit@1: 79,10"><b>79,10</b></div><div class="bar s2" style="height:79.1%" title="Finetune v1 + KG – Hit@1: 79,10"><b>79,10</b></div><div class="bar s3" style="height:82.09%" title="Finetune v2 + KG – Hit@1: 82,09"><b>82,09</b></div></div><div class="blab">Hit@1</div></div>
+            <div class="bgroup"><div class="bars"><div class="bar s1" style="height:71.38%" title="Base + KG – Recall@5: 71,38"><b>71,38</b></div><div class="bar s2" style="height:74%" title="Finetune v1 + KG – Recall@5: 74,00"><b>74,00</b></div><div class="bar s3" style="height:76.84%" title="Finetune v2 + KG – Recall@5: 76,84"><b>76,84</b></div></div><div class="blab">Recall@5</div></div>
+            <div class="bgroup"><div class="bars"><div class="bar s1" style="height:84.28%" title="Base + KG – Recall@10: 84,28"><b>84,28</b></div><div class="bar s2" style="height:85.06%" title="Finetune v1 + KG – Recall@10: 85,06"><b>85,06</b></div><div class="bar s3" style="height:87.65%" title="Finetune v2 + KG – Recall@10: 87,65"><b>87,65</b></div></div><div class="blab">Recall@10</div></div>
+            <div class="bgroup"><div class="bars"><div class="bar s1" style="height:84.84%" title="Base + KG – nDCG@10: 0,8484"><b>0,8484</b></div><div class="bar s2" style="height:86.47%" title="Finetune v1 + KG – nDCG@10: 0,8647"><b>0,8647</b></div><div class="bar s3" style="height:88.12%" title="Finetune v2 + KG – nDCG@10: 0,8812"><b>0,8812</b></div></div><div class="blab">nDCG@10</div></div>
+          </div>
+        </div>
+        <div class="stack tight">
+          <h3 class="sub">Nhóm 133 câu dẫn chiếu đa điều</h3>
+          <table class="cmp hl anim d2"><thead><tr><th>Chỉ số</th><th>Base</th><th>v1</th><th>v2</th></tr></thead><tbody><tr><td>Hit@1</td><td>81,20%</td><td>84,21%</td><td><b>86,47%</b></td></tr><tr><td>Recall@5</td><td>62,39%</td><td>69,85%</td><td><b>72,48%</b></td></tr><tr><td>Recall@10</td><td>79,87%</td><td>85,44%</td><td><b>88,22%</b></td></tr><tr><td>Hit@10</td><td>99,25%</td><td>98,50%</td><td><b>100%</b></td></tr></tbody></table>
+          <p>So với Base trên 201 câu, v2 tăng <strong>5,46</strong> điểm % Recall@5 và <strong>3,37</strong> điểm % Recall@10.</p>
+          <p class="cap">Cả ba cấu hình đều kết hợp đồ thị tri thức (KG).</p>
+        </div>
+        </div>
+      </div>
+      <div class="page-num">30</div>
+      <aside class="notes">
+        <h4>Cần nói</h4><ul><li>Thực nghiệm 2 so sánh mô hình gốc với hai bản tinh chỉnh. Bản v1 học trên dữ liệu pháp luật rộng, bản v2 học sâu trên dữ liệu lao động.</li><li>Trên toàn bộ 201 câu, v2 tốt nhất ở cả bốn chỉ số.</li><li>Với nhóm câu khó cần nhiều điều luật, v2 đạt Recall@10 là 88,22%.</li></ul>
+        <h4 class="warn">Lưu ý</h4><ul><li>Biểu đồ là 201 câu, bảng bên phải là 133 câu, đừng đọc lẫn số.</li><li>Nếu bị hỏi về v1: Hit@10 của v1 trên 201 câu giảm từ 98,01% xuống 94,53%, vì vậy nhóm chọn v2.</li><li>v1 và v2 khác nhau cả về dữ liệu lẫn hàm mất mát, nên không kết luận được yếu tố nào tạo ra cải thiện.</li></ul>
+      </aside>
+    </section>
+
+    <!-- SLIDE 31 -->
+    <section class="slide slide-content" data-title="Thực nghiệm 3: Top-K thích ứng và cấu hình động">
+      <div class="crumbs"><span class="crumb-ch">CHƯƠNG 4: CHƯƠNG TRÌNH VÀ KẾT QUẢ</span><span class="crumb-sec">4.5.3 THỰC NGHIỆM 3: ADAPTIVE SAFE VÀ LỌC BẰNG CHỨNG</span></div>
+      <h2>Thực nghiệm 3: Top-K thích ứng và cấu hình động</h2>
+      <div class="body-area">
+        <div class="tiers anim d1"><div><b>Tầng 1: Vector (Qdrant)</b><span>Lấy tối đa <b>8 đoạn</b>, gộp theo Điều, cắt phần đuôi nhiễu</span><em>max(0,30; 0,55 × s₀)</em></div><div><b>Tầng 2: Neo4j và Rerank</b><span>Mở rộng đồ thị (<b>× 0,92</b>), LLM chọn lọc</span><em>Tối đa 5 Điều</em></div><div><b>Tầng 3: Khớp trích dẫn</b><span>Đối chiếu câu trả lời, chỉ giữ Điều được dùng</span><em>Còn 1–2 Điều mỗi câu</em></div></div>
+        <div class="cols-2 top topk">
+          <div class="stack tight">
+            <h3 class="sub">Ba chiến lược, 201 câu hỏi</h3>
+            <table class="cmp anim d2"><thead><tr><th>Chiến lược</th><th>Đoạn tối đa</th><th>Điều TB</th><th>Hit@1</th><th>Hit@8</th><th>Recall@8</th></tr></thead><tbody><tr><td>Cố định</td><td>16</td><td>8,00</td><td>68,16%</td><td>94,53%</td><td>82,49%</td></tr><tr><td>Chặt (0,72)</td><td>8</td><td>4,77</td><td>68,16%</td><td>93,53%</td><td><b class="bad">72,73%</b></td></tr><tr class="best"><td>An toàn (0,55)</td><td>8 (−50%)</td><td>7,59</td><td>68,16%</td><td>94,53%</td><td>81,14%</td></tr></tbody></table>
+            <p>Câu hỏi làm thêm giờ lễ, tết: Điều 55 NĐ 145/2020 đạt 71,7% điểm hạng 1. Ngưỡng 0,72 cắt nhầm, ngưỡng 0,55 giữ được.</p>
+            <p class="cap">Đo thuần vector với v2, chỉ tính Điều có nhãn từ 2 trở lên, nên không so trực tiếp với thực nghiệm 1 và 2.</p>
+          </div>
+          <div class="stack tight">
+            <h3 class="sub">5 tham số chỉnh được trên giao diện</h3>
+            <table class="cmp par anim d2"><thead><tr><th>Tham số</th><th>Mặc định</th><th>Miền</th><th>Vai trò</th></tr></thead><tbody><tr><td>Số đoạn tối đa</td><td>8</td><td>1–20</td><td>Giới hạn số đoạn lấy từ Qdrant</td></tr><tr><td>Tỷ lệ cắt</td><td>0,55</td><td>0–1</td><td>So với điểm của kết quả đầu tiên</td></tr><tr><td>Điểm tối thiểu</td><td>0,30</td><td>0–1</td><td>Ngưỡng sàn để giữ một đoạn</td></tr><tr><td>Hệ số đồ thị</td><td>0,92</td><td>0–1</td><td>Tính điểm cho Điều lấy từ đồ thị</td></tr><tr><td>Số Điều sau Rerank</td><td>5</td><td>1–20</td><td>Trần số Điều LLM giữ lại</td></tr></tbody></table>
+            <p>Áp dụng ngay ở câu hỏi kế tiếp, không cần khởi động lại.</p>
+          </div>
+        </div>
+      </div>
+      <div class="page-num">31</div>
+      <aside class="notes">
+        <h4>Cần nói</h4><ul><li>Thực nghiệm 3 xem có thể lấy ít đoạn hơn mà vẫn đủ căn cứ không. Bằng chứng được lọc qua ba tầng: vector, đồ thị và LLM, cuối cùng là khớp trích dẫn.</li><li>Chiến lược an toàn giảm từ 16 xuống 8 đoạn mà Hit@8 giữ nguyên. Ngưỡng chặt làm Recall giảm gần 10 điểm phần trăm nên nhóm không chọn.</li><li>Năm tham số này có thể chỉnh ngay trên trang quản trị.</li></ul>
+        <h4 class="warn">Lưu ý</h4><ul><li>Không đọc hết bảng tham số, chỉ nêu một ví dụ như số đoạn tối đa.</li><li>Recall@8 của bản an toàn giảm nhẹ, từ 82,49% xuống 81,14%. Nên nói thẳng.</li><li>Nếu hỏi vì sao Hit@1 ở đây 68,16% mà slide trước là 82,09%: thực nghiệm này chấm chặt hơn, chỉ tính Điều có nhãn từ 2 trở lên, còn thực nghiệm trước tính mọi Điều có nhãn trên 0.</li><li>Kết quả còn 1–2 Điều mỗi câu mới kiểm chứng trên 5 câu hỏi. Lúc đo, Neo4j bị gián đoạn nên chỉ dùng vector.</li></ul>
+      </aside>
+    </section>
+
+    <!-- SLIDE 32 -->
     <section class="slide slide-section" data-title="Phần 5: Kết luận và hướng phát triển">
       <div class="section-box anim d1">
         <div class="section-num">PHẦN 5</div>
         <div class="section-title">KẾT LUẬN VÀ<br>HƯỚNG PHÁT TRIỂN</div>
       </div>
+      <aside class="notes">
+        <h4>Cần nói</h4><ul><li>Cuối cùng là phần kết luận và hướng phát triển.</li></ul>
+        <h4 class="warn">Lưu ý</h4><ul><li>Trang chuyển phần, qua nhanh.</li></ul>
+      </aside>
     </section>
 
-    <!-- SLIDE 31 -->
+    <!-- SLIDE 33 -->
     <section class="slide slide-content" data-title="Năm kết quả chính đã đạt được">
       <div class="crumbs"><span class="crumb-ch">CHƯƠNG 5: KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN</span><span class="crumb-sec">5.1 KẾT LUẬN</span></div>
       <h2>Năm kết quả chính đã đạt được</h2>
@@ -864,10 +1062,14 @@
           <div class="item anim d4"><span class="num c1">5</span><div><h3>Bộ kiểm chuẩn và kiểm thử</h3><p>201 câu hỏi đóng băng phiên bản; 259/261 ca Python và 59/59 ca giao diện đạt.</p></div></div>
         </div>
       </div>
-      <div class="page-num">31</div>
+      <div class="page-num">33</div>
+      <aside class="notes">
+        <h4>Cần nói</h4><ul><li>Đề tài đạt năm kết quả: chuẩn hóa được dữ liệu luật lao động, truy hồi tốt trên câu hỏi nhiều điều luật, lọc bằng chứng gọn hơn, có ứng dụng web hoàn chỉnh, và có bộ kiểm chuẩn riêng.</li></ul>
+        <h4 class="warn">Lưu ý</h4><ul><li>Nhấn vào hai ý: truy hồi đa điều luật và câu trả lời có căn cứ.</li><li>Hit@10 đạt 100% chỉ trên nhóm 133 câu, không phải toàn bộ.</li></ul>
+      </aside>
     </section>
 
-    <!-- SLIDE 32 -->
+    <!-- SLIDE 34 -->
     <section class="slide slide-content" data-title="Hạn chế hiện tại và hướng phát triển">
       <div class="crumbs"><span class="crumb-ch">CHƯƠNG 5: KẾT LUẬN VÀ HƯỚNG PHÁT TRIỂN</span><span class="crumb-sec">5.2 HƯỚNG PHÁT TRIỂN</span></div>
       <h2>Hạn chế hiện tại và hướng phát triển</h2>
@@ -883,15 +1085,23 @@
           </tbody>
         </table>
       </div>
-      <div class="page-num">32</div>
+      <div class="page-num">34</div>
+      <aside class="notes">
+        <h4>Cần nói</h4><ul><li>Hệ thống vẫn còn hạn chế: thiếu đề mục 20.1, chỉ tra cứu theo ngày hiện tại, và phụ thuộc vào Neo4j miễn phí.</li><li>Hướng tới, nhóm sẽ mở rộng sang bảo hiểm xã hội, thuế và cho phép tra cứu luật tại một thời điểm trong quá khứ.</li></ul>
+        <h4 class="warn">Lưu ý</h4><ul><li>Chọn hai đến ba ý để nói, không đọc cả bảng.</li><li>Phần sinh câu trả lời chưa được đánh giá định lượng bằng RAGAS, nên nhận thẳng nếu bị hỏi.</li></ul>
+      </aside>
     </section>
 
-    <!-- SLIDE 33 -->
+    <!-- SLIDE 35 -->
     <section class="slide slide-section slide-end" data-title="Trân trọng cảm ơn">
       <div class="section-box anim d1">
         <div class="section-title white">TRÂN TRỌNG<br>CẢM ƠN</div>
       </div>
       <p class="end-note anim d2">Kính mời Quý Thầy Cô đặt câu hỏi</p>
+      <aside class="notes">
+        <h4>Cần nói</h4><ul><li>Phần trình bày của nhóm em đến đây là hết. Cảm ơn quý thầy cô đã lắng nghe, nhóm em rất mong nhận được góp ý.</li></ul>
+        <h4 class="warn">Lưu ý</h4><ul><li>Nghe hết câu hỏi rồi mới trả lời. Điều gì chưa làm thì nói thẳng là chưa làm.</li><li>Câu dễ gặp: vì sao chọn Bộ Pháp điển, đồ thị giúp được gì, làm sao biết câu trả lời đúng.</li></ul>
+      </aside>
     </section>
 
   </div>
@@ -900,16 +1110,23 @@
 <!-- Controls -->
 <div id="controls">
   <button onclick="prevSlide()" title="Slide trước (←)">◀</button>
-  <span id="slide-counter">1 / 33</span>
+  <span id="slide-counter">1 / 35</span>
   <button onclick="nextSlide()" title="Slide sau (→ / Space)">▶</button>
   <button onclick="toggleGrid()" title="Xem toàn bộ slide (G)">☰ Danh sách</button>
+  <button onclick="toggleNotes()" title="Ghi chú thuyết trình (N)">✎ Ghi chú</button>
   <button onclick="toggleFullscreen()" title="Toàn màn hình (F)">⛶</button>
+</div>
+
+<!-- Ghi chú thuyết trình -->
+<div id="notes-panel">
+  <div class="notes-head"><b id="notes-title"></b><button onclick="openNotesWindow()" title="Mở ghi chú ở cửa sổ riêng để đặt trên màn hình máy tính">Tách cửa sổ</button><button onclick="toggleNotes()" title="Đóng (N)">✕</button></div>
+  <div id="notes-body"></div>
 </div>
 
 <!-- Grid Overview Modal -->
 <div id="grid-modal">
   <div class="grid-header">
-    <h2>Danh sách 33 slide – LexGraph VN (Nhấn để chuyển nhanh)</h2>
+    <h2>Danh sách 35 slide – LexGraph VN (Nhấn để chuyển nhanh)</h2>
     <button onclick="toggleGrid()" style="padding:8px 16px; border-radius:6px; border:none; background:#DC2626; color:#fff; font-weight:700; cursor:pointer;">Đóng (Esc)</button>
   </div>
   <div class="grid-items" id="grid-items"></div>
@@ -928,7 +1145,7 @@
 
   function scaleStage() {
     const stage = document.getElementById('stage');
-    const sw = window.innerWidth / 1280;
+    const sw = document.getElementById('stage-wrap').clientWidth / 1280;
     const sh = window.innerHeight / 720;
     const scale = Math.min(sw, sh) * 0.96;
     stage.style.transform = `scale(${scale})`;
@@ -965,6 +1182,7 @@
     history.replaceState(null, '', `#${current + 1}`);
     animateNumbers(slides[current]);
     renderGrid();
+    renderNotes();
   }
 
   function nextSlide() { if (current < total - 1) showSlide(current + 1); }
@@ -973,6 +1191,44 @@
   function toggleFullscreen() {
     if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
     else document.exitFullscreen().catch(() => {});
+  }
+
+  // Ghi chú: hiện trong khung bên phải hoặc cửa sổ riêng, luôn theo slide hiện tại
+  let notesWin = null;
+  function renderNotes() {
+    const notes = slides[current].querySelector('.notes');
+    const title = `Slide ${current + 1} / ${total}`;
+    document.getElementById('notes-title').textContent = title;
+    document.getElementById('notes-body').innerHTML = notes.innerHTML;
+    document.getElementById('notes-body').scrollTop = 0;
+    if (notesWin && !notesWin.closed) {
+      const next = slides[current + 1];
+      const doc = notesWin.document;
+      doc.getElementById('t').textContent = `${title}: ${slides[current].dataset.title}`;
+      doc.getElementById('b').innerHTML = notes.innerHTML;
+      doc.getElementById('n').textContent = next ? `Tiếp theo: ${next.dataset.title}` : 'Hết bài';
+      notesWin.scrollTo(0, 0);
+    }
+  }
+  function toggleNotes() {
+    document.body.classList.toggle('show-notes');
+    scaleStage();
+  }
+  function openNotesWindow() {
+    notesWin = window.open('', 'lexgraph-notes', 'width=620,height=760');
+    if (!notesWin) { alert('Trình duyệt đang chặn cửa sổ mới. Hãy cho phép pop-up rồi thử lại.'); return; }
+    notesWin.document.open();
+    notesWin.document.write(`<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>Ghi chú thuyết trình</title><style>
+      body { margin: 0; padding: 20px 26px; font-family: Calibri, 'Segoe UI', Arial, sans-serif; color: #1F2933; }
+      h1 { font-size: 24px; color: #075289; margin: 0 0 16px; }
+      h4 { font-size: 21px; color: #075289; margin: 0 0 8px; } h4.warn { color: #B94E0A; margin-top: 22px; }
+      li { font-size: 22px; line-height: 1.45; margin-bottom: 8px; }
+      #n { margin-top: 24px; padding-top: 12px; border-top: 1px solid #D5DCE2; font-size: 17px; color: #5B6770; }
+    </style></head><body><h1 id="t"></h1><div id="b"></div><div id="n"></div></body></html>`);
+    notesWin.document.close();
+    notesWin.document.addEventListener('keydown', handleKey);
+    if (document.body.classList.contains('show-notes')) toggleNotes();
+    renderNotes();
   }
 
   function renderGrid() {
@@ -1003,7 +1259,14 @@
     document.getElementById('lightbox').classList.remove('open');
   }
 
-  document.addEventListener('keydown', (e) => {
+  // Kích nửa phải màn hình: slide sau; nửa trái: slide trước. Kích vào hình vẫn là phóng to.
+  document.getElementById('stage-wrap').addEventListener('click', (e) => {
+    if (e.target.closest('.fig-box, a, button') || String(window.getSelection())) return;
+    const box = e.currentTarget.getBoundingClientRect();
+    if (e.clientX >= box.left + box.width / 2) nextSlide(); else prevSlide();
+  });
+
+  function handleKey(e) {
     if (e.key === 'Escape') {
       closeZoom();
       document.getElementById('grid-modal').classList.remove('open');
@@ -1017,7 +1280,9 @@
     else if (e.key === 'End') showSlide(total - 1);
     else if (e.key.toLowerCase() === 'f') toggleFullscreen();
     else if (e.key.toLowerCase() === 'g') toggleGrid();
-  });
+    else if (e.key.toLowerCase() === 'n') toggleNotes();
+  }
+  document.addEventListener('keydown', handleKey);
 
   showSlide(Math.min(Math.max((parseInt(location.hash.slice(1), 10) || 1) - 1, 0), total - 1));
 </script>

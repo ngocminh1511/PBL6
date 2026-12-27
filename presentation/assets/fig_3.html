@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kiến trúc hệ thống KG-RAG</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1385px;
+      height: 1039px;
+      background: #ffffff;
+      font-family: "Segoe UI", "Roboto", "Helvetica Neue", Arial, sans-serif;
+      color: #0b1f3a;
+      overflow: hidden;
+    }
+    svg {
+      display: block;
+      width: 1385px;
+      height: 1039px;
+      background: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <svg id="diagram" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1385 1039" width="1385" height="1039">
+    <defs>
+      <marker id="arrow" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="8" markerHeight="8" orient="auto">
+        <path d="M 1 1.5 L 11 6 L 1 10.5 z" fill="#0b2240" />
+      </marker>
+      <style>
+        .title {
+          font-size: 36px;
+          font-weight: 500;
+          fill: #0b1f3a;
+          text-anchor: middle;
+          letter-spacing: -0.3px;
+        }
+        .section-box {
+          fill: #ffffff;
+          stroke: #64748b;
+          stroke-width: 1.6;
+        }
+        .section-title {
+          font-size: 25px;
+          font-weight: 500;
+          fill: #1e293b;
+        }
+        .node-rect {
+          fill: #deeffd;
+          stroke: #0b2240;
+          stroke-width: 2.1;
+          rx: 2;
+          ry: 2;
+        }
+        .node-label {
+          font-size: 23px;
+          font-weight: 500;
+          fill: #0b1f3a;
+          text-anchor: middle;
+          dominant-baseline: central;
+        }
+        .node-sub {
+          font-size: 16.5px;
+          font-weight: 400;
+          fill: #1e3a5f;
+          text-anchor: middle;
+          dominant-baseline: central;
+        }
+        .flow-line {
+          fill: none;
+          stroke: #0b2240;
+          stroke-width: 2.3;
+          stroke-linejoin: miter;
+          stroke-linecap: butt;
+        }
+      </style>
+    </defs>
+
+    <!-- Background -->
+    <rect x="0" y="0" width="1385" height="1039" fill="#ffffff" />
+
+    <!-- Main Heading -->
+    <text x="692.5" y="50" class="title">Kiến trúc hệ thống KG-RAG</text>
+
+    <!-- SECTION 1: Offline Knowledge Construction -->
+    <rect x="28" y="78" width="1329" height="236" class="section-box" />
+    <text x="48" y="114" class="section-title">1. Xây dựng tri thức</text>
+
+    <!-- Section 1 Nodes -->
+    <rect x="64" y="174" width="310" height="74" class="node-rect" />
+    <text x="219" y="211" class="node-label">Văn bản pháp luật</text>
+
+    <rect x="468" y="174" width="330" height="74" class="node-rect" />
+    <text x="633" y="211" class="node-label">Phân tích &amp; Ontology</text>
+
+    <rect x="890" y="134" width="434" height="68" class="node-rect" />
+    <text x="1107" y="168" class="node-label">Vector Index (Qdrant)</text>
+
+    <rect x="890" y="220" width="434" height="68" class="node-rect" />
+    <text x="1107" y="254" class="node-label">Knowledge Graph (Neo4j)</text>
+
+    <!-- Section 1 Connectors -->
+    <path d="M 374 211 L 464 211" class="flow-line" marker-end="url(#arrow)" />
+    <path d="M 798 211 L 842 211" class="flow-line" />
+    <path d="M 842 211 L 842 168 L 886 168" class="flow-line" marker-end="url(#arrow)" />
+    <path d="M 842 211 L 842 254 L 886 254" class="flow-line" marker-end="url(#arrow)" />
+
+    <!-- SECTION 2: Online QA Flow (Sequential Vector -> Neo4j -> Merge) -->
+    <rect x="28" y="340" width="1329" height="670" class="section-box" />
+    <text x="48" y="380" class="section-title">2. Luồng hỏi đáp</text>
+
+    <!-- Row 1: Query understanding -->
+    <rect x="70" y="416" width="330" height="76" class="node-rect" />
+    <text x="235" y="454" class="node-label">Câu hỏi người dùng</text>
+
+    <rect x="492" y="416" width="350" height="76" class="node-rect" />
+    <text x="667" y="454" class="node-label">Ngữ cảnh hội thoại</text>
+
+    <rect x="934" y="416" width="376" height="76" class="node-rect" />
+    <text x="1122" y="454" class="node-label">Viết lại câu hỏi</text>
+
+    <path d="M 400 454 L 488 454" class="flow-line" marker-end="url(#arrow)" />
+    <path d="M 842 454 L 930 454" class="flow-line" marker-end="url(#arrow)" />
+
+    <!-- Elbow: Viết lại câu hỏi -> Truy hồi Vector -->
+    <path d="M 1122 492 L 1122 528 L 250 528 L 250 560" class="flow-line" marker-end="url(#arrow)" />
+
+    <!-- Row 2: Sequential Vector -> Neo4j -> Hybrid Merge -->
+    <rect x="70" y="564" width="360" height="90" class="node-rect" />
+    <text x="250" y="594" class="node-label">Truy hồi Vector (Qdrant)</text>
+    <text x="250" y="627" class="node-sub">Lọc Adaptive · tối đa 8 chunk</text>
+
+    <rect x="500" y="564" width="365" height="90" class="node-rect" />
+    <text x="682.5" y="594" class="node-label">Mở rộng đồ thị (Neo4j)</text>
+    <text x="682.5" y="627" class="node-sub">Từ Điều hạt giống · 0,92 × điểm gốc</text>
+
+    <rect x="935" y="564" width="375" height="90" class="node-rect" />
+    <text x="1122.5" y="594" class="node-label">Truy hồi lai</text>
+    <text x="1122.5" y="627" class="node-sub">Hợp nhất &amp; văn bản sửa đổi</text>
+
+    <path d="M 430 609 L 496 609" class="flow-line" marker-end="url(#arrow)" />
+    <path d="M 865 609 L 931 609" class="flow-line" marker-end="url(#arrow)" />
+
+    <!-- Elbow: Truy hồi lai -> Rerank & lọc -->
+    <path d="M 1122.5 654 L 1122.5 690 L 435 690 L 435 722" class="flow-line" marker-end="url(#arrow)" />
+
+    <!-- Row 3: Rerank & Evidence -->
+    <rect x="240" y="726" width="390" height="82" class="node-rect" />
+    <text x="435" y="755" class="node-label">Rerank &amp; lọc</text>
+    <text x="435" y="785" class="node-sub">LLM chọn tối đa 5 Điều</text>
+
+    <rect x="720" y="726" width="390" height="82" class="node-rect" />
+    <text x="915" y="755" class="node-label">Bằng chứng pháp lý</text>
+    <text x="915" y="785" class="node-sub">Kèm phụ lục &amp; biểu mẫu</text>
+
+    <path d="M 630 767 L 716 767" class="flow-line" marker-end="url(#arrow)" />
+
+    <!-- Elbow: Bằng chứng pháp lý -> Sinh câu trả lời -->
+    <path d="M 915 808 L 915 844 L 245 844 L 245 876" class="flow-line" marker-end="url(#arrow)" />
+
+    <!-- Row 4: Answer generation & Verification -->
+    <rect x="70" y="880" width="350" height="78" class="node-rect" />
+    <text x="245" y="919" class="node-label">Sinh câu trả lời</text>
+
+    <rect x="505" y="880" width="360" height="78" class="node-rect" />
+    <text x="685" y="919" class="node-label">Kiểm tra trích dẫn</text>
+
+    <rect x="950" y="880" width="360" height="78" class="node-rect" />
+    <text x="1130" y="919" class="node-label">Trả lời kèm trích dẫn</text>
+
+    <path d="M 420 919 L 501 919" class="flow-line" marker-end="url(#arrow)" />
+    <path d="M 865 919 L 946 919" class="flow-line" marker-end="url(#arrow)" />
+  </svg>
+</body>
+</html>

@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Phương pháp Adaptive Safe Top-K và Cấu hình 5 tham số</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1440px;
+      height: 620px;
+      background: #ffffff;
+      font-family: "Segoe UI", "Roboto", "Helvetica Neue", Arial, sans-serif;
+      color: #0b1f3a;
+      overflow: hidden;
+    }
+    .canvas {
+      width: 1440px;
+      height: 620px;
+      padding: 12px 14px;
+      display: grid;
+      grid-template-columns: 1.12fr 1fr;
+      gap: 18px;
+      background: #ffffff;
+    }
+    .panel {
+      border: 1.6px solid #64748b;
+      background: #ffffff;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      min-height: 0;
+    }
+    .ptitle {
+      font-size: 18.5px;
+      font-weight: 700;
+      color: #0b1f3a;
+      border-bottom: 1.5px solid #e2e8f0;
+      padding-bottom: 6px;
+    }
+    .stages {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr auto 1fr;
+      align-items: stretch;
+      gap: 6px;
+    }
+    .stage {
+      background: #deeffd;
+      border: 1.8px solid #0b2240;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .stage h3 {
+      font-size: 14px;
+      font-weight: 700;
+      color: #0b2240;
+    }
+    .stage p {
+      font-size: 12.6px;
+      line-height: 1.35;
+      color: #1e293b;
+    }
+    .stage .code {
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: #0b2240;
+      background: #ffffff;
+      border: 1px solid #93c5fd;
+      padding: 2px 5px;
+      margin-top: 2px;
+      display: inline-block;
+    }
+    .arrow {
+      display: flex;
+      align-items: center;
+      font-size: 20px;
+      font-weight: 700;
+      color: #0b2240;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.6px;
+    }
+    th {
+      background: #0b2240;
+      color: #ffffff;
+      padding: 7px 8px;
+      text-align: center;
+      font-weight: 600;
+      border: 1px solid #0b2240;
+    }
+    th:first-child { text-align: left; }
+    td {
+      padding: 7px 8px;
+      border: 1px solid #cbd5e1;
+      text-align: center;
+      color: #0f172a;
+      background: #ffffff;
+    }
+    td:first-child {
+      text-align: left;
+      font-weight: 600;
+      color: #0b1f3a;
+    }
+    tr.win td {
+      background: #deeffd;
+      font-weight: 600;
+    }
+    tr.drop td {
+      color: #64748b;
+      background: #f8fafc;
+    }
+    .bad, tr.drop td.bad { color: #b91c1c; font-weight: 700; }
+    .nowrap { white-space: nowrap; }
+    .good { color: #0f5132; font-weight: 700; }
+    .note-box {
+      background: #f8fafc;
+      border: 1.4px solid #cbd5e1;
+      border-left: 5px solid #1B75BC;
+      padding: 9px 12px;
+      font-size: 13.5px;
+      line-height: 1.42;
+      color: #1e293b;
+      margin-top: auto;
+    }
+    .param-code {
+      font-family: Consolas, monospace;
+      font-size: 12.2px;
+      color: #075985;
+      display: block;
+      margin-top: 1px;
+      font-weight: 600;
+    }
+    .def-pill {
+      display: inline-block;
+      background: #0b2240;
+      color: #ffffff;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 2px;
+      font-size: 13.5px;
+    }
+    .runtime-box {
+      background: #deeffd;
+      border: 2px solid #0b2240;
+      padding: 10px 13px;
+      font-size: 13.6px;
+      line-height: 1.44;
+      color: #0b1f3a;
+      margin-top: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .runtime-box strong { color: #0b2240; }
+  </style>
+</head>
+<body>
+  <div class="canvas">
+    <!-- Left panel: 3-tier Adaptive Safe Method & Benchmark -->
+    <div class="panel">
+      <div class="ptitle">1. Phương pháp lọc 3 tầng (Adaptive Safe) &amp; Đối chiếu 201 câu hỏi</div>
+
+      <div class="stages">
+        <div class="stage">
+          <h3>Tầng 1 · Vector (Qdrant)</h3>
+          <p>Fetch tối đa <strong>8 chunks</strong>, gộp theo Điều; cắt đuôi nhiễu:</p>
+          <span class="code">max(0,30; 0,55 × s₀)</span>
+        </div>
+        <div class="arrow">→</div>
+        <div class="stage">
+          <h3>Tầng 2 · Neo4j &amp; Rerank</h3>
+          <p>Mở rộng đồ thị (<strong>0,92×</strong>), LLM luôn lọc giữ tối đa:</p>
+          <span class="code">top_n ≤ 5 Điều</span>
+        </div>
+        <div class="arrow">→</div>
+        <div class="stage">
+          <h3>Tầng 3 · Khớp trích dẫn</h3>
+          <p>Đối chiếu ngược câu trả lời; chỉ giữ Điều dùng trực tiếp:</p>
+          <span class="code">Còn 1–2 Điều / câu</span>
+        </div>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Chiến lược Top-K (201 câu)</th>
+            <th>Chunk tối đa</th>
+            <th>Điều giữ TB</th>
+            <th>Hit@1</th>
+            <th>Hit@8</th>
+            <th>Recall@8</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Cố định cũ (Fixed)</td>
+            <td>16</td>
+            <td>8,00</td>
+            <td>68,16%</td>
+            <td>94,53%</td>
+            <td>82,49%</td>
+          </tr>
+          <tr class="drop">
+            <td>Adaptive Tight (0,72 · elbow 0,12)</td>
+            <td>8</td>
+            <td>4,77</td>
+            <td>68,16%</td>
+            <td>93,53%</td>
+            <td class="bad">72,73% (-9,76%)</td>
+          </tr>
+          <tr class="win">
+            <td>Adaptive Safe mới (0,55 · min 0,30)</td>
+            <td>8 (-50%)</td>
+            <td>7,59 (3–8)</td>
+            <td class="good">68,16%</td>
+            <td class="good">94,53%</td>
+            <td class="good">81,14%</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="note-box">
+        <strong>Kiểm chứng End-to-End (5 câu hỏi C1–C5):</strong> Giảm từ 6–8 Điều thô xuống đúng <strong>1–2 Điều</strong> trích dẫn trực tiếp; loại 4–7 Điều thừa vào <em>Nhật ký loại trừ</em>. Ở <strong>Ca C4</strong> (Làm thêm lễ, tết), Điều 55 NĐ 145/2020 đạt <code>71,7%</code> top-1 — bị ngưỡng 0,72 cắt nhầm, nhưng <strong>ngưỡng an toàn 0,55</strong> giữ trọn để LLM trả lời đúng.
+      </div>
+    </div>
+
+    <!-- Right panel: 5 Runtime-Configurable Parameters -->
+    <div class="panel">
+      <div class="ptitle">2. Cấu hình động 5 tham số (Cấu hình hệ thống → Truy hồi &amp; Rerank)</div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Tham số giao diện &amp; Settings</th>
+            <th>Mặc định</th>
+            <th>Miền</th>
+            <th>Vai trò điều chỉnh</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Số chunk tối đa (max_chunks)<span class="param-code">RETRIEVAL_TOP_K</span></td>
+            <td><span class="def-pill">8</span></td>
+            <td class="nowrap">1 – 20</td>
+            <td style="text-align:left">Giới hạn chunk lấy từ Qdrant mỗi truy vấn</td>
+          </tr>
+          <tr>
+            <td>Tỷ lệ cắt so với Top-1 (min_ratio)<span class="param-code">ADAPTIVE_SCORE_RATIO</span></td>
+            <td><span class="def-pill">0,55</span></td>
+            <td class="nowrap">0 – 1</td>
+            <td style="text-align:left">Cắt phần đuôi dưới tỷ lệ này × điểm Top-1</td>
+          </tr>
+          <tr>
+            <td>Điểm Cosine tối thiểu (min_score)<span class="param-code">ADAPTIVE_MIN_SCORE</span></td>
+            <td><span class="def-pill">0,30</span></td>
+            <td class="nowrap">0 – 1</td>
+            <td style="text-align:left">Ngưỡng sàn tối thiểu giữ một đoạn luật</td>
+          </tr>
+          <tr>
+            <td>Hệ số suy giảm Neo4j (decay)<span class="param-code">COUPLED_GRAPH_DECAY</span></td>
+            <td><span class="def-pill">0,92</span></td>
+            <td class="nowrap">0 – 1</td>
+            <td style="text-align:left">Tính điểm liên đới cho Điều mở rộng từ đồ thị</td>
+          </tr>
+          <tr>
+            <td>Số Điều tối đa sau Rerank (top_n)<span class="param-code">RERANK_TOP_N</span></td>
+            <td><span class="def-pill">5</span></td>
+            <td class="nowrap">1 – 20</td>
+            <td style="text-align:left">Trần ứng viên giữ lại sau bước LLM Rerank</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="runtime-box">
+        <div><strong>Cơ chế áp dụng Runtime:</strong> Lưu cấu hình vào PostgreSQL (<code>PUT /api/admin/config</code>) và tự động làm mới <code>HybridRetriever</code> — <strong>có hiệu lực ngay ở lượt hỏi đáp kế tiếp không cần khởi động lại backend</strong>.</div>
+        <div><strong>An toàn vận hành:</strong> Kiểm tra hợp lệ miền giá trị (422 nếu vượt ngưỡng) và tích hợp nút <strong>Đặt lại mặc định</strong> để khôi phục nhanh bộ chuẩn <code>(8 · 0,55 · 0,30 · 0,92 · 5)</code>.</div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
