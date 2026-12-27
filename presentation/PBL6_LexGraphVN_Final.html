@@ -259,20 +259,32 @@
     .ui .fig-box img, .ui2 .fig-box img { border: 1px solid var(--line); }
     .s15-grid { display: flex; flex-direction: column; gap: 10px; height: 454px; }
     .s14-top { display: grid; grid-template-columns: 0.96fr 1.18fr; gap: 20px; flex: 1; min-height: 0; align-items: center; }
-    .s14-top .fig-box img { max-height: calc(100% - 26px); }
+    .s14-top .fig-box img { max-height: 100%; }
     .s14-top .fig-cap { font-size: 14.5px; margin-top: 5px; }
     .s15-figs { display: grid; grid-template-columns: 1fr 1.14fr; gap: 18px; flex: 1; min-height: 0; }
-    .s15-figs .fig-box img { max-height: calc(100% - 26px); }
+    .s15-figs .fig-box img { max-height: 100%; }
     .s15-figs .fig-box.framed img { border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 2px 10px rgba(7, 82, 137, 0.08); }
     .s15-figs .fig-cap { font-size: 14.5px; margin-top: 5px; }
+    .s18-layout { display: grid; grid-template-columns: 1.06fr 1fr; gap: 22px; height: 468px; align-items: center; }
+    .s18-left { display: flex; flex-direction: column; gap: 14px; min-width: 0; height: 100%; justify-content: center; }
+    .s18-left .fig-box { flex: none; height: auto; justify-content: flex-start; }
+    .s18-left .fig-box img { width: 100%; height: auto; max-height: none; }
+    .s18-cards { display: flex; flex-direction: column; gap: 10px; }
+    .s18-cards .s15-pt { padding: 10px 14px; gap: 11px; }
+    .s18-cards .s15-pt h3 { font-size: 17.5px; margin-bottom: 2px; }
+    .s18-cards .s15-pt p { font-size: 15px; line-height: 1.28; }
+    .s18-right { height: 100%; min-height: 0; }
+    .s18-right .fig-box { height: 100%; }
+    .s18-right .fig-box img { max-height: 100%; border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 3px 14px rgba(7, 82, 137, 0.10); }
+    .no-cap img { max-height: 100% !important; }
     .s17-top { display: grid; grid-template-columns: 1.05fr 1fr; gap: 20px; flex: 1; min-height: 0; align-items: stretch; }
-    .s17-top .fig-box img { max-height: calc(100% - 26px); }
+    .s17-top .fig-box img { max-height: 100%; }
     .s17-top .fig-cap { font-size: 14px; margin-top: 4px; }
     .s17-ev-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; justify-content: center; }
     .s17-shacl { flex: none; height: auto; justify-content: flex-start; }
     .s17-top .s17-shacl img { width: 100%; height: auto; max-height: none; object-fit: cover; border-radius: 6px; border: 1px solid #334155; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.14); }
     .s17-neo4j { flex: 1; min-height: 0; }
-    .s17-top .s17-neo4j img { max-height: calc(100% - 24px); border-radius: 6px; border: 1px solid var(--line); box-shadow: 0 2px 10px rgba(7, 82, 137, 0.08); }
+    .s17-top .s17-neo4j img { max-height: 100%; border-radius: 6px; border: 1px solid var(--line); box-shadow: 0 2px 10px rgba(7, 82, 137, 0.08); }
     .s15-points { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; flex: none; }
     .s14-points { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; flex: none; }
     .s15-pt { background: var(--soft); border-radius: 10px; padding: 11px 15px; display: flex; gap: 11px; align-items: flex-start; }
@@ -1163,16 +1175,15 @@
     </section>
 
     <!-- SLIDE 17 -->
-    <section class="slide slide-content" data-title="Từ HTML Pháp điển đến đoạn dữ liệu có dẫn chiếu">
+    <section class="slide slide-content" data-title="Chuẩn hóa HTML Pháp điển và trích xuất dẫn chiếu">
       <div class="crumbs"><span class="crumb-ch">CHƯƠNG 3: THUẬT TOÁN TRIỂN KHAI</span><span class="crumb-sec">3.2.1 PHÂN TÁCH VĂN BẢN VÀ TRÍCH XUẤT DẪN CHIẾU</span></div>
-      <h2>Từ HTML Pháp điển đến đoạn dữ liệu có dẫn chiếu</h2>
+      <h2>Chuẩn hóa HTML Pháp điển và trích xuất dẫn chiếu</h2>
       <div class="body-area">
         <div class="s15-grid">
           <div class="s14-top">
             <div class="fig-box anim d1" onclick="openZoom(this)">
               <span class="zoom-hint">Nhấn để phóng to</span>
               <img src="assets/fig_6.png" alt="Hình 3.1. Phân tách Pháp điển, trích xuất dẫn chiếu và phân đoạn cân bằng" />
-              <div class="fig-cap">Hình 3.1. Phân tách Pháp điển, trích xuất dẫn chiếu và phân đoạn cân bằng</div>
             </div>
             <div class="rdf-card anim d2">
               <div class="rdf-head">
@@ -1209,34 +1220,34 @@
     </section>
 
     <!-- SLIDE 18 -->
-    <section class="slide slide-content" data-title="Số hóa bản scan và hệ thống phụ lục">
-      <div class="crumbs"><span class="crumb-ch">CHƯƠNG 3: THUẬT TOÁN TRIỂN KHAI</span><span class="crumb-sec">3.2.2 OCR VÀ XỬ LÝ PHỤ LỤC</span></div>
-      <h2>Số hóa bản scan và hệ thống phụ lục</h2>
+    <section class="slide slide-content" data-title="Số hóa OCR và khôi phục cấu trúc văn bản PDF">
+      <div class="crumbs"><span class="crumb-ch">CHƯƠNG 3: THUẬT TOÁN TRIỂN KHAI</span><span class="crumb-sec">3.2.2 OCR VÀ KHÔI PHỤC CẤU TRÚC PDF</span></div>
+      <h2>Số hóa OCR và khôi phục cấu trúc văn bản PDF</h2>
       <div class="body-area">
-        <div class="s15-grid" style="height:488px;margin-top:-14px;gap:8px;flex:none">
-          <div class="s15-figs" style="grid-template-columns:1.648fr 1.525fr;gap:16px">
-            <div class="fig-box anim d1" onclick="openZoom(this)">
+        <div class="s18-layout">
+          <div class="s18-left">
+            <div class="fig-box no-cap anim d1" onclick="openZoom(this)">
               <span class="zoom-hint">Nhấn để phóng to</span>
-              <img src="assets/fig_7_crop.png" alt="Hình 3.2. OCR văn bản PDF/ảnh và quy trình xử lý phụ lục" />
-              <div class="fig-cap">Hình 3.2. OCR văn bản PDF/ảnh và quy trình xử lý phụ lục</div>
+              <img src="assets/fig_7_ocr_only.png" alt="Quy trình OCR và khôi phục cấu trúc 6 cấp" />
             </div>
-            <div class="fig-box framed anim d2" onclick="openZoom(this)">
-              <span class="zoom-hint">Nhấn để phóng to</span>
-              <img src="assets/fig_ocr.png" alt="Đối chiếu trang 2/86 bản scan BLLĐ 2019 và kết quả trích xuất OCR" />
-              <div class="fig-cap">Đối chiếu trang 2/86 bản scan BLLĐ 2019 và kết quả trích xuất OCR</div>
+            <div class="s18-cards">
+              <div class="s15-pt anim d1"><span class="num c1">1</span><div><h3>OCR lai theo từng trang</h3><p>Trang chữ đọc trực tiếp bằng PyMuPDF (1–2 cột); trang scan dùng VietOCR ở 300 DPI.</p></div></div>
+              <div class="s15-pt anim d2"><span class="num c2">2</span><div><h3>Tiền xử lý &amp; chấm điểm</h3><p>Phân đoạn ảnh 5 bước giữ dấu thanh tiếng Việt; chấm điểm chất lượng tự động (0–100).</p></div></div>
+              <div class="s15-pt anim d3"><span class="num c3">3</span><div><h3>Khôi phục cấu trúc 6 cấp</h3><p>BLLĐ 2019: 216/220 Điều, 594 Khoản. Bù 4 Điều thiếu do khuyết trang từ Pháp điển.</p></div></div>
             </div>
           </div>
-          <div class="s15-points">
-            <div class="s15-pt anim d1"><span class="num c1">1</span><div><h3>OCR lai theo từng trang</h3><p>Trang chữ đọc bằng PyMuPDF; trang scan dùng VietOCR 300 DPI, phân đoạn ảnh 5 bước.</p></div></div>
-            <div class="s15-pt anim d2"><span class="num c2">2</span><div><h3>Khôi phục cấu trúc 6 cấp</h3><p>BLLĐ 2019: 216/220 Điều, 594 Khoản. Bù 4 Điều thiếu do khuyết trang từ Pháp điển.</p></div></div>
-            <div class="s15-pt anim d3"><span class="num c3">3</span><div><h3>208 phụ lục</h3><p>40 danh mục, 136 biểu mẫu chỉ tiêu đề, 32 chờ rà soát; đồng bộ R2 (SHA-256).</p></div></div>
+          <div class="s18-right">
+            <div class="fig-box no-cap anim d2" onclick="openZoom(this)">
+              <span class="zoom-hint">Nhấn để phóng to</span>
+              <img src="assets/fig_ocr.png" alt="Đối chiếu trang 2/86 bản scan BLLĐ 2019 và kết quả trích xuất OCR" />
+            </div>
           </div>
         </div>
       </div>
       <div class="page-num">18</div>
       <aside class="notes">
-        <h4>Cần nói</h4><ul><li>Với file PDF, trang có sẵn chữ thì đọc trực tiếp bằng PyMuPDF, trang scan thì dùng VietOCR (VGG-Transformer) 300 DPI kèm chấm điểm chất lượng không tham chiếu (0–100).</li><li>Thử với bản scan 86 trang Bộ luật Lao động 2019, hệ thống khôi phục được 216 trên 220 Điều và 594 Khoản.</li><li>208 phụ lục được thu thập dự phòng đa tầng (HTML → DOCX → PDF → DOC) và đồng bộ bất biến lên Cloudflare R2 theo mã băm SHA-256 (link xem tạm 300 giây).</li></ul>
-        <h4 class="warn">Lưu ý</h4><ul><li>4 Điều thiếu là do bản scan khuyết trang, và đã được bù từ Bộ Pháp điển.</li><li>216/220 là số Điều nhận ra được, không phải độ chính xác từng chữ.</li></ul>
+        <h4>Cần nói</h4><ul><li>Với tệp PDF hoặc ảnh chụp, hệ thống phân loại từng trang: trang có sẵn lớp chữ đọc trực tiếp bằng PyMuPDF (hỗ trợ cả bố cục 1–2 cột), trang scan chuyển sang VietOCR (VGG-Transformer) ở 300 DPI.</li><li>Ảnh scan qua 5 bước tiền xử lý và phân đoạn để giữ nguyên dấu thanh tiếng Việt, sau đó được chấm điểm chất lượng tự động không tham chiếu trên thang 0–100.</li><li>Cuối cùng, máy trạng thái khôi phục cấu trúc 6 cấp như cây Pháp điển. Trên bản scan 86 trang Bộ luật Lao động 2019 (bên phải là trang 2/86), hệ thống nhận diện được 216/220 Điều và 594 Khoản.</li></ul>
+        <h4 class="warn">Lưu ý</h4><ul><li>4 Điều thiếu là do bản scan gốc khuyết trang in 33–34, và đã được bù tự động từ Bộ Pháp điển khi hợp nhất.</li><li>216/220 là số Điều nhận diện được, không phải độ chính xác từng ký tự.</li></ul>
       </aside>
     </section>
 
@@ -1250,12 +1261,10 @@
             <div class="fig-box anim d1" onclick="openZoom(this)">
               <span class="zoom-hint">Nhấn để phóng to</span>
               <img src="assets/fig_8_crop.png" alt="Hình 3.3. Xây dựng Ontology, kiểm chuẩn SHACL và đồng bộ Neo4j" />
-              <div class="fig-cap">Hình 3.3. Xây dựng Ontology, kiểm chuẩn SHACL và đồng bộ Neo4j</div>
             </div>
             <div class="fig-box s17-neo4j anim d2" onclick="openZoom(this)">
               <span class="zoom-hint">Nhấn để phóng to</span>
               <img src="assets/fig_neo4j.png" alt="Đồ thị con trên Neo4j Browser gồm DeMuc, Chuong, Dieu và CrossReference" />
-              <div class="fig-cap">Đồ thị con trên Neo4j Browser (DeMuc – Chuong – Dieu – CrossReference)</div>
             </div>
           </div>
           <div class="s15-points">
@@ -1286,10 +1295,9 @@
           <div class="item anim d4"><span class="num c1">5</span><div><h3>Pha 3: Hợp nhất</h3><p>Tính điểm liên đới, gắn sửa đổi chưa hợp nhất.</p></div></div>
           <div class="item anim d4"><span class="num c2">6</span><div><h3>Reranking và phụ lục</h3><p>LLM giữ tối đa 5 Điều, thêm tối đa 6 bằng chứng phụ lục (loại mục chờ rà soát).</p></div></div>
         </div>
-        <div class="fig-box anim d2" style="position:absolute;left:782px;top:18px;width:460px;height:590px" onclick="openZoom(this)">
+        <div class="fig-box no-cap anim d2" style="position:absolute;left:770px;top:16px;width:464px;height:560px" onclick="openZoom(this)">
           <span class="zoom-hint">Nhấn để phóng to</span>
-          <img src="assets/fig_9_crop.png" alt="Hình 3.4. Luồng xử lý truy vấn trực tuyến" />
-          <div class="fig-cap">Hình 3.4. Luồng xử lý truy vấn trực tuyến</div>
+          <img src="assets/fig_9_clean.png" alt="Hình 3.4. Luồng xử lý truy vấn trực tuyến" />
         </div>
         </div>
       </div>
@@ -1339,16 +1347,15 @@
       <div class="crumbs"><span class="crumb-ch">CHƯƠNG 3: THUẬT TOÁN TRIỂN KHAI</span><span class="crumb-sec">3.2.5 SINH CÂU TRẢ LỜI VÀ KIỂM ĐỊNH TRÍCH DẪN</span></div>
       <h2>Hai chốt chặn kiểm soát ảo giác</h2>
       <div class="body-area">
-        <div class="split fig-right">
+        <div class="split fig-right" style="grid-template-columns:626px 1fr">
         <div class="stack">
           <div class="item anim d1"><span class="num c1">1</span><div><h3>Chốt đầu vào: đóng kín tri thức</h3><p>LLM chỉ dùng bằng chứng được cấp, mỗi ý phải kèm trích dẫn, ưu tiên khối “Được sửa đổi bởi”.</p></div></div>
           <div class="item anim d2"><span class="num c2">2</span><div><h3>Chốt đầu ra: hậu kiểm tất định</h3><p>Dùng regex và đối chiếu tập hợp, không nhờ LLM tự chấm. Phụ lục thiếu số hiệu chỉ nhận khi đơn trị.</p></div></div>
           <div class="item anim d3"><span class="num c3">3</span><div><h3>Lọc bằng chứng sau sinh</h3><p>Chỉ hiển thị Điều được trích dẫn trong câu trả lời; phần còn lại ghi vào nhật ký loại trừ.</p></div></div>
         </div>
-        <div class="fig-box anim d2" onclick="openZoom(this)">
+        <div class="fig-box no-cap anim d2" style="position:absolute;left:704px;top:24px;width:528px;height:552px" onclick="openZoom(this)">
           <span class="zoom-hint">Nhấn để phóng to</span>
-          <img src="assets/fig_10.png" alt="Hình 3.5. Sinh câu trả lời và hậu kiểm trích dẫn" />
-          <div class="fig-cap">Hình 3.5. Sinh câu trả lời và hậu kiểm trích dẫn</div>
+          <img src="assets/fig_10_clean.png" alt="Hình 3.5. Hai chốt chặn kiểm soát ảo giác" />
         </div>
         </div>
       </div>
