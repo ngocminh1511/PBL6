@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <title>Hình 3.5 - Hai chốt chặn kiểm soát ảo giác</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1020px;
+      height: 1060px;
+      background: #ffffff;
+      font-family: "Segoe UI", Calibri, Arial, sans-serif;
+      overflow: hidden;
+    }
+    svg { display: block; width: 1020px; height: 1060px; }
+  </style>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1020 1060" width="1020" height="1060">
+    <defs>
+      <marker id="arr" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="8" markerHeight="8" orient="auto">
+        <path d="M 1 1.5 L 11 6 L 1 10.5 z" fill="#334155" />
+      </marker>
+      <filter id="sh" x="-4%" y="-6%" width="108%" height="118%">
+        <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#075289" flood-opacity="0.10" />
+      </filter>
+      <style>
+        .line { fill: none; stroke: #334155; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
+        .lbl { font-size: 27px; font-weight: 700; text-anchor: middle; dominant-baseline: central; }
+        .sub { font-size: 20px; font-weight: 500; text-anchor: middle; dominant-baseline: central; }
+        .edge { font-size: 20px; font-weight: 700; }
+        .badge { font-size: 19px; font-weight: 800; letter-spacing: 0.6px; }
+      </style>
+    </defs>
+
+    <!-- Top Input -->
+    <rect x="270" y="24" width="480" height="82" rx="41" fill="#334155" filter="url(#sh)" />
+    <text x="510" y="65" class="lbl" style="font-size:29px" fill="#FFFFFF">Bằng chứng đã lọc (E)</text>
+
+    <!-- CHỐT 1 Frame (Left) -->
+    <rect x="28" y="164" width="448" height="444" rx="18" fill="#F2F7FB" stroke="#075289" stroke-width="3" stroke-dasharray="10 7" />
+    <rect x="46" y="146" width="222" height="36" rx="18" fill="#075289" />
+    <text x="157" y="169" class="badge" fill="#FCDF05" text-anchor="middle">CHỐT 1 · ĐẦU VÀO</text>
+
+    <!-- Chốt 1 Nodes -->
+    <rect x="58" y="210" width="388" height="108" rx="14" fill="#FFFFFF" stroke="#075289" stroke-width="2.6" filter="url(#sh)" />
+    <text x="252" y="249" class="lbl" fill="#075289">Đóng gói ngữ cảnh</text>
+    <text x="252" y="286" class="sub" fill="#475569">Điều luật + khối sửa đổi</text>
+
+    <rect x="58" y="366" width="388" height="114" rx="14" fill="#075289" filter="url(#sh)" />
+    <text x="252" y="408" class="lbl" fill="#FFFFFF">LLM sinh câu trả lời</text>
+    <text x="252" y="445" class="sub" fill="#DCEEFB">Chỉ dùng E · kèm trích dẫn</text>
+
+    <rect x="98" y="520" width="308" height="64" rx="32" fill="#334155" filter="url(#sh)" />
+    <text x="252" y="552" class="lbl" style="font-size:25px" fill="#FFFFFF">Câu trả lời thô (A)</text>
+
+    <!-- Extract citations node (below Chốt 1, feeding Chốt 2) -->
+    <rect x="58" y="676" width="388" height="108" rx="14" fill="#1B75BC" filter="url(#sh)" />
+    <text x="252" y="715" class="lbl" fill="#FFFFFF">Tách trích dẫn</text>
+    <text x="252" y="752" class="sub" fill="#E3F2FD">Quy tắc cứng · Điều / Phụ lục</text>
+
+    <!-- CHỐT 2 Frame (Right) -->
+    <rect x="518" y="164" width="474" height="648" rx="18" fill="#FFF8EE" stroke="#B94E0A" stroke-width="3" stroke-dasharray="10 7" />
+    <rect x="752" y="146" width="222" height="36" rx="18" fill="#B94E0A" />
+    <text x="863" y="169" class="badge" fill="#FFFFFF" text-anchor="middle">CHỐT 2 · ĐẦU RA</text>
+
+    <!-- Chốt 2 Nodes -->
+    <rect x="554" y="210" width="402" height="122" rx="14" fill="#FFFFFF" stroke="#9A5F17" stroke-width="2.6" filter="url(#sh)" />
+    <text x="755" y="255" class="lbl" fill="#7C2D12">Tập chân lý đối chiếu</text>
+    <text x="755" y="295" class="sub" fill="#475569">(Văn bản, Điều, Phụ lục có thật)</text>
+
+    <rect x="554" y="668" width="402" height="124" rx="14" fill="#B94E0A" filter="url(#sh)" />
+    <text x="755" y="713" class="lbl" fill="#FFFFFF">Đối chiếu tất định</text>
+    <text x="755" y="752" class="sub" fill="#FFEDD5">Khớp 100%? · Phụ lục đơn trị?</text>
+
+    <!-- Outcomes -->
+    <rect x="64" y="866" width="414" height="96" rx="14" fill="#2E7D4F" filter="url(#sh)" />
+    <text x="271" y="901" class="lbl" style="font-size:28px" fill="#FFFFFF">Đã xác thực toàn phần</text>
+    <text x="271" y="936" class="sub" fill="#DCFCE7">Mọi trích dẫn có trong E</text>
+
+    <rect x="542" y="866" width="414" height="96" rx="14" fill="#C4351A" filter="url(#sh)" />
+    <text x="749" y="901" class="lbl" style="font-size:28px" fill="#FFFFFF">Cờ chưa xác minh</text>
+    <text x="749" y="936" class="sub" fill="#FEE2E2">Cảnh báo trích dẫn không khớp</text>
+
+    <!-- Footer note -->
+    <rect x="64" y="990" width="892" height="48" rx="10" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1.8" />
+    <text x="510" y="1014" class="sub" style="font-size:19.5px" fill="#334155">Bước kế tiếp: chỉ hiển thị Điều được trích dẫn, phần còn lại ghi vào nhật ký loại trừ</text>
+
+    <!-- Arrows -->
+    <!-- Top split (symmetrical, completely clear of badges) -->
+    <path d="M 510 106 L 510 128 L 350 128 L 350 204" class="line" marker-end="url(#arr)" />
+    <path d="M 510 106 L 510 128 L 670 128 L 670 204" class="line" marker-end="url(#arr)" />
+
+    <!-- Left flow -->
+    <path d="M 252 318 L 252 360" class="line" marker-end="url(#arr)" />
+    <path d="M 252 480 L 252 514" class="line" marker-end="url(#arr)" />
+    <path d="M 252 584 L 252 670" class="line" marker-end="url(#arr)" />
+
+    <!-- Right flow -->
+    <path d="M 755 332 L 755 662" class="line" marker-end="url(#arr)" />
+
+    <!-- Cross arrow: extract -> verify -->
+    <path d="M 446 730 L 548 730" class="line" marker-end="url(#arr)" />
+
+    <!-- Outcome branches -->
+    <path d="M 650 792 L 650 838 L 271 838 L 271 860" class="line" marker-end="url(#arr)" />
+    <text x="412" y="828" class="edge" fill="#166534" text-anchor="middle">Khớp 100%</text>
+
+    <path d="M 785 792 L 785 860" class="line" marker-end="url(#arr)" />
+    <text x="802" y="844" class="edge" fill="#991B1B">Có mục lệch</text>
+  </svg>
+</body>
+</html>
