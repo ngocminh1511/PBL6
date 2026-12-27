@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Giải thích các chỉ số đánh giá</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 620px;
+      height: 710px;
+      background: #ffffff;
+      font-family: "Segoe UI", "Roboto", "Helvetica Neue", Arial, sans-serif;
+      color: #0b1f3a;
+      overflow: hidden;
+    }
+    .wrap {
+      width: 620px;
+      height: 710px;
+      padding: 16px;
+      border: 1.8px solid #64748b;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+    .head {
+      background: #deeffd;
+      border: 2px solid #0b2240;
+      padding: 11px 14px;
+      text-align: center;
+    }
+    .head h1 {
+      font-size: 21px;
+      font-weight: 700;
+      color: #0b1f3a;
+    }
+    .head p {
+      margin-top: 3px;
+      font-size: 13.5px;
+      color: #334155;
+    }
+    .card {
+      flex: 1;
+      border: 1.6px solid #cbd5e1;
+      border-left-width: 6px;
+      background: #f8fafc;
+      padding: 12px 15px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 6px;
+    }
+    .card.c-blue { border-left-color: #1B75BC; }
+    .card.c-green { border-left-color: #16A34A; }
+    .card.c-orange { border-left-color: #F08A1D; }
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .metric-name {
+      font-size: 19px;
+      font-weight: 700;
+      color: #0b1f3a;
+    }
+    .tag {
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 2px;
+      color: #ffffff;
+      white-space: nowrap;
+    }
+    .t-blue { background: #1B75BC; }
+    .t-green { background: #16A34A; }
+    .t-orange { background: #F08A1D; }
+    .desc {
+      font-size: 14.5px;
+      line-height: 1.42;
+      color: #1e293b;
+    }
+    .example {
+      font-size: 13.2px;
+      line-height: 1.38;
+      color: #334155;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      padding: 6px 10px;
+    }
+    .foot {
+      background: #0b2240;
+      color: #ffffff;
+      padding: 10px 14px;
+      font-size: 13.4px;
+      line-height: 1.38;
+      text-align: center;
+    }
+    .foot strong { color: #fde047; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="head">
+      <h1>Ý nghĩa các chỉ số đánh giá</h1>
+      <p>Đo lường trên tập kiểm chuẩn 201 câu hỏi pháp luật</p>
+    </div>
+
+    <div class="card c-blue">
+      <div class="card-top">
+        <span class="metric-name">Hit@K</span>
+        <span class="tag t-blue">Trúng ít nhất 1 Điều đúng</span>
+      </div>
+      <p class="desc">Đo tỷ lệ câu hỏi tìm được <strong>tối thiểu 1 Điều luật đúng</strong> trong K kết quả đầu tiên. Riêng <strong>Hit@1</strong> kiểm tra xem vị trí #1 có trúng ngay hay không.</p>
+      <div class="example"><strong>Ví dụ:</strong> Hit@1 = 79,1% → khoảng 4/5 câu hỏi tìm đúng Điều cốt lõi ngay kết quả đầu tiên.</div>
+    </div>
+
+    <div class="card c-green">
+      <div class="card-top">
+        <span class="metric-name">Recall@K</span>
+        <span class="tag t-green">Độ phủ đủ căn cứ</span>
+      </div>
+      <p class="desc">Đo xem K kết quả đầu tiên lấy được <strong>bao nhiêu % tổng số Điều cần thiết</strong> — phản ánh mức độ không bị thiếu văn bản hướng dẫn khi dẫn chiếu chéo.</p>
+      <div class="example"><strong>Ví dụ:</strong> Câu hỏi cần 3 Điều, Top-10 lấy đủ 3 → 100%; lấy 2 → 66,7%. Mở rộng Neo4j giúp tăng +15,83%.</div>
+    </div>
+
+    <div class="card c-orange">
+      <div class="card-top">
+        <span class="metric-name">nDCG@K</span>
+        <span class="tag t-orange">Độ đúng + Thứ tự xếp hạng</span>
+      </div>
+      <p class="desc">Đánh giá đồng thời <strong>mức liên quan (thang 0–3)</strong> và <strong>vị trí xếp hạng</strong>: Điều quan trọng nằm ở đầu (#1–#3) cho điểm cao hơn nằm ở cuối (#8–#10).</p>
+      <div class="example"><strong>Thang điểm:</strong> Từ 0 đến 1 (càng gần 1 xếp hạng càng chuẩn; BGE-M3 + KG đạt 0,8484).</div>
+    </div>
+
+    <div class="foot">
+      <strong>Hit@1</strong> bắt đúng hạt giống · <strong>Recall@10</strong> không sót luật · <strong>nDCG@10</strong> đưa luật chính lên đầu
+    </div>
+  </div>
+</body>
+</html>
