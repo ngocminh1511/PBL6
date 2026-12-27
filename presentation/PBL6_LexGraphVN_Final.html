@@ -1372,9 +1372,28 @@
     </section>
 
     <!-- SLIDE 24 -->
-    <section class="slide slide-content" data-title="Thực nghiệm 1: So sánh mô hình nền và vai trò đồ thị">
-      <div class="crumbs"><span class="crumb-ch">CHƯƠNG 4: CHƯƠNG TRÌNH VÀ KẾT QUẢ</span><span class="crumb-sec">4.5.3 THỰC NGHIỆM 1: MÔ HÌNH NỀN VÀ VAI TRÒ ĐỒ THỊ</span></div>
-      <h2>Thực nghiệm 1: So sánh mô hình nền và vai trò đồ thị</h2>
+    <section class="slide slide-content" data-title="Ý nghĩa các chỉ số đánh giá">
+      <div class="crumbs"><span class="crumb-ch">CHƯƠNG 4: CHƯƠNG TRÌNH VÀ KẾT QUẢ</span><span class="crumb-sec">4.5.2 XÂY DỰNG TẬP KIỂM CHUẨN</span></div>
+      <h2>Ý nghĩa các chỉ số đánh giá</h2>
+      <div class="body-area">
+        <div class="cols-3 metrics">
+          <div class="card m1 anim d1"><h3>Hit@K</h3><span class="mtag">Trúng ít nhất 1 Điều đúng</span><p>Tỷ lệ câu hỏi tìm được <strong>tối thiểu 1 Điều luật đúng</strong> trong K kết quả đầu tiên. Hit@1 xét riêng vị trí đầu.</p><div class="mex"><b>Ví dụ:</b> Hit@1 = 79,1% nghĩa là khoảng 4/5 câu hỏi có Điều đúng ngay ở kết quả đầu tiên.</div></div>
+          <div class="card m2 anim d2"><h3>Recall@K</h3><span class="mtag">Độ phủ đủ căn cứ</span><p>K kết quả đầu tiên lấy được <strong>bao nhiêu % tổng số Điều cần thiết</strong>, tức là có bị thiếu văn bản hướng dẫn không.</p><div class="mex"><b>Ví dụ:</b> câu hỏi cần 3 Điều. Top-10 lấy đủ 3 là 100%, lấy được 2 là 66,7%.</div></div>
+          <div class="card m3 anim d3"><h3>nDCG@K</h3><span class="mtag">Độ đúng và thứ tự xếp hạng</span><p>Xét đồng thời <strong>mức liên quan (thang 0–3)</strong> và <strong>vị trí xếp hạng</strong>. Điều quan trọng nằm ở đầu được điểm cao hơn.</p><div class="mex"><b>Thang điểm:</b> từ 0 đến 1, càng gần 1 thì xếp hạng càng chuẩn.</div></div>
+        </div>
+        <div class="goal anim d4"><span><b>Hit@1</b> tìm đúng điều chính &nbsp;·&nbsp; <b>Recall@10</b> không sót luật &nbsp;·&nbsp; <b>nDCG@10</b> đưa luật chính lên đầu</span></div>
+      </div>
+      <div class="page-num">24</div>
+      <aside class="notes">
+        <h4>Cần nói</h4><ul><li>Trước khi xem kết quả, nhóm em giải thích nhanh ba chỉ số.</li><li>Hit@K cho biết có tìm trúng ít nhất một điều đúng không. Recall@K cho biết tìm được bao nhiêu phần trăm số điều cần thiết. nDCG xét thêm thứ tự: điều quan trọng phải nằm trên đầu.</li></ul>
+        <h4 class="warn">Lưu ý</h4><ul><li>Lấy ví dụ “cần 3 Điều” để giải thích Recall là dễ hiểu nhất.</li><li>Với luật lao động, Recall quan trọng vì thiếu văn bản hướng dẫn thì câu trả lời chưa đủ căn cứ.</li></ul>
+      </aside>
+    </section>
+
+    <!-- SLIDE 25 -->
+    <section class="slide slide-content" data-title="Thực nghiệm 1: Chọn mô hình embedding và hiệu quả của đồ thị">
+      <div class="crumbs"><span class="crumb-ch">CHƯƠNG 4: CHƯƠNG TRÌNH VÀ KẾT QUẢ</span><span class="crumb-sec">4.5.3 THỰC NGHIỆM 1: MÔ HÌNH EMBEDDING VÀ ĐỒ THỊ</span></div>
+      <h2>Thực nghiệm 1: Chọn mô hình embedding và hiệu quả của đồ thị</h2>
       <div class="body-area">
         <div class="split res">
         <div class="chart anim d1">
@@ -1396,17 +1415,17 @@
         </div>
         </div>
       </div>
-      <div class="page-num">24</div>
+      <div class="page-num">25</div>
       <aside class="notes">
         <h4>Cần nói</h4><ul><li>Thực nghiệm 1 so sánh ba mô hình nền khi kết hợp đồ thị. BGE-M3 tốt nhất ở mọi chỉ số.</li><li>Khi thêm đồ thị, Recall@10 của BGE-M3 tăng từ 68,45% lên 84,28%, tức là tìm được nhiều điều luật liên quan hơn hẳn.</li><li>Mô hình yếu như MPNet chỉ tăng 4 điểm, vì tìm sai điều ban đầu thì đồ thị cũng mở rộng sai.</li></ul>
         <h4 class="warn">Lưu ý</h4><ul><li>Đây là slide quan trọng, nên dừng lại lâu hơn.</li><li>Nói “tăng 15,83 điểm phần trăm”, không nói “tăng 15,83%”.</li><li>Hit@1 không đổi khi thêm đồ thị, vì đồ thị chỉ bổ sung điều liên quan, không thay điều đứng đầu.</li><li>Bảng dưới: MRR và MAP đo trên 201 câu, chỉ cột cuối là 133 câu.</li></ul>
       </aside>
     </section>
 
-    <!-- SLIDE 25 -->
-    <section class="slide slide-content" data-title="Thực nghiệm 2: Finetune v2 cho kết quả tốt nhất">
+    <!-- SLIDE 26 -->
+    <section class="slide slide-content" data-title="Thực nghiệm 2: Hiệu quả của tinh chỉnh mô hình BGE-M3">
       <div class="crumbs"><span class="crumb-ch">CHƯƠNG 4: CHƯƠNG TRÌNH VÀ KẾT QUẢ</span><span class="crumb-sec">4.5.3 THỰC NGHIỆM 2: TINH CHỈNH EMBEDDING</span></div>
-      <h2>Thực nghiệm 2: Finetune v2 cho kết quả tốt nhất</h2>
+      <h2>Thực nghiệm 2: Hiệu quả của tinh chỉnh mô hình BGE-M3</h2>
       <div class="body-area">
         <div class="ths anim d1"><div><i class="s1"></i><b>Base BGE-M3</b><span>Mô hình gốc, chưa tinh chỉnh</span></div><div><i class="s2"></i><b>Finetune v1</b><span>Tinh chỉnh trên dữ liệu pháp luật rộng</span></div><div><i class="s3"></i><b>Finetune v2</b><span>Tinh chỉnh sâu trên dữ liệu lao động</span></div></div>
         <div class="split res">
@@ -1427,14 +1446,14 @@
         </div>
         </div>
       </div>
-      <div class="page-num">25</div>
+      <div class="page-num">26</div>
       <aside class="notes">
         <h4>Cần nói</h4><ul><li>Thực nghiệm 2 so sánh mô hình gốc với hai bản tinh chỉnh. Bản v1 học trên dữ liệu pháp luật rộng, bản v2 học sâu trên dữ liệu lao động.</li><li>Trên toàn bộ 201 câu, v2 tốt nhất ở cả bốn chỉ số.</li><li>Với nhóm câu khó cần nhiều điều luật, v2 đạt Recall@10 là 88,22%.</li></ul>
         <h4 class="warn">Lưu ý</h4><ul><li>Biểu đồ là 201 câu, bảng bên phải là 133 câu, đừng đọc lẫn số.</li><li>Nếu bị hỏi về v1: Hit@10 của v1 trên 201 câu giảm từ 98,01% xuống 94,53%, vì vậy nhóm chọn v2.</li><li>v1 và v2 khác nhau cả về dữ liệu lẫn hàm mất mát, nên không kết luận được yếu tố nào tạo ra cải thiện.</li></ul>
       </aside>
     </section>
 
-    <!-- SLIDE 26 -->
+    <!-- SLIDE 27 -->
     <section class="slide slide-content" data-title="Thực nghiệm 3: Top-K thích ứng và cấu hình động">
       <div class="crumbs"><span class="crumb-ch">CHƯƠNG 4: CHƯƠNG TRÌNH VÀ KẾT QUẢ</span><span class="crumb-sec">4.5.3 THỰC NGHIỆM 3: ADAPTIVE SAFE VÀ LỌC BẰNG CHỨNG</span></div>
       <h2>Thực nghiệm 3: Top-K thích ứng và cấu hình động</h2>
@@ -1454,14 +1473,14 @@
           </div>
         </div>
       </div>
-      <div class="page-num">26</div>
+      <div class="page-num">27</div>
       <aside class="notes">
         <h4>Cần nói</h4><ul><li>Thực nghiệm 3 xem có thể lấy ít đoạn hơn mà vẫn đủ căn cứ không. Bằng chứng được lọc qua ba tầng: vector, đồ thị và LLM, cuối cùng là khớp trích dẫn.</li><li>Chiến lược an toàn giảm từ 16 xuống 8 đoạn mà Hit@8 giữ nguyên. Ngưỡng chặt làm Recall giảm gần 10 điểm phần trăm nên nhóm không chọn.</li><li>Năm tham số này có thể chỉnh ngay trên trang quản trị.</li></ul>
         <h4 class="warn">Lưu ý</h4><ul><li>Không đọc hết bảng tham số, chỉ nêu một ví dụ như số đoạn tối đa.</li><li>Recall@8 của bản an toàn giảm nhẹ, từ 82,49% xuống 81,14%. Nên nói thẳng.</li><li>Nếu hỏi vì sao Hit@1 ở đây 68,16% mà slide trước là 82,09%: thực nghiệm này chấm chặt hơn, chỉ tính Điều có nhãn từ 2 trở lên, còn thực nghiệm trước tính mọi Điều có nhãn trên 0.</li><li>Kết quả còn 1–2 Điều mỗi câu mới kiểm chứng trên 5 câu hỏi. Lúc đo, Neo4j bị gián đoạn nên chỉ dùng vector.</li></ul>
       </aside>
     </section>
 
-    <!-- SLIDE 27 -->
+    <!-- SLIDE 28 -->
     <section class="slide slide-content" data-title="Tinh chỉnh toàn phần BGE-M3 cho pháp luật Việt Nam">
       <div class="crumbs"><span class="crumb-ch">CHƯƠNG 4: CHƯƠNG TRÌNH VÀ KẾT QUẢ</span><span class="crumb-sec">4.2 ỨNG DỤNG HỌC MÁY</span></div>
       <h2>Tinh chỉnh toàn phần BGE-M3 cho pháp luật Việt Nam</h2>
@@ -1495,14 +1514,14 @@
           </div>
         </div>
       </div>
-      <div class="page-num">27</div>
+      <div class="page-num">28</div>
       <aside class="notes">
         <h4>Cần nói</h4><ul><li>Nhóm tinh chỉnh BGE-M3 trên hơn 3.000 câu hỏi pháp lý, kèm gần 32 nghìn mẫu âm khó.</li><li>Chọn BGE-M3 vì đọc được văn bản dài tới 8.192 token, trong khi hai mô hình còn lại chỉ 256 và 128.</li><li>Có hai phiên bản. Bản v2 dùng thêm Matryoshka để vector có thể rút ngắn khi cần.</li></ul>
         <h4 class="warn">Lưu ý</h4><ul><li>Mẫu âm khó là điều luật nhìn giống nhưng không phải đáp án đúng, giúp mô hình học phân biệt.</li><li>Khi huấn luyện chỉ dùng tối đa 512 token, đừng nhầm với 8.192.</li></ul>
       </aside>
     </section>
 
-    <!-- SLIDE 28 -->
+    <!-- SLIDE 29 -->
     <section class="slide slide-content" data-title="Kiểm thử tự động nhiều tầng">
       <div class="crumbs"><span class="crumb-ch">CHƯƠNG 4: CHƯƠNG TRÌNH VÀ KẾT QUẢ</span><span class="crumb-sec">4.3 ỨNG DỤNG KIỂM THỬ</span></div>
       <h2>Kiểm thử tự động nhiều tầng</h2>
@@ -1527,14 +1546,14 @@
           </div>
         </div>
       </div>
-      <div class="page-num">28</div>
+      <div class="page-num">29</div>
       <aside class="notes">
         <h4>Cần nói</h4><ul><li>Nhóm có hơn 300 ca kiểm thử tự động cho cả Python và giao diện.</li><li>Python đạt 259 trên 261, giao diện đạt 59 trên 59.</li></ul>
         <h4 class="warn">Lưu ý</h4><ul><li>Chủ động nói về 2 ca chưa đạt: do phần giả lập trong test chưa cập nhật theo tên lớp mới.</li><li>Nếu còn thời gian nên sửa 2 ca này trước khi bảo vệ.</li></ul>
       </aside>
     </section>
 
-    <!-- SLIDE 29 -->
+    <!-- SLIDE 30 -->
     <section class="slide slide-content" data-title="Trợ lý tra cứu: câu trả lời đi kèm bằng chứng">
       <div class="crumbs"><span class="crumb-ch">CHƯƠNG 4: CHƯƠNG TRÌNH VÀ KẾT QUẢ</span><span class="crumb-sec">4.5.1 GIAO DIỆN CHÍNH CỦA CHƯƠNG TRÌNH</span></div>
       <h2>Trợ lý tra cứu: câu trả lời đi kèm bằng chứng</h2>
@@ -1552,14 +1571,14 @@
         </div>
         </div>
       </div>
-      <div class="page-num">29</div>
+      <div class="page-num">30</div>
       <aside class="notes">
         <h4>Cần nói</h4><ul><li>Đây là giao diện hỏi đáp. Bên cạnh câu trả lời là các điều luật làm căn cứ, người dùng có thể mở ra kiểm tra.</li><li>Hình bên phải là đồ thị, cho thấy các điều luật liên quan với nhau như thế nào.</li></ul>
         <h4 class="warn">Lưu ý</h4><ul><li>Kích vào hình để phóng to, kích lần nữa để đóng.</li><li>Nếu demo trực tiếp, đảm bảo Neo4j đang hoạt động vì bản miễn phí có thể tạm ngủ.</li><li>Chuẩn bị sẵn câu hỏi demo đã chạy thử.</li></ul>
       </aside>
     </section>
 
-    <!-- SLIDE 30 -->
+    <!-- SLIDE 31 -->
     <section class="slide slide-content" data-title="Kho văn bản và quản trị cấu hình">
       <div class="crumbs"><span class="crumb-ch">CHƯƠNG 4: CHƯƠNG TRÌNH VÀ KẾT QUẢ</span><span class="crumb-sec">4.5.1 GIAO DIỆN CHÍNH CỦA CHƯƠNG TRÌNH</span></div>
       <h2>Kho văn bản và quản trị cấu hình</h2>
@@ -1577,14 +1596,14 @@
         </div>
         </div>
       </div>
-      <div class="page-num">30</div>
+      <div class="page-num">31</div>
       <aside class="notes">
         <h4>Cần nói</h4><ul><li>Kho văn bản cho phép tra cứu theo cây Bộ Pháp điển.</li><li>Trang quản trị cho phép đổi mô hình LLM và cấu hình ngay trên giao diện.</li></ul>
         <h4 class="warn">Lưu ý</h4><ul><li>Kích vào hình để phóng to.</li><li>Slide phụ, có thể lướt nhanh nếu thiếu thời gian.</li></ul>
       </aside>
     </section>
 
-    <!-- SLIDE 31 -->
+    <!-- SLIDE 32 -->
     <section class="slide slide-content" data-title="Benchmark 201 câu hỏi, gán nhãn thủ công">
       <div class="crumbs"><span class="crumb-ch">CHƯƠNG 4: CHƯƠNG TRÌNH VÀ KẾT QUẢ</span><span class="crumb-sec">4.5.2 XÂY DỰNG TẬP KIỂM CHUẨN</span></div>
       <h2>Benchmark 201 câu hỏi, gán nhãn thủ công</h2>
@@ -1598,29 +1617,10 @@
           <div class="card anim d4"><h3>Thách thức và chỉ số</h3><p><strong>133 câu</strong> dẫn chiếu đa điều, 30 câu có đáp án ở Khoản nằm sâu.</p><p>Đánh giá bằng Hit@K, Recall@K, MRR@10, nDCG@10 và MAP@10.</p></div>
         </div>
       </div>
-      <div class="page-num">31</div>
+      <div class="page-num">32</div>
       <aside class="notes">
         <h4>Cần nói</h4><ul><li>Để đánh giá, nhóm xây dựng bộ 201 câu hỏi với năm phong cách, từ hỏi trực tiếp đến đời thường.</li><li>Kết quả của bốn hệ thống được gom lại và chấm thủ công từ 0 đến 3. Người chấm không biết kết quả đến từ hệ thống nào.</li><li>Có 133 câu cần nhiều điều luật, là nhóm khó nhất.</li></ul>
         <h4 class="warn">Lưu ý</h4><ul><li>Hit@K: trong K kết quả đầu có ít nhất một điều đúng. Recall@K: tìm được bao nhiêu phần trăm số điều đúng.</li><li>Nếu hỏi ai gán nhãn: trả lời đúng thực tế, nói rõ có hay không có chuyên gia luật.</li></ul>
-      </aside>
-    </section>
-
-    <!-- SLIDE 32 -->
-    <section class="slide slide-content" data-title="Ý nghĩa các chỉ số đánh giá">
-      <div class="crumbs"><span class="crumb-ch">CHƯƠNG 4: CHƯƠNG TRÌNH VÀ KẾT QUẢ</span><span class="crumb-sec">4.5.2 XÂY DỰNG TẬP KIỂM CHUẨN</span></div>
-      <h2>Ý nghĩa các chỉ số đánh giá</h2>
-      <div class="body-area">
-        <div class="cols-3 metrics">
-          <div class="card m1 anim d1"><h3>Hit@K</h3><span class="mtag">Trúng ít nhất 1 Điều đúng</span><p>Tỷ lệ câu hỏi tìm được <strong>tối thiểu 1 Điều luật đúng</strong> trong K kết quả đầu tiên. Hit@1 xét riêng vị trí đầu.</p><div class="mex"><b>Ví dụ:</b> Hit@1 = 79,1% nghĩa là khoảng 4/5 câu hỏi có Điều đúng ngay ở kết quả đầu tiên.</div></div>
-          <div class="card m2 anim d2"><h3>Recall@K</h3><span class="mtag">Độ phủ đủ căn cứ</span><p>K kết quả đầu tiên lấy được <strong>bao nhiêu % tổng số Điều cần thiết</strong>, tức là có bị thiếu văn bản hướng dẫn không.</p><div class="mex"><b>Ví dụ:</b> câu hỏi cần 3 Điều. Top-10 lấy đủ 3 là 100%, lấy được 2 là 66,7%.</div></div>
-          <div class="card m3 anim d3"><h3>nDCG@K</h3><span class="mtag">Độ đúng và thứ tự xếp hạng</span><p>Xét đồng thời <strong>mức liên quan (thang 0–3)</strong> và <strong>vị trí xếp hạng</strong>. Điều quan trọng nằm ở đầu được điểm cao hơn.</p><div class="mex"><b>Thang điểm:</b> từ 0 đến 1, càng gần 1 thì xếp hạng càng chuẩn.</div></div>
-        </div>
-        <div class="goal anim d4"><span><b>Hit@1</b> tìm đúng điều chính &nbsp;·&nbsp; <b>Recall@10</b> không sót luật &nbsp;·&nbsp; <b>nDCG@10</b> đưa luật chính lên đầu</span></div>
-      </div>
-      <div class="page-num">32</div>
-      <aside class="notes">
-        <h4>Cần nói</h4><ul><li>Trước khi xem kết quả, nhóm em giải thích nhanh ba chỉ số.</li><li>Hit@K cho biết có tìm trúng ít nhất một điều đúng không. Recall@K cho biết tìm được bao nhiêu phần trăm số điều cần thiết. nDCG xét thêm thứ tự: điều quan trọng phải nằm trên đầu.</li></ul>
-        <h4 class="warn">Lưu ý</h4><ul><li>Lấy ví dụ “cần 3 Điều” để giải thích Recall là dễ hiểu nhất.</li><li>Với luật lao động, Recall quan trọng vì thiếu văn bản hướng dẫn thì câu trả lời chưa đủ căn cứ.</li></ul>
       </aside>
     </section>
 
