@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hiệu năng tổng thể: Base vs Finetune v1 vs Finetune v2 (+ KG)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 1385px;
+      height: 900px;
+      background: #ffffff;
+      font-family: "Segoe UI", "Roboto", "Helvetica Neue", Arial, sans-serif;
+      color: #0b1f3a;
+      overflow: hidden;
+    }
+    .canvas {
+      width: 1385px;
+      height: 900px;
+      padding: 28px 36px 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      background: #ffffff;
+    }
+    .header {
+      text-align: center;
+    }
+    .header h1 {
+      font-size: 32px;
+      font-weight: 600;
+      color: #0b1f3a;
+      letter-spacing: -0.3px;
+    }
+    .header p {
+      margin-top: 6px;
+      font-size: 16.5px;
+      color: #475569;
+    }
+    .legend-cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    .lcard {
+      border: 1.6px solid #cbd5e1;
+      background: #f8fafc;
+      padding: 11px 15px;
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+    }
+    .lcard.highlight {
+      border: 2px solid #0b2240;
+      background: #deeffd;
+    }
+    .swatch {
+      width: 18px;
+      height: 18px;
+      border-radius: 2px;
+      border: 1.4px solid #0b2240;
+      flex: none;
+      margin-top: 3px;
+    }
+    .lcard-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: #0b1f3a;
+    }
+    .lcard-desc {
+      margin-top: 2px;
+      font-size: 14.5px;
+      color: #334155;
+      line-height: 1.35;
+    }
+    .chart-panel {
+      flex: 1;
+      min-height: 0;
+      border: 1.6px solid #64748b;
+      background: #ffffff;
+      padding: 16px 22px 12px;
+      display: flex;
+      flex-direction: column;
+    }
+    .panel-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 4px;
+    }
+    .panel-top h2 {
+      font-size: 19.5px;
+      font-weight: 600;
+      color: #0b1f3a;
+    }
+    .panel-top span {
+      font-size: 14px;
+      color: #64748b;
+      font-style: italic;
+    }
+    .chart-wrap {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+    }
+    .chart-wrap svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .footer-note {
+      background: #deeffd;
+      border: 2px solid #0b2240;
+      border-radius: 2px;
+      padding: 12px 18px;
+      font-size: 15.5px;
+      line-height: 1.42;
+      color: #0b1f3a;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+    }
+    .delta-pill {
+      flex: none;
+      background: #0b2240;
+      color: #ffffff;
+      font-weight: 600;
+      font-size: 15px;
+      padding: 7px 14px;
+      border-radius: 2px;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="canvas">
+    <div class="header">
+      <h1>Hiệu năng tổng thể toàn bộ 201 câu hỏi (Vector + Knowledge Graph)</h1>
+      <p>So sánh BGE-M3 Base với hai phiên bản tinh chỉnh (Finetune v1 đa lĩnh vực pháp luật và Finetune v2 chuyên biệt Luật Lao động)</p>
+    </div>
+
+    <!-- 3 Explicit Legend Cards clarifying TH1 / TH2 (v1) / TH3 (v2) -->
+    <div class="legend-cards">
+      <div class="lcard">
+        <span class="swatch" style="background:#1B75BC"></span>
+        <div>
+          <div class="lcard-title">TH1: Base BGE-M3 + KG</div>
+          <div class="lcard-desc">Mô hình gốc <strong>BAAI/bge-m3</strong> chưa tinh chỉnh</div>
+        </div>
+      </div>
+      <div class="lcard">
+        <span class="swatch" style="background:#16A34A"></span>
+        <div>
+          <div class="lcard-title">TH2: Finetune v1 + KG</div>
+          <div class="lcard-desc">Finetune trên tập <strong>dữ liệu pháp luật rộng</strong></div>
+        </div>
+      </div>
+      <div class="lcard highlight">
+        <span class="swatch" style="background:#F08A1D"></span>
+        <div>
+          <div class="lcard-title">TH3: Finetune v2 + KG</div>
+          <div class="lcard-desc">Finetune chuyên sâu trên tập <strong>dữ liệu lao động</strong></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Enlarged Main Bar Chart (Panel B) -->
+    <div class="chart-panel">
+      <div class="panel-top">
+        <h2>(B) Hiệu năng tổng thể trên 201 câu hỏi</h2>
+        <span>Thang trục tung: 60% – 95% (Coupled Reranking Neo4j · hệ số 0,92)</span>
+      </div>
+      <div class="chart-wrap">
+        <svg viewBox="0 0 1260 470" xmlns="http://www.w3.org/2000/svg">
+          <style>
+            .axis-text { font-size: 15px; fill: #64748b; font-weight: 500; }
+            .cat-text { font-size: 20px; font-weight: 700; fill: #0b1f3a; text-anchor: middle; }
+            .cat-sub { font-size: 14px; fill: #475569; text-anchor: middle; }
+            .val-text { font-size: 16px; font-weight: 700; fill: #0b1f3a; text-anchor: middle; }
+            .grid-line { stroke: #e2e8f0; stroke-width: 1.2; }
+            .base-line { stroke: #334155; stroke-width: 1.8; }
+            .bar { stroke: #0b2240; stroke-width: 1.4; }
+          </style>
+
+          <!-- Y Axis: 60% at y=395, 95% at y=45 -> range=35%, height=350px => 10px per 1% -->
+          <line x1="72" y1="395" x2="1230" y2="395" class="base-line" />
+          <text x="58" y="400" text-anchor="end" class="axis-text">60%</text>
+
+          <line x1="72" y1="345" x2="1230" y2="345" class="grid-line" />
+          <text x="58" y="350" text-anchor="end" class="axis-text">65%</text>
+
+          <line x1="72" y1="295" x2="1230" y2="295" class="grid-line" />
+          <text x="58" y="300" text-anchor="end" class="axis-text">70%</text>
+
+          <line x1="72" y1="245" x2="1230" y2="245" class="grid-line" />
+          <text x="58" y="250" text-anchor="end" class="axis-text">75%</text>
+
+          <line x1="72" y1="195" x2="1230" y2="195" class="grid-line" />
+          <text x="58" y="200" text-anchor="end" class="axis-text">80%</text>
+
+          <line x1="72" y1="145" x2="1230" y2="145" class="grid-line" />
+          <text x="58" y="150" text-anchor="end" class="axis-text">85%</text>
+
+          <line x1="72" y1="95" x2="1230" y2="95" class="grid-line" />
+          <text x="58" y="100" text-anchor="end" class="axis-text">90%</text>
+
+          <line x1="72" y1="45" x2="1230" y2="45" class="grid-line" />
+          <text x="58" y="50" text-anchor="end" class="axis-text">95%</text>
+
+          <!-- 4 groups across x=115..1195; each group: 3 bars x 66px + 10px gaps = 218px, step 286px -->
+          <!-- Formula: y = 395 - (val - 60) * 10; h = (val - 60) * 10 -->
+
+          <!-- Group 1: Hit@1 (79.10, 79.10, 82.09) -->
+          <g transform="translate(115,0)">
+            <rect x="0" y="204.0" width="66" height="191.0" fill="#1B75BC" class="bar" />
+            <text x="33" y="193" class="val-text">79,10%</text>
+            <rect x="76" y="204.0" width="66" height="191.0" fill="#16A34A" class="bar" />
+            <text x="109" y="193" class="val-text">79,10%</text>
+            <rect x="152" y="174.1" width="66" height="220.9" fill="#F08A1D" class="bar" />
+            <text x="185" y="163" class="val-text">82,09%</text>
+            <text x="109" y="427" class="cat-text">Hit@1</text>
+            <text x="109" y="449" class="cat-sub">Đúng ngay vị trí đầu</text>
+          </g>
+
+          <!-- Group 2: Recall@5 (71.38, 74.00, 76.84) -->
+          <g transform="translate(401,0)">
+            <rect x="0" y="281.2" width="66" height="113.8" fill="#1B75BC" class="bar" />
+            <text x="33" y="270" class="val-text">71,38%</text>
+            <rect x="76" y="255.0" width="66" height="140.0" fill="#16A34A" class="bar" />
+            <text x="109" y="244" class="val-text">74,00%</text>
+            <rect x="152" y="226.6" width="66" height="168.4" fill="#F08A1D" class="bar" />
+            <text x="185" y="215.5" class="val-text">76,84%</text>
+            <text x="109" y="427" class="cat-text">Recall@5</text>
+            <text x="109" y="449" class="cat-sub">Độ phủ Top-5 điều luật</text>
+          </g>
+
+          <!-- Group 3: Recall@10 (84.28, 85.06, 87.65) -->
+          <g transform="translate(687,0)">
+            <rect x="0" y="152.2" width="66" height="242.8" fill="#1B75BC" class="bar" />
+            <text x="33" y="141" class="val-text">84,28%</text>
+            <rect x="76" y="144.4" width="66" height="250.6" fill="#16A34A" class="bar" />
+            <text x="109" y="133" class="val-text">85,06%</text>
+            <rect x="152" y="118.5" width="66" height="276.5" fill="#F08A1D" class="bar" />
+            <text x="185" y="107.5" class="val-text">87,65%</text>
+            <text x="109" y="427" class="cat-text">Recall@10</text>
+            <text x="109" y="449" class="cat-sub">Độ phủ Top-10 điều luật</text>
+          </g>
+
+          <!-- Group 4: nDCG@10 (84.84, 86.47, 88.12 -> 0.8484 / 0.8647 / 0.8812) -->
+          <g transform="translate(973,0)">
+            <rect x="0" y="146.6" width="66" height="248.4" fill="#1B75BC" class="bar" />
+            <text x="33" y="135.5" class="val-text">0,8484</text>
+            <rect x="76" y="130.3" width="66" height="264.7" fill="#16A34A" class="bar" />
+            <text x="109" y="119" class="val-text">0,8647</text>
+            <rect x="152" y="113.8" width="66" height="281.2" fill="#F08A1D" class="bar" />
+            <text x="185" y="102.5" class="val-text">0,8812</text>
+            <text x="109" y="427" class="cat-text">nDCG@10</text>
+            <text x="109" y="449" class="cat-sub">Chất lượng xếp hạng</text>
+          </g>
+        </svg>
+      </div>
+    </div>
+
+    <div class="footer-note">
+      <div><strong>Kết luận:</strong> <strong>Finetune v2</strong> (tập dữ liệu lao động) vượt trội đồng đều cả <strong>Base</strong> lẫn <strong>Finetune v1</strong> (tập pháp luật rộng): tăng rõ rệt từ <strong>Hit@1</strong>, độ phủ Top-5/Top-10 tới chất lượng xếp hạng <strong>nDCG@10</strong>.</div>
+      <div class="delta-pill">v2 vs Base: +5,46% Recall@5 · +3,37% Recall@10</div>
+    </div>
+  </div>
+</body>
+</html>
